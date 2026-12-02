@@ -46,7 +46,10 @@
       if (SFX.isSound() && !SFX.running()) { SFX.unlock(); setTimeout(sndBtn, 200); return; }
       SFX.setSound(!SFX.isSound()); if (SFX.isSound()) SFX.unlock(); setTimeout(sndBtn, 200);
     };
-    $("#spk").onclick = function () { SFX.setSpeech(!SFX.isSpeech()); sndBtn(); };
+    $("#spk").onclick = function () {
+      SFX.setSpeech(!SFX.isSpeech()); sndBtn();
+      if (SFX.isSpeech()) { SFX.unlock(); if (!SFX.hasSpeech()) App.toast("Bu tarayıcı spiker sesini desteklemiyor"); else SFX.say("Spiker hazır. Gol!"); }
+    };
     $("#ltabs").onclick = function (e) { var b = e.target.closest("button[data-t]"); if (b) { tabNow = b.dataset.t; panelAt = 0; drawTabs(); drawPanel(true); } };
     $("#panel").onchange = function (e) { if (e.target.id === "ssel") { statSel = Number(e.target.value); drawPanel(true); } };
     $("#panel").onclick = function (e) { var b = e.target.closest("[data-team]"); if (b) { lineupTeam = Number(b.dataset.team); drawPanel(true); } };
@@ -201,6 +204,7 @@
   }
 
   /* ---------- maç değişimi ---------- */
+  var FAC = { GK: .03, CB: .55, RB: .8, LB: .8, DM: .8, RWB: .95, LWB: .95, CM: 1, AM: 1.1, RW: 1.1, LW: 1.1, ST: 1.1 };
   function buildDots(ti, side) {
     var sq = T[ti].squad, F = D.FORMATIONS[sq.formation], dots = [];
     var nr = F.rows.length;
@@ -217,7 +221,7 @@
         xPct = centers.length === 1 ? 50 : a + (b - a) * j / (centers.length - 1);
       }
       var y = .13 + .74 * (xPct / 100);
-      dots.push({ bx: side === 0 ? depth : 1 - depth, by: side === 0 ? y : 1 - y, role: s.role, ph: Math.random() * 6.28, hl: 0 });
+      dots.push({ dep: depth, y: y, side: side, role: s.role, fac: FAC[s.role] || 1, ph: Math.random() * 6.28, hl: 0, sx: null, sy: 0, ov: null });
     });
     return dots;
   }
@@ -279,7 +283,7 @@
     V.act = true; V.actUntil = V.t + 1500;
     if (k === "F" || k === "Y" || k === "R" || k === "X") {
       var ci = e[3];
-      var dot = V.dots[side][ci]; if (dot) { V.ball.k = .12; V.ball.tx = dot.bx; V.ball.ty = dot.by; dot.hl = 1; }
+      var dot = V.dots[side][ci]; if (dot) { V.ball.k = .12; V.ball.tx = dot.sx; V.ball.ty = dot.sy; dot.hl = 1; }
       if (k === "Y" || k === "R") {
         V.card = { c: k === "Y" ? "#ffd23f" : "#ff3b3b", t0: V.t };
         banner(k === "Y" ? "SARI KART" : "KIRMIZI KART", pname(ti, ci), k === "Y" ? "#ffd23f" : "#ff5d5d", 1700, false, 2);
@@ -297,8 +301,15 @@
       return;
     }
     // şut zinciri
-    var dot2 = V.dots[side][e[3]]; if (dot2) dot2.hl = 1;
-    V.ball.k = .2; V.ball.tx = sx; V.ball.ty = sy; V.poss = side;
+    var dot2 = V.dots[side][e[3]], asd = (k === "G" && e[4] >= 0) ? V.dots[side][e[4]] : null;
+    V.poss = side;
+    if (dot2) {
+      dot2.hl = 1;
+      dot2.ov = { x: side === 0 ? .8 : .2, y: sy, until: V.t + 1700 };      // şutu çeken oyuncu şut mevkisine koşar
+      if (asd) { asd.hl = 1; V.ball.x = asd.sx; V.ball.y = asd.sy; V.ball.tx = dot2.sx; V.ball.ty = dot2.sy; V.ball.k = .3; }
+      else { V.ball.x = dot2.sx; V.ball.y = dot2.sy; }
+    }
+    V.ball.k = .2; V.ball.tx = sx; V.ball.ty = sy;
     later(300, function () {
       SFX.shot();
       V.ball.k = .3;
@@ -333,6 +344,29 @@
     c.style.height = h + "px"; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     V.ctx = c.getContext("2d"); V.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); V.w = w; V.h = h;
   }
+  // oyuncular topun yerine ve kimin hücum ettiğine göre ileri geri hareket eder
+  function dotTarget(i, d) {
+    var ballAx = i === 0 ? V.ball.x : 1 - V.ball.x, poss = V.poss === i;
+    var shift = clamp((ballAx - .4) * .85 + (poss ? .1 : -.05), -.06, .5);
+    var a = d.dep + shift * d.fac;
+    if (d.role === "GK") a = clamp(a, .04, .1); else a = clamp(a, .08, .86);
+    var x = i === 0 ? a : 1 - a, y = d.y + Math.cos(V.t / 800 + d.ph) * .012;
+    x += Math.sin(V.t / 700 + d.ph) * .008;
+    if (d.role !== "GK") {
+      var dx = V.ball.x - x, dy = V.ball.y - y, dist = Math.sqrt(dx * dx + dy * dy);
+      var pull = clamp(.3 - dist, 0, .3) * (poss ? 1.1 : .8);
+      x += dx * pull; y += dy * pull;
+      y += (V.ball.y - y) * .1;
+    }
+    if (d.ov && V.t < d.ov.until) { x += (d.ov.x - x) * .8; y += (d.ov.y - y) * .8; }
+    return { x: clamp(x, .02, .98), y: clamp(y, .05, .95) };
+  }
+  function moveDots() {
+    for (var i = 0; i < 2; i++) V.dots[i].forEach(function (d) {
+      var t = dotTarget(i, d);
+      if (d.sx == null) { d.sx = t.x; d.sy = t.y; } else { d.sx += (t.x - d.sx) * .09; d.sy += (t.y - d.sy) * .09; }
+    });
+  }
   function updateV(dt, now) {
     var b = V.ball, m = V.m;
     V.t += dt;
@@ -344,8 +378,7 @@
       if (V.t > V.nextPass) {
         V.nextPass = V.t + 520 + Math.random() * 520;
         var team = V.dots[V.poss], d = team[1 + Math.floor(Math.random() * 10)];
-        var sh = (V.poss === 0 ? 1 : -1) * .07 * V.push[V.poss];
-        b.tx = clamp(d.bx + sh + (V.ball.x - d.bx) * .1, .04, .96); b.ty = d.by; b.k = .14;
+        b.tx = d.sx; b.ty = d.sy; b.k = .14;
         SFX.pass();
       }
     }
@@ -356,6 +389,7 @@
     V.parts = V.parts.filter(function (p) { return p.life > 0 && p.y < V.h + 20; });
     V.shake *= .9; V.flash *= .92;
     V.dots.forEach(function (ds) { ds.forEach(function (d) { d.hl *= .96; }); });
+    moveDots();
   }
   function drawV() {
     var c = V.ctx, w = V.w, h = V.h; if (!c) return;
@@ -370,11 +404,9 @@
     c.fillStyle = "rgba(255,255,255,.92)"; c.fillRect(0, h * .43, 6, h * .14); c.fillRect(w - 6, h * .43, 6, h * .14);
     var r = Math.max(5, w * .016);
     for (var i = 0; i < 2; i++) {
-      var ti = i === 0 ? V.m.h : V.m.a, col = T[ti].color, dir = i === 0 ? 1 : -1;
+      var ti = i === 0 ? V.m.h : V.m.a, col = T[ti].color;
       V.dots[i].forEach(function (d, j) {
-        var adv = dir * .075 * V.push[i] * (d.role === "GK" ? .1 : d.role === "CB" ? .45 : 1);
-        var nx = d.bx + adv + Math.sin(V.t / 700 + d.ph) * .008, ny = d.by + Math.cos(V.t / 800 + d.ph) * .012;
-        if (d.role !== "GK") { nx += (V.ball.x - nx) * .06; ny += (V.ball.y - ny) * .05; }
+        var nx = d.sx == null ? .5 : d.sx, ny = d.sy;
         if (d.hl > .05) { c.beginPath(); c.arc(nx * w, ny * h, r + 6 * d.hl, 0, 6.283); c.strokeStyle = "rgba(255,255,255," + d.hl + ")"; c.lineWidth = 3; c.stroke(); }
         c.beginPath(); c.arc(nx * w, ny * h, r, 0, 6.283);
         c.fillStyle = d.role === "GK" ? "#f4f4f4" : col; c.fill();

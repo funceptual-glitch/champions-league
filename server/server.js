@@ -167,7 +167,7 @@ function act(room, me, body) {
     }
     case "kick": {
       if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
-      const i = room.players.findIndex(p => p.id === body.id);
+      const i = room.players.findIndex(p => p.id === body.pid);
       if (i < 0 || room.players[i].id === me.id) return "Çıkarılamaz";
       const gone = room.players.splice(i, 1)[0];
       gone.res.forEach(res => { try { res.write("event: kicked\ndata: {}\n\n"); res.end(); } catch (e) { /* */ } });

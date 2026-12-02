@@ -80,7 +80,7 @@
     if (primed || !window.speechSynthesis) return;
     primed = true;
     try {
-      var u = new window.SpeechSynthesisUtterance(" ");
+      var u = new window.SpeechSynthesisUtterance("a");
       u.volume = 0; u.lang = "tr-TR";
       window.speechSynthesis.speak(u);
     } catch (e) { /* */ }
@@ -200,16 +200,18 @@
       burst(1800, 0.7, 0.35, 0.3, "highpass");
       tone(600, t, 0.4, 0.12, "sine", 90);
     },
+    hasSpeech: function () { return !!window.speechSynthesis && !!window.SpeechSynthesisUtterance; },
     say: function (text, opts) {
-      if (!speechOn || !soundOn || !window.speechSynthesis) return;
+      if (!speechOn || !soundOn || !SFX.hasSpeech()) return;
       try {
         opts = opts || {};
         var u = new window.SpeechSynthesisUtterance(text);
         u.lang = "tr-TR"; u.rate = opts.rate || 1.05; u.pitch = opts.pitch || 1.1; u.volume = 1;
         pickVoice(); if (voice) u.voice = voice;
         var ss = window.speechSynthesis;
-        if (ss.speaking || ss.pending) ss.cancel();
-        setTimeout(function () { try { ss.speak(u); } catch (e) { /* */ } }, opts.delay || 0);
+        try { if (ss.speaking || ss.pending) ss.cancel(); ss.resume(); } catch (e) { /* */ }
+        var go = function () { try { ss.speak(u); } catch (e) { /* */ } };
+        if (opts.delay) setTimeout(go, opts.delay); else go();
       } catch (e) { /* */ }
     },
     sayGoal: function (name) {

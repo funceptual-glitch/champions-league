@@ -189,7 +189,7 @@
       $("#dur").onchange = function (e) { act({ type: "cfg", draftSec: Number(e.target.value) }); };
       $("#go").onclick = function () { window.SFX.unlock(); act({ type: "start" }); };
     }
-    document.querySelectorAll("[data-kick]").forEach(function (b) { b.onclick = function () { act({ type: "kick", id: b.dataset.kick }); }; });
+    document.querySelectorAll("[data-kick]").forEach(function (b) { b.onclick = function () { act({ type: "kick", pid: b.dataset.kick }); }; });
   }
 
   /* ---------- kadro kurma ---------- */
