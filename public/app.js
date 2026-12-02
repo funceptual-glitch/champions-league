@@ -91,6 +91,21 @@
   }
   App.leave = leave;
 
+
+  // Maçtan/kadro ekranından çıkış: iki dokunuşla onay. Yerine otomatik bot geçer.
+  App.bindLeave = function (btn) {
+    var t = 0;
+    btn.onclick = function () {
+      if (!t) {
+        btn.textContent = "Emin misin? Çık"; btn.classList.add("danger");
+        t = setTimeout(function () { t = 0; btn.textContent = "Odadan çık"; btn.classList.remove("danger"); }, 3500);
+        return;
+      }
+      clearTimeout(t);
+      act({ type: "leave" }).then(function () { leave("Odadan çıktın, yerine bot geçti"); });
+    };
+  };
+
   var firstState = true;
   function onState(s) {
     if (firstState && !samples.length) App.offset = s.now - Date.now();
@@ -168,10 +183,7 @@
       else toast("Linki elle kopyala");
     };
     var sh = $("#sh"); if (sh) sh.onclick = function () { navigator.share({ title: "Champions League", text: "Odaya gel: " + s.code, url: link }).catch(function () { /* */ }); };
-    $("#lv").onclick = function () {
-      if (host) { leave(); return; }
-      act({ type: "leave" }).then(function () { leave(); });
-    };
+    $("#lv").onclick = function () { act({ type: "leave" }).then(function () { leave(); }); };
     if (host) {
       $("#addbot").onclick = function () { act({ type: "bot" }); };
       $("#dur").onchange = function (e) { act({ type: "cfg", draftSec: Number(e.target.value) }); };
@@ -226,6 +238,7 @@
       '<div class="chips" id="others" style="margin-top:8px"></div>' +
       '<div class="pitch" id="pitch"></div><div class="bar" id="sbar"></div>' +
       '<div class="tabs" id="tabs"></div><div id="plist"></div>' +
+      '<div style="margin:18px 0 4px"><button class="sec sm" id="dlv">Odadan çık</button></div>' +
       '<div class="foot"><button id="rd" class="wide">Hazırım</button></div>';
     $("#forms").onclick = function (e) { var b = e.target.closest("button[data-f]"); if (b) { Dr.slot = null; act({ type: "formation", f: b.dataset.f }); } };
     $("#pitch").onclick = function (e) {
@@ -240,6 +253,7 @@
     $("#sbar").onclick = function (e) {
       if (e.target.closest("#clr") && Dr.slot != null) { act({ type: "clear", slot: Dr.slot }); }
     };
+    App.bindLeave($("#dlv"));
     $("#rd").onclick = function () {
       var m = me();
       window.SFX.unlock();
@@ -318,7 +332,7 @@
     F.slots.forEach(function (sl, i) {
       var pos = slotPos(F, i), pid = sq.slots[i], p = pid != null ? D.PLAYERS[pid] : null;
       html += '<button class="slot ' + (p ? "f " : "") + (Dr.slot === i ? "sel" : "") + '" style="left:' + pos.x + "%;top:" + pos.y + '%" data-i="' + i + '">' +
-        '<div class="c">' + (p ? p.ovr : D.LABEL[sl.role]) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
+        '<div class="c">' + (p ? p.ovr : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
     });
     $("#pitch").innerHTML = html;
 
@@ -327,7 +341,7 @@
     if (Dr.slot == null) sb = '<span class="mut">Saha üzerinde bir slota dokun, sonra aşağıdan oyuncu seç. Slot seçmezsen oyuncu ilk uygun boş slota yerleşir.</span>';
     else {
       var role = F.slots[Dr.slot].role, cur = sq.slots[Dr.slot];
-      sb = '<span class="sp"><b>' + D.LABEL_LONG[role] + "</b>" + (cur != null ? " — " + esc(D.PLAYERS[cur].name) : " — boş") + "</span>" +
+      sb = '<span class="sp"><b>' + F.slots[Dr.slot].labLong + "</b>" + (cur != null ? " — " + esc(D.PLAYERS[cur].name) : " — boş") + "</span>" +
         (cur != null ? '<button class="sec sm" id="clr">Çıkar</button>' : "");
     }
     $("#sbar").innerHTML = sb;

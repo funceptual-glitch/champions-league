@@ -229,8 +229,22 @@ function act(room, me, body) {
       return null;
     }
     case "leave": {
-      if (room.phase !== "lobby" || isHost(room, me)) return "Çıkamazsın";
-      room.players = room.players.filter(p => p.id !== me.id);
+      const wasHost = isHost(room, me);
+      me.res.forEach(res => { try { res.end(); } catch (e) { /* */ } });
+      me.res.clear(); me.conn = 0;
+      if (room.phase === "lobby") {
+        room.players = room.players.filter(p => p.id !== me.id);
+      } else {
+        // oyun başladıysa yerine bot geçer, kadro ve fikstür aynen kalır
+        if (room.phase === "draft") {
+          B.fillSquad(me.squad, rand, 3.5, .9);
+        }
+        me.bot = true; me.token = null; me.ready = true;
+      }
+      const humans = room.players.filter(p => !p.bot);
+      if (!humans.length) { rooms.delete(room.code); return null; }
+      if (wasHost) room.hostId = humans[0].id;
+      if (room.phase === "draft" && humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 4000);
       return null;
     }
   }

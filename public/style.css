@@ -125,3 +125,5 @@ td.pt { font: 800 19px var(--fd); }
 .draw { text-align: center; padding: 26px 0; }
 .draw .nm { font: 800 30px var(--fd); text-transform: uppercase; min-height: 36px; color: var(--acc); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+
+button.danger { background: #b3261e !important; color: #fff !important; border-color: #b3261e !important; }

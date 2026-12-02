@@ -63,8 +63,31 @@
     o.start(start); l.start(start); o.stop(start + dur + 0.05); l.stop(start + dur + 0.05);
   }
 
+  var voice = null, primed = false;
+  function pickVoice() {
+    if (voice || !window.speechSynthesis) return;
+    try {
+      var vs = window.speechSynthesis.getVoices() || [];
+      voice = vs.filter(function (v) { return /^tr/i.test(v.lang); })[0] || null;
+    } catch (e) { /* */ }
+  }
+  if (window.speechSynthesis) {
+    try { window.speechSynthesis.onvoiceschanged = pickVoice; } catch (e) { /* */ }
+    pickVoice();
+  }
+  // iPhone'da konuşma ancak dokunuş sırasında bir kez başlatılırsa sonradan çalışır
+  function primeSpeech() {
+    if (primed || !window.speechSynthesis) return;
+    primed = true;
+    try {
+      var u = new window.SpeechSynthesisUtterance(" ");
+      u.volume = 0; u.lang = "tr-TR";
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* */ }
+  }
+
   var SFX = {
-    unlock: function () { ensure(); },
+    unlock: function () { ensure(); primeSpeech(); },
     running: function () { return !!ctx && ctx.state === "running"; },
     setSound: function (on) {
       soundOn = !!on;
@@ -111,11 +134,53 @@
     goal: function () {
       if (!ensure()) return;
       var t = ctx.currentTime;
-      crowd(0.95, 0.35, 3.2);
+      crowd(1.0, 0.3, 4.5);
       burst(900, 0.5, 2.2, 0.28, "bandpass", t + 0.05);
       var chord = [261.6, 329.6, 392, 523.3];
-      chord.forEach(function (f, i) { tone(f, t + 0.1 + i * 0.07, 0.9, 0.12, "sawtooth"); });
-      tone(130.8, t + 0.1, 1.0, 0.18, "square");
+      chord.forEach(function (f, i) { tone(f, t + 0.1 + i * 0.07, 0.9, 0.1, "sawtooth"); });
+      tone(130.8, t + 0.1, 1.0, 0.16, "square");
+      SFX.cheer();
+      SFX.goalCry();
+    },
+    // taraftar sevinci: kalabalık uğultusu, bağırışlar, alkış
+    cheer: function () {
+      if (!ensure()) return;
+      var t = ctx.currentTime, i;
+      // büyüyen kalabalık gürültüsü
+      var n = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 0.5;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.55, t + 0.5);
+      g.gain.setValueAtTime(0.55, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 5);
+      n.connect(f); f.connect(g); g.connect(master); n.start(t); n.stop(t + 5.2);
+      // "aaa" diyen seyirciler: bir sürü hafif detune edilmiş ses
+      for (i = 0; i < 9; i++) {
+        var o = ctx.createOscillator(), bp = ctx.createBiquadFilter(), og = ctx.createGain();
+        var base = 150 + Math.random() * 120, st = t + Math.random() * 0.35;
+        o.type = "sawtooth"; o.frequency.setValueAtTime(base, st); o.frequency.linearRampToValueAtTime(base * 1.25, st + 1.2);
+        o.frequency.linearRampToValueAtTime(base * 1.1, st + 3);
+        bp.type = "bandpass"; bp.frequency.value = 700 + Math.random() * 300; bp.Q.value = 2.2;
+        og.gain.setValueAtTime(0.0001, st); og.gain.linearRampToValueAtTime(0.05, st + 0.4); og.gain.exponentialRampToValueAtTime(0.0001, st + 3.2);
+        o.connect(bp); bp.connect(og); og.connect(master); o.start(st); o.stop(st + 3.3);
+      }
+      // alkış
+      for (i = 0; i < 26; i++) burst(1800 + Math.random() * 2500, 1.5, 0.05, 0.1 + Math.random() * 0.08, "bandpass", t + 0.6 + i * 0.09 + Math.random() * 0.05);
+    },
+    // sentetik "gooool" bağırışı (ses sentezi, kayıt değil)
+    goalCry: function () {
+      if (!ensure()) return;
+      var t = ctx.currentTime + 0.02, dur = 1.9;
+      var o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+      o.type = "sawtooth";
+      o.frequency.setValueAtTime(150, t); o.frequency.linearRampToValueAtTime(215, t + 0.3); o.frequency.linearRampToValueAtTime(190, t + dur);
+      lfo.frequency.value = 6; lg.gain.value = 7; lfo.connect(lg); lg.connect(o.frequency);
+      var f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(), m = ctx.createGain();
+      f1.type = "bandpass"; f1.frequency.value = 470; f1.Q.value = 5;
+      f2.type = "bandpass"; f2.frequency.value = 860; f2.Q.value = 6;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.08);
+      g.gain.setValueAtTime(0.5, t + dur - 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(m); m.gain.value = 0.55; m.connect(master);
+      o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+      burst(250, 2, 0.08, 0.2, "lowpass", t); // "g" patlaması
     },
     fanfare: function () {
       if (!ensure()) return;
@@ -135,14 +200,20 @@
       burst(1800, 0.7, 0.35, 0.3, "highpass");
       tone(600, t, 0.4, 0.12, "sine", 90);
     },
-    say: function (text) {
+    say: function (text, opts) {
       if (!speechOn || !soundOn || !window.speechSynthesis) return;
       try {
+        opts = opts || {};
         var u = new window.SpeechSynthesisUtterance(text);
-        u.lang = "tr-TR"; u.rate = 1.08; u.pitch = 1.05; u.volume = 1;
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(u);
+        u.lang = "tr-TR"; u.rate = opts.rate || 1.05; u.pitch = opts.pitch || 1.1; u.volume = 1;
+        pickVoice(); if (voice) u.voice = voice;
+        var ss = window.speechSynthesis;
+        if (ss.speaking || ss.pending) ss.cancel();
+        setTimeout(function () { try { ss.speak(u); } catch (e) { /* */ } }, opts.delay || 0);
       } catch (e) { /* */ }
+    },
+    sayGoal: function (name) {
+      SFX.say("Gol! " + name + "!", { rate: 1.0, pitch: 1.2, delay: 350 });
     }
   };
   window.SFX = SFX;

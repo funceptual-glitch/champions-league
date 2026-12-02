@@ -212,7 +212,7 @@
   var FORM_ROWS = {
     "4-3-3": [["LW", "ST", "RW"], ["CM", "DM", "CM"], ["LB", "CB", "CB", "RB"]],
     "4-2-3-1": [["ST"], ["LW", "AM", "RW"], ["DM", "DM"], ["LB", "CB", "CB", "RB"]],
-    "3-5-2": [["ST", "ST"], ["CM", "DM", "CM"], ["LWB", "RWB"], ["CB", "CB", "CB"]],
+    "3-5-2": [["ST", "ST"], ["CM", "AM", "CM"], ["LWB", "RWB"], ["CB", "CB", "CB"]],
     "4-4-2": [["ST", "ST"], ["LW", "CM", "CM", "RW"], ["LB", "CB", "CB", "RB"]],
     "3-4-3": [["LW", "ST", "RW"], ["LWB", "CM", "CM", "RWB"], ["CB", "CB", "CB"]],
     "4-1-4-1": [["ST"], ["LW", "CM", "CM", "RW"], ["DM"], ["LB", "CB", "CB", "RB"]],
@@ -225,9 +225,13 @@
   Object.keys(FORM_ROWS).forEach(function (name) {
     var rows = FORM_ROWS[name].concat([["GK"]]);
     var slots = [];
+    var hasWB = rows.some(function (r) { return r.indexOf("LWB") >= 0 || r.indexOf("RWB") >= 0; });
     rows.forEach(function (row, ri) {
       row.forEach(function (role, ci) {
-        slots.push({ role: role, lane: LANE[role] === undefined ? 1 : LANE[role], row: ri, col: ci, n: row.length, rows: rows.length });
+        var lab = LABEL[role], labLong = LABEL_LONG[role];
+        if (hasWB && role === "LW") { lab = "SLA"; labLong = "Sol açık"; }
+        if (hasWB && role === "RW") { lab = "SĞA"; labLong = "Sağ açık"; }
+        slots.push({ role: role, lab: lab, labLong: labLong, lane: LANE[role] === undefined ? 1 : LANE[role], row: ri, col: ci, n: row.length, rows: rows.length });
       });
     });
     FORMATIONS[name] = { name: name, rows: rows, slots: slots };
