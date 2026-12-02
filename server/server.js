@@ -1,0 +1,347 @@
+"use strict";
+/* Champions League oda sunucusu. Bağımlılık yok: sadece Node.
+   Oda durumu bellekte tutulur. İstemciler SSE ile dinler, POST ile komut yollar. */
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const D = require("../public/data.js");
+const B = require("./bots.js");
+const { simulate, rng } = require("./sim.js");
+
+const PORT = process.env.PORT || 3000;
+const PUBLIC = path.join(__dirname, "..", "public");
+const TEST_FAST = process.env.CL_FAST === "1";
+const MATCH_MS = (TEST_FAST ? 6 : D.MATCH_SEC) * 1000;
+const GAP_MS = (TEST_FAST ? 1 : D.GAP_SEC) * 1000;
+const DRAW_MS = TEST_FAST ? 2000 : 12000;
+const CHAMP_DELAY_MS = 3000;
+const CHAMP_MS = 10000;
+const MAX_PLAYERS = 10;
+const BOT_NAMES = ["Kaan", "Mert", "Ece", "Selin", "Baran", "Deniz", "Ozan", "Zeynep", "Can", "Burak", "Aylin", "Emre"];
+
+const rooms = new Map();
+const rand = () => Math.random();
+const hex = n => crypto.randomBytes(n).toString("hex");
+
+function cleanName(s) {
+  s = String(s || "").replace(/[<>&"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, 14);
+  return s || "Menajer";
+}
+function newCode() {
+  for (let i = 0; i < 200; i++) {
+    const c = String(1000 + Math.floor(rand() * 9000));
+    if (!rooms.has(c)) return c;
+  }
+  return null;
+}
+function uniqueName(room, name) {
+  let n = name, k = 2;
+  while (room.players.some(p => p.name.toLowerCase() === n.toLowerCase())) n = name.slice(0, 11) + " " + (k++);
+  return n;
+}
+function addPlayer(room, name, bot) {
+  const id = hex(4);
+  const p = {
+    id, token: bot ? null : hex(12), name: uniqueName(room, name), bot: !!bot, conn: 0, ready: !!bot,
+    squad: B.emptySquad("4-3-3"), res: new Set()
+  };
+  room.players.push(p);
+  return p;
+}
+function createRoom(hostName, draftSec) {
+  const code = newCode();
+  if (!code) return null;
+  const room = {
+    code, players: [], hostId: null, phase: "lobby", draftSec: draftSec || 600,
+    draftEndsAt: 0, league: null, doneAt: 0, touched: Date.now(), created: Date.now()
+  };
+  const host = addPlayer(room, hostName, false);
+  room.hostId = host.id;
+  rooms.set(code, room);
+  return { room, host };
+}
+
+/* ---------- görünüm ---------- */
+function view(room, me) {
+  const reveal = room.phase !== "lobby" && room.phase !== "draft";
+  const o = {
+    now: Date.now(), code: room.code, phase: room.phase, you: me.id, host: room.hostId,
+    draftSec: room.draftSec, draftEndsAt: room.draftEndsAt, budget: D.BUDGET,
+    players: room.players.map(p => {
+      const filled = p.squad.slots.filter(x => x != null).length;
+      const info = { id: p.id, name: p.name, bot: p.bot, on: p.bot || p.conn > 0, ready: p.ready, filled, coach: p.squad.coach != null };
+      if (p.id === me.id || reveal) info.squad = p.squad;
+      return info;
+    })
+  };
+  if (room.league) o.league = room.league;
+  return o;
+}
+function push(room, p) {
+  const data = "data: " + JSON.stringify(view(room, p)) + "\n\n";
+  p.res.forEach(res => { try { res.write(data); } catch (e) { /* kopmuş bağlantı */ } });
+}
+function broadcast(room) {
+  room.touched = Date.now();
+  room.players.forEach(p => { if (!p.bot && p.res.size) push(room, p); });
+}
+
+/* ---------- kadro süresi bitişi ve lig kurulumu ---------- */
+function hashSeed(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function shuffle(arr, r) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr;
+}
+function makeFixtures(n, r) {
+  const ids = [...Array(n).keys()];
+  if (n % 2) ids.push(-1);
+  const m = ids.length, rounds = [];
+  let arr = ids.slice();
+  for (let k = 0; k < m - 1; k++) {
+    const pairs = [];
+    for (let i = 0; i < m / 2; i++) {
+      const a = arr[i], b = arr[m - 1 - i];
+      if (a >= 0 && b >= 0) pairs.push(k % 2 ? [b, a] : [a, b]);
+    }
+    rounds.push(pairs);
+    arr = [arr[0], arr[m - 1]].concat(arr.slice(1, m - 1));
+  }
+  const leg = swap => shuffle(rounds.slice(), r).map(rd => shuffle(rd.slice(), r).map(pr => swap ? [pr[1], pr[0]] : [pr[0], pr[1]]));
+  const flat = leg(false).concat(leg(true)).reduce((a, b) => a.concat(b), []);
+  // üst üste aynı takımın oynamaması için basit düzeltme
+  for (let i = 1; i < flat.length; i++) {
+    const prev = flat[i - 1];
+    if (flat[i].some(x => prev.includes(x))) {
+      for (let j = i + 1; j < flat.length; j++) {
+        if (!flat[j].some(x => prev.includes(x))) { const t = flat[i]; flat[i] = flat[j]; flat[j] = t; break; }
+      }
+    }
+  }
+  return flat;
+}
+function startLeague(room) {
+  const r = rng(hashSeed(room.code + ":" + room.created));
+  room.players.forEach(p => {
+    const sq = p.squad;
+    const noise = p.bot ? 3.5 : 0.8;
+    B.fillSquad(sq, rand, noise, p.bot ? .9 : .5);
+    p.ready = true;
+  });
+  const n = room.players.length;
+  const fixtures = makeFixtures(n, r);
+  const startAt = Date.now() + DRAW_MS;
+  const slot = MATCH_MS + GAP_MS;
+  const matches = fixtures.map((f, i) => {
+    const res = simulate(room.players[f[0]].squad, room.players[f[1]].squad, hashSeed(room.code + ":m" + i + ":" + room.created));
+    return { h: f[0], a: f[1], s: startAt + i * slot, ev: res.ev, bl: res.blocks, sc: res.score };
+  });
+  const endAt = startAt + (matches.length - 1) * slot + MATCH_MS;
+  room.league = { startAt, matchMs: MATCH_MS, gapMs: GAP_MS, endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS, matches };
+  room.doneAt = endAt + CHAMP_DELAY_MS + CHAMP_MS + 1500;
+  room.phase = "league";
+  broadcast(room);
+}
+
+/* ---------- komutlar ---------- */
+function isHost(room, p) { return room.hostId === p.id; }
+function humansReady(room) { return room.players.filter(p => !p.bot).every(p => p.ready); }
+
+function act(room, me, body) {
+  const type = body.type;
+  const inDraft = room.phase === "draft";
+  switch (type) {
+    case "bot": {
+      if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
+      if (room.players.length >= MAX_PLAYERS) return "Oda dolu (en fazla 10)";
+      const taken = new Set(room.players.map(p => p.name.toLowerCase()));
+      const pool = BOT_NAMES.filter(n => !taken.has(("Bot " + n).toLowerCase()));
+      const nm = "Bot " + (pool.length ? pool[Math.floor(rand() * pool.length)] : hex(1));
+      const b = addPlayer(room, nm, true);
+      B.fillSquad(b.squad = B.emptySquad(D.FORM_NAMES[Math.floor(rand() * D.FORM_NAMES.length)]), rand, 3.5, .9);
+      return null;
+    }
+    case "kick": {
+      if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
+      const i = room.players.findIndex(p => p.id === body.id);
+      if (i < 0 || room.players[i].id === me.id) return "Çıkarılamaz";
+      const gone = room.players.splice(i, 1)[0];
+      gone.res.forEach(res => { try { res.write("event: kicked\ndata: {}\n\n"); res.end(); } catch (e) { /* */ } });
+      return null;
+    }
+    case "cfg": {
+      if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
+      const s = Number(body.draftSec);
+      if ([600, 120, 30].includes(s)) room.draftSec = s;
+      return null;
+    }
+    case "start": {
+      if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
+      if (room.players.length < 2) return "En az 2 menajer gerekir. Bot ekleyebilirsin";
+      room.phase = "draft";
+      room.draftEndsAt = Date.now() + (TEST_FAST ? 8000 : room.draftSec * 1000);
+      room.players.forEach(p => {
+        if (p.bot) { const f = p.squad.formation; p.squad = B.emptySquad(f); B.fillSquad(p.squad, rand, 3.5, .9); p.ready = true; }
+        else { p.squad = B.emptySquad("4-3-3"); p.ready = false; }
+      });
+      return null;
+    }
+    case "formation": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      B.changeFormation(me.squad, String(body.f));
+      me.ready = false;
+      return null;
+    }
+    case "pick": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      const idx = Number(body.slot), pid = Number(body.pid);
+      const err = B.checkPick(me.squad, idx, pid);
+      if (err) return err;
+      me.squad.slots[idx] = pid; me.ready = false;
+      return null;
+    }
+    case "clear": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      const idx = Number(body.slot);
+      if (idx >= 0 && idx < 11) me.squad.slots[idx] = null;
+      me.ready = false;
+      return null;
+    }
+    case "coach": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      if (body.cid === null || body.cid === undefined) { me.squad.coach = null; me.ready = false; return null; }
+      const err = B.checkCoach(me.squad, Number(body.cid));
+      if (err) return err;
+      me.squad.coach = Number(body.cid); me.ready = false;
+      return null;
+    }
+    case "ready": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      if (body.v) {
+        if (me.squad.slots.some(x => x == null) || me.squad.coach == null) return "Önce 11 oyuncu ve hocayı seç";
+        me.ready = true;
+        if (humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 4000);
+      } else me.ready = false;
+      return null;
+    }
+    case "leave": {
+      if (room.phase !== "lobby" || isHost(room, me)) return "Çıkamazsın";
+      room.players = room.players.filter(p => p.id !== me.id);
+      return null;
+    }
+  }
+  return "Bilinmeyen komut";
+}
+
+/* ---------- HTTP ---------- */
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json" };
+
+function send(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(body);
+}
+function readBody(req, cb) {
+  let data = "";
+  req.on("data", c => { data += c; if (data.length > 20000) req.destroy(); });
+  req.on("end", () => { try { cb(null, data ? JSON.parse(data) : {}); } catch (e) { cb(e); } });
+}
+function auth(code, id, token) {
+  const room = rooms.get(String(code));
+  if (!room) return {};
+  const p = room.players.find(x => x.id === id && !x.bot);
+  if (!p || p.token !== token) return { room };
+  return { room, p };
+}
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://x");
+  const pathname = url.pathname;
+
+  if (pathname === "/api/ping") return send(res, 200, { t: Date.now() });
+
+  if (pathname === "/api/create" && req.method === "POST") {
+    return readBody(req, (e, b) => {
+      if (e) return send(res, 400, { error: "Hatalı istek" });
+      const made = createRoom(cleanName(b.name), 600);
+      if (!made) return send(res, 503, { error: "Oda açılamadı" });
+      send(res, 200, { code: made.room.code, id: made.host.id, token: made.host.token });
+    });
+  }
+  if (pathname === "/api/join" && req.method === "POST") {
+    return readBody(req, (e, b) => {
+      if (e) return send(res, 400, { error: "Hatalı istek" });
+      const room = rooms.get(String(b.code || "").trim());
+      if (!room) return send(res, 404, { error: "Oda bulunamadı" });
+      if (room.phase !== "lobby") return send(res, 409, { error: "Bu oda başlamış, yeni oda kurmalısın" });
+      if (room.players.length >= MAX_PLAYERS) return send(res, 409, { error: "Oda dolu" });
+      const p = addPlayer(room, cleanName(b.name), false);
+      broadcast(room);
+      send(res, 200, { code: room.code, id: p.id, token: p.token });
+    });
+  }
+  if (pathname === "/api/state") {
+    const { room, p } = auth(url.searchParams.get("code"), url.searchParams.get("id"), url.searchParams.get("token"));
+    if (!room) return send(res, 404, { error: "Oda bulunamadı" });
+    if (!p) return send(res, 403, { error: "Giriş geçersiz" });
+    return send(res, 200, view(room, p));
+  }
+  if (pathname === "/api/stream") {
+    const { room, p } = auth(url.searchParams.get("code"), url.searchParams.get("id"), url.searchParams.get("token"));
+    if (!room) return send(res, 404, { error: "Oda bulunamadı" });
+    if (!p) return send(res, 403, { error: "Giriş geçersiz" });
+    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+    res.write("retry: 2000\n\n");
+    p.res.add(res); p.conn = p.res.size;
+    push(room, p);
+    broadcast(room);
+    const hb = setInterval(() => { try { res.write(": hb\n\n"); } catch (e) { /* */ } }, 15000);
+    req.on("close", () => { clearInterval(hb); p.res.delete(res); p.conn = p.res.size; broadcast(room); });
+    return;
+  }
+  if (pathname === "/api/act" && req.method === "POST") {
+    return readBody(req, (e, b) => {
+      if (e) return send(res, 400, { error: "Hatalı istek" });
+      const { room, p } = auth(b.code, b.id, b.token);
+      if (!room) return send(res, 404, { error: "Oda bulunamadı" });
+      if (!p) return send(res, 403, { error: "Giriş geçersiz" });
+      const err = act(room, p, b);
+      if (err) return send(res, 400, { error: err });
+      broadcast(room);
+      send(res, 200, { ok: true });
+    });
+  }
+
+  // statik dosyalar
+  let file = pathname === "/" ? "/index.html" : pathname;
+  file = path.normalize(file).replace(/^(\.\.[\/\\])+/, "");
+  const full = path.join(PUBLIC, file);
+  if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  fs.readFile(full, (err, buf) => {
+    if (err) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Bulunamadı"); }
+    res.writeHead(200, { "Content-Type": MIME[path.extname(full)] || "application/octet-stream", "Cache-Control": "no-cache" });
+    res.end(buf);
+  });
+});
+
+/* ---------- zamanlayıcı ---------- */
+setInterval(() => {
+  const now = Date.now();
+  rooms.forEach((room, code) => {
+    if (room.phase === "draft" && now >= room.draftEndsAt) startLeague(room);
+    else if (room.phase === "league" && now >= room.doneAt) { room.phase = "done"; broadcast(room); }
+    const idle = now - room.touched;
+    const anyOn = room.players.some(p => p.conn > 0);
+    if ((!anyOn && idle > 3 * 3600 * 1000) || idle > 8 * 3600 * 1000) rooms.delete(code);
+  });
+}, 500);
+
+if (require.main === module) {
+  server.listen(PORT, () => console.log("Champions League sunucusu :" + PORT + (TEST_FAST ? " (hızlı test)" : "")));
+}
+module.exports = { server, rooms };

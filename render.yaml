@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: champions-league
+    runtime: node
+    plan: free
+    buildCommand: echo ok
+    startCommand: node server/server.js

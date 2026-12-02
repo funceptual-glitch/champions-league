@@ -1,0 +1,249 @@
+/* Champions League — oyuncu, hoca ve diziliş verisi.
+   Hem sunucu hem tarayıcı bu dosyayı kullanır.
+   Güçler "kariyerinin zirvesi" için tahmindir; istediğinde buradan değiştirilir.
+   Mevki kodları: GK KL, CB STP, RB SĞB, LB SLB, DM DOS, CM MO, AM OOS, RW SĞK, LW SLK, ST SF */
+(function (root) {
+  "use strict";
+
+  var BUDGET = 250;
+  var MATCH_SEC = 45;      // her maç gerçek saniye
+  var GAP_SEC = 6;         // maçlar arası bekleme
+
+  var LABEL = { GK: "KL", CB: "STP", RB: "SĞB", LB: "SLB", DM: "DOS", CM: "MO", AM: "OOS", RW: "SĞK", LW: "SLK", ST: "SF",
+                RWB: "SĞKB", LWB: "SLKB" };
+  var LABEL_LONG = { GK: "Kaleci", CB: "Stoper", RB: "Sağ bek", LB: "Sol bek", DM: "Defansif orta saha", CM: "Merkez orta saha",
+                     AM: "Forvet arkası", RW: "Sağ kanat", LW: "Sol kanat", ST: "Forvet",
+                     RWB: "Sağ kanat bek (sağ bek ya da sağ kanat)", LWB: "Sol kanat bek (sol bek ya da sol kanat)" };
+
+  // Hangi slota hangi mevki etiketli oyuncu girebilir
+  var ACCEPT = {
+    GK: ["GK"], CB: ["CB"], RB: ["RB"], LB: ["LB"],
+    RWB: ["RB", "RW"], LWB: ["LB", "LW"],
+    DM: ["DM", "CM"], CM: ["DM", "CM", "AM"], AM: ["CM", "AM"],
+    RW: ["RW"], LW: ["LW"], ST: ["ST"]
+  };
+  var LANE = { LB: 0, LWB: 0, LW: 0, RB: 2, RWB: 2, RW: 2 }; // diğerleri 1 (merkez)
+
+  var FLAG = { ITA: "🇮🇹", GER: "🇩🇪", ESP: "🇪🇸", CZE: "🇨🇿", URU: "🇺🇾", DEN: "🇩🇰", BEL: "🇧🇪", BRA: "🇧🇷", ENG: "🇬🇧",
+    CRO: "🇭🇷", CAN: "🇨🇦", POR: "🇵🇹", FRA: "🇫🇷", NED: "🇳🇱", ARG: "🇦🇷", ECU: "🇪🇨", COL: "🇨🇴", MAR: "🇲🇦",
+    RUS: "🇷🇺", NIR: "🇬🇧", WAL: "🇬🇧", EGY: "🇪🇬", TUR: "🇹🇷", GEO: "🇬🇪", NOR: "🇳🇴", NGA: "🇳🇬", CMR: "🇨🇲",
+    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧" };
+
+  var TAG = { KL: "GK", STP: "CB", SGB: "RB", SLB: "LB", DOS: "DM", MO: "CM", OOS: "AM", SGK: "RW", SLK: "LW", SF: "ST" };
+
+  function price(ovr) {
+    var x = Math.max(0, (ovr - 80) / 19);
+    return Math.max(1, Math.round(1 + 52 * Math.pow(x, 2.2)));
+  }
+
+  var list = [];
+  // Kaleci: ad, ülke, boy, genel, kurtarış, pas, hız(çıkış), güç
+  function G(name, nat, h, ovr, gk, pas, pac, phy) {
+    list.push({ name: name, nat: nat, h: h, pos: ["GK"], ovr: ovr, gk: gk, pas: pas, pac: pac, phy: phy, sho: 0, dri: 0, def: 0 });
+  }
+  // Saha oyuncusu: ad, ülke, boy, mevkiler, genel, hız, şut, pas, dribling, defans, güç
+  function P(name, nat, h, tags, ovr, pac, sho, pas, dri, def, phy) {
+    var pos = tags.split(",").map(function (t) { return TAG[t.trim()]; });
+    list.push({ name: name, nat: nat, h: h, pos: pos, ovr: ovr, pac: pac, sho: sho, pas: pas, dri: dri, def: def, phy: phy, gk: 0 });
+  }
+
+  // ---- Kaleciler
+  G("Lev Yashin", "RUS", 189, 94, 96, 70, 55, 80);
+  G("Gianluigi Buffon", "ITA", 192, 95, 95, 72, 55, 84);
+  G("Manuel Neuer", "GER", 193, 95, 94, 90, 68, 84);
+  G("Iker Casillas", "ESP", 185, 93, 95, 66, 60, 76);
+  G("Petr Cech", "CZE", 196, 92, 93, 64, 52, 85);
+  G("Fernando Muslera", "URU", 190, 85, 86, 62, 52, 80);
+  G("Peter Schmeichel", "DEN", 193, 92, 93, 68, 58, 90);
+  G("Oliver Kahn", "GER", 188, 93, 94, 62, 55, 90);
+  G("Thibaut Courtois", "BEL", 199, 94, 94, 70, 58, 86);
+  G("Gianluigi Donnarumma", "ITA", 196, 91, 92, 70, 56, 83);
+
+  // ---- Sol bekler
+  P("Paolo Maldini", "ITA", 186, "SLB,STP", 96, 78, 55, 80, 70, 96, 86);
+  P("Roberto Carlos", "BRA", 168, "SLB,SLK", 91, 90, 82, 76, 78, 80, 80);
+  P("Ashley Cole", "ENG", 176, "SLB", 90, 84, 52, 74, 76, 88, 78);
+  P("Marcelo", "BRA", 174, "SLB,SLK", 90, 82, 66, 83, 88, 76, 74);
+  P("Giacinto Facchetti", "ITA", 188, "SLB,STP", 92, 80, 60, 72, 68, 90, 88);
+  P("Jordi Alba", "ESP", 170, "SLB,SLK", 88, 88, 62, 80, 82, 76, 66);
+  P("Alphonso Davies", "CAN", 183, "SLB,SLK", 86, 97, 62, 72, 82, 76, 76);
+  P("Nuno Mendes", "POR", 180, "SLB,SLK", 87, 91, 60, 76, 84, 80, 74);
+  P("Federico Dimarco", "ITA", 175, "SLB,SLK", 86, 78, 76, 84, 78, 74, 72);
+  P("Joško Gvardiol", "CRO", 185, "SLB,STP", 86, 80, 52, 70, 72, 86, 82);
+
+  // ---- Stoperler (Maldini yukarıda, bir kez)
+  P("Franz Beckenbauer", "GER", 181, "STP,DOS,MO", 97, 76, 70, 92, 85, 92, 82);
+  P("Franco Baresi", "ITA", 176, "STP,DOS", 94, 72, 55, 80, 72, 95, 80);
+  P("Sergio Ramos", "ESP", 184, "STP,SGB", 93, 77, 66, 74, 66, 92, 90);
+  P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
+  P("Fabio Cannavaro", "ITA", 176, "STP", 92, 75, 42, 62, 62, 93, 82);
+  P("Carles Puyol", "ESP", 178, "STP,SGB", 91, 70, 40, 62, 55, 93, 88);
+  P("Virgil van Dijk", "NED", 193, "STP", 92, 80, 62, 74, 66, 92, 92);
+  P("John Terry", "ENG", 187, "STP", 90, 62, 46, 62, 52, 92, 88);
+  P("William Saliba", "FRA", 192, "STP", 88, 78, 40, 72, 62, 89, 84);
+  P("Alessandro Bastoni", "ITA", 190, "STP,SLB", 87, 74, 42, 80, 70, 86, 80);
+  P("William Pacho", "ECU", 190, "STP", 85, 79, 38, 72, 62, 85, 82);
+  P("Dean Huijsen", "ESP", 197, "STP", 83, 72, 40, 72, 60, 83, 85);
+  P("Gabriel Magalhães", "BRA", 190, "STP", 87, 70, 52, 66, 56, 88, 90);
+  P("Davinson Sánchez", "COL", 187, "STP", 80, 76, 35, 60, 50, 80, 84);
+
+  // ---- Sağ bekler
+  P("Cafu", "BRA", 176, "SGB,SGK", 93, 85, 65, 76, 78, 84, 90);
+  P("Dani Alves", "BRA", 172, "SGB,SGK,MO", 92, 82, 70, 86, 86, 78, 76);
+  P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 78, 60, 88, 80, 88, 72);
+  P("Javier Zanetti", "ARG", 177, "SGB,DOS,STP,MO", 90, 76, 55, 76, 72, 88, 88);
+  P("Lilian Thuram", "FRA", 184, "SGB,STP", 90, 80, 40, 68, 66, 92, 86);
+  P("Dani Carvajal", "ESP", 173, "SGB", 87, 82, 52, 74, 72, 84, 78);
+  P("Maicon", "BRA", 184, "SGB,SGK", 88, 86, 68, 70, 74, 80, 88);
+  P("Achraf Hakimi", "MAR", 181, "SGB,SGK", 89, 96, 74, 78, 82, 78, 78);
+  P("Jules Koundé", "FRA", 178, "SGB,STP", 86, 83, 42, 74, 74, 86, 76);
+  P("Trent Alexander-Arnold", "ENG", 180, "SGB,MO", 87, 76, 70, 93, 76, 72, 68);
+
+  // ---- Defansif orta sahalar (6 numara)
+  P("Frank Rijkaard", "NED", 190, "DOS,STP,MO", 91, 68, 62, 80, 74, 88, 90);
+  P("Claude Makélélé", "FRA", 174, "DOS", 90, 70, 45, 76, 66, 93, 82);
+  P("Sergio Busquets", "ESP", 189, "DOS", 91, 56, 52, 90, 78, 86, 74);
+  P("Patrick Vieira", "FRA", 193, "DOS,MO", 92, 72, 66, 82, 76, 88, 94);
+  P("Lothar Matthäus", "GER", 174, "DOS,MO,STP", 93, 74, 84, 88, 80, 86, 90);
+  P("N'Golo Kanté", "FRA", 168, "DOS,MO", 90, 80, 52, 74, 76, 92, 90);
+  P("Rodri", "ESP", 191, "DOS,MO", 92, 62, 70, 90, 78, 88, 86);
+  P("Joshua Kimmich", "GER", 177, "DOS,MO,SGB", 90, 72, 70, 90, 80, 82, 78);
+  P("Moisés Caicedo", "ECU", 178, "DOS,MO", 86, 76, 62, 78, 76, 86, 84);
+  P("Lucas Torreira", "URU", 168, "DOS,MO", 82, 70, 56, 72, 72, 84, 80);
+
+  // ---- Merkez orta sahalar (8 numara)
+  P("Luka Modrić", "CRO", 172, "MO,OOS", 93, 72, 74, 92, 92, 70, 72);
+  P("Andrés Iniesta", "ESP", 171, "MO,OOS,SLK", 94, 70, 72, 92, 93, 62, 62);
+  P("Federico Valverde", "URU", 182, "MO,SGK,SGB", 89, 90, 80, 82, 82, 80, 86);
+  P("Jude Bellingham", "ENG", 186, "MO,OOS", 90, 78, 82, 82, 86, 74, 84);
+  P("Steven Gerrard", "ENG", 183, "MO,DOS", 92, 76, 86, 88, 80, 80, 88);
+  P("Clarence Seedorf", "NED", 177, "MO,OOS", 88, 74, 80, 84, 82, 70, 86);
+  P("Toni Kroos", "GER", 183, "MO", 92, 54, 78, 96, 82, 70, 72);
+  P("Frank Lampard", "ENG", 184, "MO,OOS", 91, 70, 87, 84, 78, 64, 84);
+  P("Vitinha", "POR", 172, "MO", 86, 68, 70, 88, 86, 70, 66);
+  P("Pedri", "ESP", 174, "MO,OOS", 88, 70, 68, 88, 90, 68, 64);
+
+  // ---- Forvet arkaları (10 numara)
+  P("Diego Maradona", "ARG", 165, "OOS,SF", 98, 84, 88, 90, 99, 50, 74);
+  P("Zinedine Zidane", "FRA", 185, "OOS,MO", 96, 70, 82, 92, 94, 66, 82);
+  P("Michel Platini", "FRA", 178, "OOS,MO,SF", 93, 72, 86, 92, 86, 60, 72);
+  P("Zico", "BRA", 172, "OOS,SF", 92, 76, 88, 88, 88, 54, 70);
+  P("Ronaldinho", "BRA", 181, "OOS,SLK,SF", 94, 82, 86, 90, 97, 48, 74);
+  P("Lionel Messi", "ARG", 170, "OOS,SGK,SF", 99, 87, 94, 94, 99, 40, 66);
+  P("Kevin De Bruyne", "BEL", 181, "OOS,MO,SGK", 94, 76, 86, 96, 86, 62, 80);
+  P("Arda Güler", "TUR", 176, "OOS,SGK,MO", 85, 74, 76, 84, 88, 44, 60);
+  P("Florian Wirtz", "GER", 177, "OOS,SLK,MO", 88, 78, 78, 86, 90, 50, 66);
+  P("Dries Mertens", "BEL", 169, "OOS,SF,SLK", 85, 76, 80, 82, 87, 44, 66);
+
+  // ---- Sağ kanatlar
+  P("George Best", "NIR", 175, "SGK,SLK,OOS", 93, 88, 82, 80, 96, 42, 66);
+  P("Mohamed Salah", "EGY", 175, "SGK,SF", 92, 92, 88, 80, 90, 50, 74);
+  P("Luís Figo", "POR", 180, "SGK,OOS", 91, 82, 78, 88, 90, 54, 74);
+  P("Arjen Robben", "NED", 180, "SGK,SF", 92, 92, 88, 80, 92, 44, 76);
+  P("Gareth Bale", "WAL", 185, "SGK,SF,SLK", 90, 95, 86, 78, 86, 52, 84);
+  P("Ángel Di María", "ARG", 180, "SGK,OOS,SLK", 89, 88, 82, 86, 90, 55, 68);
+  P("Lamine Yamal", "ESP", 180, "SGK,OOS", 91, 88, 82, 86, 94, 40, 58);
+  P("Michael Olise", "FRA", 184, "SGK,OOS", 87, 80, 80, 84, 90, 46, 70);
+  P("Désiré Doué", "FRA", 181, "SGK,OOS,SF", 86, 84, 78, 78, 88, 44, 68);
+  P("Leroy Sané", "GER", 184, "SGK,SLK", 87, 94, 80, 78, 86, 42, 70);
+
+  // ---- Sol kanatlar
+  P("Neymar", "BRA", 175, "SLK,SF,OOS", 93, 90, 84, 86, 96, 40, 62);
+  P("Franck Ribéry", "FRA", 170, "SLK,OOS", 91, 88, 80, 84, 92, 50, 74);
+  P("Eden Hazard", "BEL", 175, "SLK,OOS", 91, 88, 82, 84, 95, 46, 70);
+  P("Khvicha Kvaratskhelia", "GEO", 183, "SLK", 88, 88, 78, 78, 92, 46, 70);
+  P("Vinícius Júnior", "BRA", 176, "SLK,SF", 92, 96, 82, 78, 94, 40, 68);
+  P("Raphinha", "BRA", 176, "SLK,SGK,OOS", 88, 86, 80, 82, 86, 52, 70);
+  P("Jérémy Doku", "BEL", 175, "SLK,SGK", 85, 93, 70, 74, 92, 42, 64);
+  P("Rafael Leão", "POR", 188, "SLK,SF", 88, 93, 78, 72, 90, 40, 84);
+  P("Kenan Yıldız", "TUR", 186, "SLK,SF,OOS", 85, 84, 78, 78, 88, 40, 74);
+  P("Bradley Barcola", "FRA", 182, "SLK,SF", 85, 93, 76, 70, 86, 40, 70);
+
+  // ---- Forvetler
+  P("Cristiano Ronaldo", "POR", 187, "SF,SLK", 97, 92, 96, 80, 90, 40, 92);
+  P("Ronaldo Nazário", "BRA", 183, "SF", 98, 94, 96, 76, 96, 38, 84);
+  P("Gerd Müller", "GER", 176, "SF", 95, 80, 98, 66, 82, 30, 86);
+  P("Pelé", "BRA", 173, "SF,OOS", 98, 90, 94, 88, 96, 50, 82);
+  P("Luis Suárez", "URU", 182, "SF", 92, 78, 92, 82, 88, 42, 82);
+  P("Robert Lewandowski", "POL", 185, "SF", 93, 76, 95, 80, 85, 44, 86);
+  P("Thierry Henry", "FRA", 188, "SF,SLK", 94, 92, 92, 82, 92, 44, 80);
+  P("Karim Benzema", "FRA", 185, "SF,OOS", 92, 76, 90, 86, 90, 46, 80);
+  P("Erling Haaland", "NOR", 195, "SF", 93, 91, 94, 66, 80, 40, 94);
+  P("Harry Kane", "ENG", 188, "SF,OOS", 92, 70, 94, 86, 82, 44, 84);
+  P("Victor Osimhen", "NGA", 186, "SF", 88, 90, 86, 62, 82, 38, 86);
+  P("Kylian Mbappé", "FRA", 178, "SF,SLK", 94, 98, 90, 80, 92, 38, 78);
+  P("Samuel Eto'o", "CMR", 180, "SF,SGK,SLK", 91, 90, 90, 74, 86, 40, 78);
+  P("Zlatan Ibrahimović", "SWE", 195, "SF,OOS", 92, 76, 90, 82, 90, 40, 90);
+  P("Didier Drogba", "CIV", 189, "SF", 90, 80, 88, 70, 80, 42, 94);
+
+  var PLAYERS = list.map(function (p, i) {
+    p.id = i;
+    p.price = price(p.ovr);
+    p.flag = FLAG[p.nat] || "";
+    return p;
+  });
+
+  // ---- Hocalar: hücum, savunma, orta saha, pres, taktik zekâ, motivasyon, disiplin
+  var COACHES = [
+    { id: 0, name: "Alex Ferguson", nat: "SCO", price: 14, atk: 88, def: 82, mid: 82, pres: 80, tact: 88, mot: 99, disc: 85,
+      note: "Son dakikalarda geri dönüş ustası" },
+    { id: 1, name: "Pep Guardiola", nat: "ESP", price: 14, atk: 95, def: 80, mid: 99, pres: 92, tact: 96, mot: 82, disc: 80,
+      note: "Topa sahip olma ve orta saha hakimiyeti" },
+    { id: 2, name: "José Mourinho", nat: "POR", price: 12, atk: 72, def: 98, mid: 78, pres: 74, tact: 92, mot: 92, disc: 82,
+      note: "Kapalı savunma, büyük maç adamı" },
+    { id: 3, name: "Carlo Ancelotti", nat: "ITA", price: 12, atk: 86, def: 84, mid: 88, pres: 76, tact: 97, mot: 90, disc: 90,
+      note: "Dengeli ve her rakibe uyum sağlar" },
+    { id: 4, name: "Arrigo Sacchi", nat: "ITA", price: 11, atk: 86, def: 94, mid: 90, pres: 98, tact: 94, mot: 84, disc: 88,
+      note: "Yüksek pres, sıkı savunma hattı" },
+    { id: 5, name: "Johan Cruyff", nat: "NED", price: 11, atk: 97, def: 70, mid: 94, pres: 88, tact: 92, mot: 80, disc: 60,
+      note: "Hücum futbolu, savunma açıkları" },
+    { id: 6, name: "Zinedine Zidane", nat: "FRA", price: 10, atk: 84, def: 82, mid: 86, pres: 74, tact: 86, mot: 94, disc: 88,
+      note: "Soyunma odası ve büyük maç yönetimi" },
+    { id: 7, name: "Jürgen Klopp", nat: "GER", price: 11, atk: 92, def: 78, mid: 82, pres: 99, tact: 86, mot: 96, disc: 78,
+      note: "Yoğun pres, yüksek tempo" },
+    { id: 8, name: "Fatih Terim", nat: "TUR", price: 7, atk: 82, def: 82, mid: 78, pres: 82, tact: 82, mot: 97, disc: 68,
+      note: "Mücadele ruhu ve tutku" },
+    { id: 9, name: "Fabio Capello", nat: "ITA", price: 9, atk: 78, def: 92, mid: 80, pres: 78, tact: 88, mot: 88, disc: 96,
+      note: "Disiplin ve sağlam savunma" }
+  ];
+  COACHES.forEach(function (c) { c.flag = FLAG[c.nat] || ""; });
+
+  // ---- Dizilişler: satırlar en öndeki forvetten başlar, soldan sağa. Kaleci en sona eklenir.
+  var FORM_ROWS = {
+    "4-3-3": [["LW", "ST", "RW"], ["CM", "DM", "CM"], ["LB", "CB", "CB", "RB"]],
+    "4-2-3-1": [["ST"], ["LW", "AM", "RW"], ["DM", "DM"], ["LB", "CB", "CB", "RB"]],
+    "3-5-2": [["ST", "ST"], ["CM", "DM", "CM"], ["LWB", "RWB"], ["CB", "CB", "CB"]],
+    "4-4-2": [["ST", "ST"], ["LW", "CM", "CM", "RW"], ["LB", "CB", "CB", "RB"]],
+    "3-4-3": [["LW", "ST", "RW"], ["LWB", "CM", "CM", "RWB"], ["CB", "CB", "CB"]],
+    "4-1-4-1": [["ST"], ["LW", "CM", "CM", "RW"], ["DM"], ["LB", "CB", "CB", "RB"]],
+    "4-3-1-2": [["ST", "ST"], ["AM"], ["CM", "DM", "CM"], ["LB", "CB", "CB", "RB"]],
+    "4-3-2-1": [["ST"], ["AM", "AM"], ["CM", "DM", "CM"], ["LB", "CB", "CB", "RB"]],
+    "5-3-2": [["ST", "ST"], ["CM", "DM", "CM"], ["LWB", "CB", "CB", "CB", "RWB"]],
+    "4-2-2-2": [["ST", "ST"], ["AM", "AM"], ["DM", "DM"], ["LB", "CB", "CB", "RB"]]
+  };
+  var FORMATIONS = {};
+  Object.keys(FORM_ROWS).forEach(function (name) {
+    var rows = FORM_ROWS[name].concat([["GK"]]);
+    var slots = [];
+    rows.forEach(function (row, ri) {
+      row.forEach(function (role, ci) {
+        slots.push({ role: role, lane: LANE[role] === undefined ? 1 : LANE[role], row: ri, col: ci, n: row.length, rows: rows.length });
+      });
+    });
+    FORMATIONS[name] = { name: name, rows: rows, slots: slots };
+  });
+
+  function eligible(role, p) {
+    var acc = ACCEPT[role];
+    for (var i = 0; i < p.pos.length; i++) if (acc.indexOf(p.pos[i]) >= 0) return true;
+    return false;
+  }
+
+  var api = {
+    BUDGET: BUDGET, MATCH_SEC: MATCH_SEC, GAP_SEC: GAP_SEC, LABEL: LABEL, LABEL_LONG: LABEL_LONG, ACCEPT: ACCEPT,
+    PLAYERS: PLAYERS, COACHES: COACHES, FORMATIONS: FORMATIONS, FORM_NAMES: Object.keys(FORM_ROWS),
+    eligible: eligible, price: price, FLAG: FLAG
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.CL = api;
+})(typeof window !== "undefined" ? window : this);

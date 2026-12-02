@@ -1,0 +1,8 @@
+{
+  "name": "champions-league",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Arkadaş ligi: kadro kur, hocanı seç, maçları izle",
+  "scripts": { "start": "node server/server.js" },
+  "engines": { "node": ">=18" }
+}

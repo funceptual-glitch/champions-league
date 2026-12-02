@@ -1,0 +1,391 @@
+/* Çekirdek: oturum, sunucu bağlantısı, giriş, oda ve kadro ekranları. Maç ekranı match.js içinde. */
+(function () {
+  "use strict";
+  var D = window.CL;
+  var app = document.getElementById("app");
+  var App = window.App = { D: D, app: app, st: null, sess: null, offset: 0 };
+
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  App.$ = $; App.esc = esc;
+  App.now = function () { return Date.now() + App.offset; };
+
+  function toast(t) {
+    var d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+  App.toast = toast;
+
+  // "Cristiano Ronaldo" -> "Ronaldo", "Kevin De Bruyne" -> "De Bruyne"
+  App.short = function (name) {
+    var t = String(name).split(" ");
+    if (t.length <= 1) return name;
+    var last = t[t.length - 1], prev = t[t.length - 2];
+    if (t.length >= 3 && /^(de|di|van|da|dos|el|le)$/i.test(prev)) return prev + " " + last;
+    if (/^(Bot|Jr\.)$/.test(t[0])) return name;
+    return last;
+  };
+
+  /* ---------- oturum ---------- */
+  function loadSess() { try { return JSON.parse(localStorage.getItem("cl_sess") || "null"); } catch (e) { return null; } }
+  function saveSess(s) { try { if (s) localStorage.setItem("cl_sess", JSON.stringify(s)); else localStorage.removeItem("cl_sess"); } catch (e) { /* */ } }
+  function loadNick() { try { return localStorage.getItem("cl_nick") || ""; } catch (e) { return ""; } }
+  function saveNick(n) { try { localStorage.setItem("cl_nick", n); } catch (e) { /* */ } }
+
+  function post(path, body) {
+    return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "Bir hata oldu"); return j; });
+    });
+  }
+  function act(body) {
+    var s = App.sess;
+    if (!s) return Promise.resolve();
+    return post("/api/act", Object.assign({ code: s.code, id: s.id, token: s.token }, body)).catch(function (e) { toast(e.message); });
+  }
+  App.act = act;
+
+  /* ---------- saat eşitleme ---------- */
+  var samples = [];
+  function sync() {
+    var t0 = Date.now();
+    return fetch("/api/ping", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      var t1 = Date.now();
+      samples.push(j.t + (t1 - t0) / 2 - t1);
+      if (samples.length > 7) samples.shift();
+      var s = samples.slice().sort(function (a, b) { return a - b; });
+      App.offset = s[Math.floor(s.length / 2)];
+    }).catch(function () { /* */ });
+  }
+  setInterval(sync, 20000);   // aynı zamanda sunucuyu uyanık tutar
+  sync();
+
+  /* ---------- sunucu bağlantısı ---------- */
+  var es = null, lastPhase = null, deadCheck = 0;
+  function connect() {
+    if (es) { try { es.close(); } catch (e) { /* */ } es = null; }
+    var s = App.sess;
+    if (!s) return;
+    es = new EventSource("/api/stream?code=" + encodeURIComponent(s.code) + "&id=" + encodeURIComponent(s.id) + "&token=" + encodeURIComponent(s.token));
+    es.onmessage = function (ev) { try { onState(JSON.parse(ev.data)); } catch (e) { /* */ } };
+    es.addEventListener("kicked", function () { leave("Odadan çıkarıldın"); });
+    es.onerror = function () {
+      if (Date.now() - deadCheck < 4000) return;
+      deadCheck = Date.now();
+      fetch("/api/state?code=" + encodeURIComponent(s.code) + "&id=" + encodeURIComponent(s.id) + "&token=" + encodeURIComponent(s.token), { cache: "no-store" })
+        .then(function (r) { if (r.status === 404 || r.status === 403) leave("Oda artık yok"); })
+        .catch(function () { /* ağ yok, EventSource tekrar dener */ });
+    };
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && App.sess) {
+      sync();
+      if (!es || es.readyState !== 1) connect();
+    }
+  });
+  function leave(msg) {
+    saveSess(null); App.sess = null; App.st = null; lastPhase = null;
+    if (es) { try { es.close(); } catch (e) { /* */ } es = null; }
+    if (App.leagueStop) App.leagueStop();
+    if (msg) toast(msg);
+    renderHome();
+  }
+  App.leave = leave;
+
+  var firstState = true;
+  function onState(s) {
+    if (firstState && !samples.length) App.offset = s.now - Date.now();
+    firstState = false;
+    App.st = s;
+    if (s.phase !== lastPhase) {
+      if (lastPhase === "league" || lastPhase === "done") { if (App.leagueStop) App.leagueStop(); }
+      lastPhase = s.phase;
+      if (s.phase === "lobby") renderLobby();
+      else if (s.phase === "draft") { Dr.slot = null; Dr.tab = "ST"; renderDraft(); }
+      else App.renderLeague();
+    } else {
+      if (s.phase === "lobby") renderLobby();
+      else if (s.phase === "draft") refreshDraft();
+      else if (App.leagueUpdate) App.leagueUpdate();
+    }
+  }
+
+  /* ---------- giriş ---------- */
+  function renderHome() {
+    var code = new URLSearchParams(location.search).get("oda") || "";
+    app.innerHTML =
+      '<div class="hero"><div class="stars">★ ★ ★ ★ ★ ★ ★ ★</div><h1>Champions<em>League</em></h1>' +
+      '<p>Arkadaş ligi. ' + D.BUDGET + ' para, 11 oyuncu, bir hoca.</p></div>' +
+      '<div class="card"><label for="nick">Takma adın</label><input id="nick" maxlength="14" autocomplete="off" value="' + esc(loadNick()) + '">' +
+      '<button class="wide" id="mk" style="margin-top:14px">Oda kur</button></div>' +
+      '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
+      '<button class="wide sec" id="jn" style="margin-top:14px">Odaya katıl</button></div>' +
+      '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>';
+    function nick() { var n = $("#nick").value.trim(); if (!n) { toast("Önce bir takma ad yaz"); return null; } saveNick(n); return n; }
+    $("#mk").onclick = function () {
+      var n = nick(); if (!n) return;
+      post("/api/create", { name: n }).then(function (r) { start(r); }).catch(function (e) { toast(e.message); });
+    };
+    $("#jn").onclick = function () {
+      var n = nick(); if (!n) return;
+      var c = $("#cd").value.trim(); if (!/^\d{4}$/.test(c)) { toast("4 haneli oda numarasını yaz"); return; }
+      post("/api/join", { name: n, code: c }).then(function (r) { start(r); }).catch(function (e) { toast(e.message); });
+    };
+  }
+  function start(r) {
+    App.sess = { code: r.code, id: r.id, token: r.token };
+    saveSess(App.sess); firstState = true; lastPhase = null;
+    try { history.replaceState(null, "", location.pathname + "?oda=" + r.code); } catch (e) { /* */ }
+    window.SFX.unlock();
+    connect();
+  }
+
+  /* ---------- oda ---------- */
+  function renderLobby() {
+    var s = App.st, host = s.host === s.you;
+    var link = location.origin + location.pathname + "?oda=" + s.code;
+    var list = s.players.map(function (p) {
+      var kick = host && p.id !== s.you ? '<button class="sec sm" data-kick="' + p.id + '">Çıkar</button>' : "";
+      return '<li><span class="dot ' + (p.on ? "on" : "") + '"></span><span class="sp">' + esc(p.name) + (p.id === s.you ? " (sen)" : "") + '</span>' +
+        (p.id === s.host ? '<span class="tag host">Kurucu</span>' : "") + (p.bot ? '<span class="tag">Bot</span>' : "") + kick + '</li>';
+    }).join("");
+    var hostUI = host ?
+      '<div class="row" style="margin-top:12px"><button class="sec sm sp" id="addbot">+ Bot ekle</button></div>' +
+      '<label for="dur">Kadro kurma süresi</label><select id="dur"><option value="600">10 dakika</option><option value="120">2 dakika</option><option value="30">30 saniye (deneme)</option></select>' +
+      '<button class="wide" id="go" style="margin-top:14px"' + (s.players.length < 2 ? " disabled" : "") + '>Kadro kurmayı başlat</button>' +
+      (s.players.length < 2 ? '<p class="mut">En az 2 menajer gerekir, bot ekleyebilirsin.</p>' : "") :
+      '<p class="mut" style="margin-top:12px">Odayı kuran kişinin başlatması bekleniyor…</p>';
+    app.innerHTML =
+      '<div class="topbar"><div class="sp">ODA</div><button class="sec sm" id="lv">Çık</button></div>' +
+      '<div class="card"><div class="mut" style="text-align:center">Oda numarası</div><div class="code">' + esc(s.code) + '</div>' +
+      '<div class="row" style="margin-top:10px"><button class="sec sm sp" id="cp">Linki kopyala</button>' +
+      (navigator.share ? '<button class="sec sm sp" id="sh">Paylaş</button>' : "") + '</div>' +
+      '<p class="mut" style="word-break:break-all;margin:10px 0 0;text-align:center">' + esc(link) + '</p></div>' +
+      '<h2>Menajerler (' + s.players.length + '/10)</h2><div class="card"><ul class="plist">' + list + '</ul>' + hostUI + '</div>';
+    if (host) $("#dur").value = String(s.draftSec);
+    $("#cp").onclick = function () {
+      var ok = function () { toast("Link kopyalandı"); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok).catch(function () { toast("Linki elle kopyala"); });
+      else toast("Linki elle kopyala");
+    };
+    var sh = $("#sh"); if (sh) sh.onclick = function () { navigator.share({ title: "Champions League", text: "Odaya gel: " + s.code, url: link }).catch(function () { /* */ }); };
+    $("#lv").onclick = function () {
+      if (host) { leave(); return; }
+      act({ type: "leave" }).then(function () { leave(); });
+    };
+    if (host) {
+      $("#addbot").onclick = function () { act({ type: "bot" }); };
+      $("#dur").onchange = function (e) { act({ type: "cfg", draftSec: Number(e.target.value) }); };
+      $("#go").onclick = function () { window.SFX.unlock(); act({ type: "start" }); };
+    }
+    document.querySelectorAll("[data-kick]").forEach(function (b) { b.onclick = function () { act({ type: "kick", id: b.dataset.kick }); }; });
+  }
+
+  /* ---------- kadro kurma ---------- */
+  var Dr = { slot: null, tab: "ST" };
+  var SIDE_L = ["LB", "LW", "LWB"], SIDE_R = ["RB", "RW", "RWB"];
+  var ROLE_TAB = { GK: "GK", CB: "CB", RB: "RB", LB: "LB", RWB: "RB", LWB: "LB", DM: "DM", CM: "CM", AM: "AM", RW: "RW", LW: "LW", ST: "ST" };
+  var TABS = ["GK", "CB", "RB", "LB", "DM", "CM", "AM", "RW", "LW", "ST"];
+  var roleMin = {};
+  Object.keys(D.ACCEPT).forEach(function (r) { roleMin[r] = Math.min.apply(null, D.PLAYERS.filter(function (p) { return D.eligible(r, p); }).map(function (p) { return p.price; })); });
+  var COACH_MIN = Math.min.apply(null, D.COACHES.map(function (c) { return c.price; }));
+
+  function me() { return App.st.players.find(function (p) { return p.id === App.st.you; }); }
+  function sqCost(sq) {
+    var c = sq.coach == null ? 0 : D.COACHES[sq.coach].price;
+    sq.slots.forEach(function (id) { if (id != null) c += D.PLAYERS[id].price; });
+    return c;
+  }
+  function reserve(sq, skip) {
+    var F = D.FORMATIONS[sq.formation], r = sq.coach == null ? COACH_MIN : 0;
+    F.slots.forEach(function (s, i) { if (sq.slots[i] == null && i !== skip) r += roleMin[s.role]; });
+    return r;
+  }
+  function pickError(sq, idx, p) {
+    var F = D.FORMATIONS[sq.formation];
+    if (idx < 0 || !F.slots[idx]) return "Boş uygun slot yok";
+    if (!D.eligible(F.slots[idx].role, p)) return "Bu mevkide oynayamaz";
+    if (sq.slots.some(function (x, i) { return x === p.id && i !== idx; })) return "Zaten kadronda";
+    var cur = sq.slots[idx], base = sqCost(sq) - (cur != null ? D.PLAYERS[cur].price : 0);
+    if (base + p.price + reserve(sq, idx) > D.BUDGET) return "Bütçe yetmez";
+    return null;
+  }
+  function targetSlot(sq, p) {
+    var F = D.FORMATIONS[sq.formation], i;
+    if (Dr.slot != null && D.eligible(F.slots[Dr.slot].role, p)) return Dr.slot;
+    for (i = 0; i < 11; i++) if (sq.slots[i] == null && D.eligible(F.slots[i].role, p)) return i;
+    // dolu ama uygun slot: seçili değilse ilk uygun dolu slota yazmayız
+    return -1;
+  }
+  function fmtT(ms) { ms = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(ms / 60)).padStart(2, "0") + ":" + String(ms % 60).padStart(2, "0"); }
+
+  function renderDraft() {
+    app.innerHTML =
+      '<div class="sticky"><div class="row"><div class="stat"><small>Süre</small><b id="tm">--:--</b></div><div class="sp"></div>' +
+      '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
+      '<div class="stat"><small>Ort. güç</small><b id="av">–</b></div></div><div class="forms" id="forms"></div></div>' +
+      '<div class="chips" id="others" style="margin-top:8px"></div>' +
+      '<div class="pitch" id="pitch"></div><div class="bar" id="sbar"></div>' +
+      '<div class="tabs" id="tabs"></div><div id="plist"></div>' +
+      '<div class="foot"><button id="rd" class="wide">Hazırım</button></div>';
+    $("#forms").onclick = function (e) { var b = e.target.closest("button[data-f]"); if (b) { Dr.slot = null; act({ type: "formation", f: b.dataset.f }); } };
+    $("#pitch").onclick = function (e) {
+      var b = e.target.closest("button[data-i]"); if (!b) return;
+      var i = Number(b.dataset.i), F = D.FORMATIONS[me().squad.formation];
+      Dr.slot = Dr.slot === i ? null : i;
+      if (Dr.slot != null) Dr.tab = ROLE_TAB[F.slots[i].role];
+      refreshDraft();
+    };
+    $("#tabs").onclick = function (e) { var b = e.target.closest("button[data-t]"); if (b) { Dr.tab = b.dataset.t; refreshDraft(); } };
+    $("#plist").onclick = onListClick;
+    $("#sbar").onclick = function (e) {
+      if (e.target.closest("#clr") && Dr.slot != null) { act({ type: "clear", slot: Dr.slot }); }
+    };
+    $("#rd").onclick = function () {
+      var m = me();
+      window.SFX.unlock();
+      if (m.ready) act({ type: "ready", v: false });
+      else act({ type: "ready", v: true });
+    };
+    refreshDraft();
+  }
+
+  function onListClick(e) {
+    var sq = me().squad;
+    var cb = e.target.closest("[data-c]");
+    if (cb) {
+      var cid = Number(cb.dataset.c);
+      if (sq.coach === cid) act({ type: "coach", cid: null });
+      else {
+        var cc = D.COACHES[cid];
+        var base = sqCost(sq) - (sq.coach != null ? D.COACHES[sq.coach].price : 0), rsv = 0;
+        D.FORMATIONS[sq.formation].slots.forEach(function (s, i) { if (sq.slots[i] == null) rsv += roleMin[s.role]; });
+        if (base + cc.price + rsv > D.BUDGET) { toast("Bütçe yetmez"); return; }
+        act({ type: "coach", cid: cid });
+      }
+      return;
+    }
+    var pb = e.target.closest("[data-p]");
+    if (!pb) return;
+    var p = D.PLAYERS[Number(pb.dataset.p)];
+    var at = sq.slots.indexOf(p.id);
+    if (at >= 0) { act({ type: "clear", slot: at }); return; }
+    var idx = targetSlot(sq, p);
+    var err = pickError(sq, idx, p);
+    if (err) { toast(idx < 0 ? "Bu oyuncu için boş slot yok. Önce bir slota dokun" : err); return; }
+    Dr.slot = null;
+    act({ type: "pick", slot: idx, pid: p.id });
+  }
+
+  function slotPos(F, i) {
+    var s = F.slots[i], rowRoles = F.rows[s.row];
+    var y = 9 + s.row * (82 / (F.rows.length - 1));
+    var x;
+    if (SIDE_L.indexOf(s.role) >= 0) x = 11;
+    else if (SIDE_R.indexOf(s.role) >= 0) x = 89;
+    else {
+      var centers = rowRoles.filter(function (r) { return SIDE_L.indexOf(r) < 0 && SIDE_R.indexOf(r) < 0; });
+      var j = 0;
+      for (var c = 0; c < s.col; c++) if (SIDE_L.indexOf(rowRoles[c]) < 0 && SIDE_R.indexOf(rowRoles[c]) < 0) j++;
+      var hasSide = centers.length < rowRoles.length;
+      var a = hasSide ? 32 : 18, b = hasSide ? 68 : 82;
+      x = centers.length === 1 ? 50 : a + (b - a) * j / (centers.length - 1);
+    }
+    return { x: x, y: y };
+  }
+  function tagsOf(p) { return p.pos.map(function (t) { return D.LABEL[t]; }).join("/"); }
+  function statsHTML(p) {
+    var items = p.pos[0] === "GK" && p.pos.length === 1 ?
+      [["KRT", p.gk], ["PAS", p.pas], ["HIZ", p.pac], ["GÜÇ", p.phy]] :
+      [["HIZ", p.pac], ["ŞUT", p.sho], ["PAS", p.pas], ["DRİ", p.dri], ["SAV", p.def], ["GÜÇ", p.phy]];
+    return items.map(function (x) { return x[0] + " <b" + (x[1] >= 90 ? ' class="hi"' : "") + ">" + x[1] + "</b>"; }).join(" ") + " BOY <b>" + p.h + "</b>";
+  }
+
+  function refreshDraft() {
+    var s = App.st, m = me(), sq = m.squad, F = D.FORMATIONS[sq.formation];
+    var filled = sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0);
+    var left = D.BUDGET - sqCost(sq);
+    $("#bd").textContent = left; $("#bd").className = left < 0 ? "warn" : "";
+    $("#ct").textContent = filled + "/12";
+    var ps = sq.slots.filter(function (x) { return x != null; });
+    $("#av").textContent = ps.length ? Math.round(ps.reduce(function (a, id) { return a + D.PLAYERS[id].ovr; }, 0) / ps.length) : "–";
+    $("#forms").innerHTML = D.FORM_NAMES.map(function (n) { return '<button class="' + (n === sq.formation ? "on" : "sec") + '" data-f="' + n + '">' + n + "</button>"; }).join("");
+    $("#others").innerHTML = s.players.filter(function (p) { return p.id !== s.you; }).map(function (p) {
+      return '<span class="chip ' + (p.ready ? "ok" : "") + '">' + (p.ready ? "✓ " : "") + esc(p.name) + (p.ready || p.bot ? "" : " " + (p.filled + (p.coach ? 1 : 0)) + "/12") + "</span>";
+    }).join("");
+
+    // saha
+    var html = "";
+    F.slots.forEach(function (sl, i) {
+      var pos = slotPos(F, i), pid = sq.slots[i], p = pid != null ? D.PLAYERS[pid] : null;
+      html += '<button class="slot ' + (p ? "f " : "") + (Dr.slot === i ? "sel" : "") + '" style="left:' + pos.x + "%;top:" + pos.y + '%" data-i="' + i + '">' +
+        '<div class="c">' + (p ? p.ovr : D.LABEL[sl.role]) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
+    });
+    $("#pitch").innerHTML = html;
+
+    // seçili slot çubuğu
+    var sb = "";
+    if (Dr.slot == null) sb = '<span class="mut">Saha üzerinde bir slota dokun, sonra aşağıdan oyuncu seç. Slot seçmezsen oyuncu ilk uygun boş slota yerleşir.</span>';
+    else {
+      var role = F.slots[Dr.slot].role, cur = sq.slots[Dr.slot];
+      sb = '<span class="sp"><b>' + D.LABEL_LONG[role] + "</b>" + (cur != null ? " — " + esc(D.PLAYERS[cur].name) : " — boş") + "</span>" +
+        (cur != null ? '<button class="sec sm" id="clr">Çıkar</button>' : "");
+    }
+    $("#sbar").innerHTML = sb;
+
+    // sekmeler
+    $("#tabs").innerHTML = TABS.map(function (t) { return '<button class="' + (Dr.tab === t ? "on" : "") + '" data-t="' + t + '">' + D.LABEL[t] + "</button>"; }).join("") +
+      '<button class="' + (Dr.tab === "COACH" ? "on" : "") + '" data-t="COACH">HOCA' + (sq.coach == null ? " •" : "") + "</button>";
+
+    // liste
+    var out = "";
+    if (Dr.tab === "COACH") {
+      out = D.COACHES.map(function (c) {
+        var sel = sq.coach === c.id;
+        var base = sqCost(sq) - (sq.coach != null ? D.COACHES[sq.coach].price : 0), rsv = 0;
+        F.slots.forEach(function (s2, i) { if (sq.slots[i] == null) rsv += roleMin[s2.role]; });
+        var ok = sel || base + c.price + rsv <= D.BUDGET;
+        return '<div class="pc ' + (sel ? "in " : "") + (ok ? "" : "dis") + '" data-c="' + c.id + '"><div class="nm">' + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
+          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "</div></div>";
+      }).join("");
+    } else {
+      var list = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Dr.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; });
+      out = list.map(function (p) {
+        var inSq = sq.slots.indexOf(p.id) >= 0, idx = inSq ? -2 : targetSlot(sq, p);
+        var ok = inSq || (idx >= 0 && !pickError(sq, idx, p));
+        return '<div class="pc ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
+          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + "</div></div>";
+      }).join("");
+    }
+    $("#plist").innerHTML = out;
+
+    // hazır düğmesi
+    var rd = $("#rd"), full = sq.slots.every(function (x) { return x != null; }) && sq.coach != null;
+    rd.textContent = m.ready ? "Hazırsın ✓ (bozmak için dokun)" : "Hazırım";
+    rd.className = "wide" + (m.ready ? " sec" : "");
+    rd.disabled = !m.ready && !full;
+    tickDraft();
+  }
+  function tickDraft() {
+    var s = App.st; if (!s || s.phase !== "draft") return;
+    var t = $("#tm"); if (!t) return;
+    var left = s.draftEndsAt - App.now();
+    t.textContent = fmtT(left); t.className = left < 30000 ? "warn" : "";
+  }
+  setInterval(tickDraft, 250);
+
+  // ilk dokunuşta sesleri aç
+  document.addEventListener("pointerdown", function () { window.SFX.unlock(); }, { once: false, passive: true });
+
+  App.sync = sync;
+  /* ---------- başlangıç ---------- */
+  var saved = loadSess();
+  if (saved) {
+    App.sess = saved;
+    fetch("/api/state?code=" + encodeURIComponent(saved.code) + "&id=" + encodeURIComponent(saved.id) + "&token=" + encodeURIComponent(saved.token), { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) { saveSess(null); App.sess = null; renderHome(); return; }
+        firstState = true; connect();
+      }).catch(function () { renderHome(); });
+    app.innerHTML = '<div class="hero"><h1>Champions<em>League</em></h1><p>Odaya bağlanılıyor…</p></div>';
+  } else renderHome();
+})();

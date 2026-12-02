@@ -1,0 +1,224 @@
+"use strict";
+/* Maç simülasyonu. Sunucuda, tohumlu (seed) çalışır; herkes aynı maçı izler.
+   Olaylar: [dakika, tür, taraf, oyuncu1, oyuncu2, koridor]
+   Türler: G gol, S kurtarış, O auta, P direk, B bloke, C korner, F faul, Y sarı, R kırmızı, X ofsayt, N penaltı */
+const D = require("../public/data.js");
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// rol: [hücum, orta saha, savunma] ağırlığı
+const ROLE_W = {
+  GK: [0, 0, 0], CB: [.05, .15, 1], RB: [.25, .3, .7], LB: [.25, .3, .7], RWB: [.4, .35, .5], LWB: [.4, .35, .5],
+  DM: [.1, .8, .6], CM: [.3, 1, .35], AM: [.8, .6, .1], RW: [1, .3, .1], LW: [1, .3, .1], ST: [1.1, .15, .05]
+};
+const SHOOT_W = { ST: 5, AM: 3, RW: 3, LW: 3, CM: 1.6, DM: .5, RWB: .8, LWB: .8, RB: .3, LB: .3, CB: .35, GK: 0 };
+const FOUL_W = { CB: 1.2, DM: 1.6, CM: 1.2, RB: 1, LB: 1, RWB: 1, LWB: 1, AM: .5, RW: .5, LW: .5, ST: .4, GK: .05 };
+const ASSIST_W = { AM: 3, CM: 2.2, RW: 2.4, LW: 2.4, ST: 1.2, DM: 1, RWB: 1.6, LWB: 1.6, RB: 1.2, LB: 1.2, CB: .3, GK: 0 };
+
+const attOf = p => .35 * p.sho + .25 * p.dri + .2 * p.pac + .2 * p.pas;
+const midOf = p => .4 * p.pas + .25 * p.dri + .15 * p.def + .1 * p.phy + .1 * p.pac;
+const dfnOf = p => .55 * p.def + .25 * p.phy + .1 * p.pac + .1 * clamp((p.h - 160) * 2.2, 0, 100);
+const aerOf = p => (p.h - 165) + .5 * p.phy;
+
+function rawTeam(lu) {
+  const aR = [0, 0, 0], dR = [0, 0, 0]; let M = 0;
+  for (const x of lu) {
+    if (x.role === "GK") continue;
+    const w = ROLE_W[x.role];
+    aR[x.lane] += w[0] * x.att; dR[x.lane] += w[2] * x.dfn; M += w[1] * x.mid;
+  }
+  return {
+    A: [aR[0] + .3 * aR[1], aR[1] + .2 * (aR[0] + aR[2]), aR[2] + .3 * aR[1]],
+    D: [dR[0] + .5 * dR[1], dR[1] + .25 * (dR[0] + dR[2]), dR[2] + .5 * dR[1]],
+    M
+  };
+}
+// Referans: 4-3-3, herkes 85
+const REF = (() => {
+  const F = D.FORMATIONS["4-3-3"];
+  const lu = F.slots.map(s => ({ role: s.role, lane: s.lane, att: 85, mid: 85, dfn: 85 }));
+  return rawTeam(lu);
+})();
+
+function prepTeam(sq) {
+  const F = D.FORMATIONS[sq.formation];
+  const coach = D.COACHES[sq.coach];
+  const lu = F.slots.map((s, i) => {
+    const p = D.PLAYERS[sq.slots[i]];
+    return { i, role: s.role, lane: s.lane, p, att: attOf(p), mid: midOf(p), dfn: dfnOf(p), alive: true, yc: 0 };
+  });
+  const raw = rawTeam(lu);
+  const gk = lu.find(x => x.role === "GK");
+  const out = lu.filter(x => x.role !== "GK");
+  const aer = out.map(x => aerOf(x.p)).sort((a, b) => b - a);
+  const defAer = lu.filter(x => ["CB", "DM", "RB", "LB"].includes(x.role)).map(x => aerOf(x.p)).sort((a, b) => b - a);
+  const avgPhy = out.reduce((s, x) => s + x.p.phy, 0) / out.length;
+  return {
+    lu, coach, gkIdx: gk.i, gkRating: gk.p.gk,
+    nA: raw.A.map((v, l) => v / REF.A[l]), nD: raw.D.map((v, l) => v / REF.D[l]), nM: raw.M / REF.M,
+    aerO: (aer[0] + aer[1] + aer[2] + aer[3]) / 4, aerD: (defAer[0] + defAer[1] + defAer[2] + defAer[3]) / 4,
+    avgPhy,
+    cA: 1 + (coach.atk - 80) / 400, cD: 1 + (coach.def - 80) / 400, cM: 1 + (coach.mid - 80) / 400 + (coach.pres - 80) / 800,
+    discF: 1.5 - coach.disc / 100
+  };
+}
+
+function pickW(items, wf, r) {
+  let s = 0; const w = items.map(x => { const v = Math.max(0, wf(x)); s += v; return v; });
+  if (s <= 0) return items[0];
+  let t = r() * s;
+  for (let i = 0; i < items.length; i++) { t -= w[i]; if (t <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+
+const ATT_RATE = 0.42;
+
+function simulate(sqA, sqB, seed) {
+  const r = rng(seed);
+  const T = [prepTeam(sqA), prepTeam(sqB)];
+  const ev = [];
+  const sc = [0, 0], reds = [0, 0];
+  const blocks = [];
+  let bPoss = 0, bPass = [0, 0], bMin = 0;
+
+  const add = (t, type, side, a, b, lane) => ev.push([Math.round(t * 100) / 100, type, side, a == null ? -1 : a, b == null ? -1 : b, lane == null ? -1 : lane]);
+
+  function alive(i) { return T[i].lu.filter(x => x.alive); }
+
+  function shootChain(t, att, lane, kind) {
+    // kind: 'open' | 'pen'
+    const def = 1 - att, TA = T[att], TD = T[def];
+    const cand = alive(att).filter(x => x.role !== "GK");
+    const sh = kind === "pen"
+      ? cand.slice().sort((a, b) => b.p.sho - a.p.sho)[0]
+      : pickW(cand, x => SHOOT_W[x.role] * Math.pow(x.p.sho / 80, 2) * (x.lane === lane ? 1.5 : 1), r);
+    const fin = .75 * sh.p.sho + .25 * sh.p.dri;
+    const gk = TD.gkRating;
+    if (kind === "pen") {
+      if (r() < .78 * clamp(fin / gk, .8, 1.1)) { score(t + .05, att, sh, null, -1); return; }
+      add(t + .05, r() < .7 ? "S" : "O", att, sh.i, TD.gkIdx, -1);
+      return;
+    }
+    const ratio = TA.nA[lane] / TD.nD[2 - lane];
+    const pBlock = clamp(.2 / ratio, .08, .35);
+    if (r() < pBlock) {
+      const blocker = pickW(alive(def).filter(x => x.role !== "GK"), x => ROLE_W[x.role][2] + .05, r);
+      add(t, "B", att, sh.i, blocker.i, lane);
+      if (r() < .4) add(t + .08, "C", att, -1, -1, lane);
+      return;
+    }
+    const pOn = clamp(.44 + (fin - 80) / 250, .28, .62);
+    if (r() < pOn) {
+      const pGoal = clamp(.255 * Math.pow(fin / gk, 2.4), .06, .65);
+      if (r() < pGoal) {
+        const ass = r() < .7 ? pickW(cand.filter(x => x !== sh), x => ASSIST_W[x.role] * Math.pow(x.p.pas / 80, 2), r) : null;
+        score(t, att, sh, ass, lane);
+      } else {
+        add(t, "S", att, sh.i, TD.gkIdx, lane);
+        if (r() < .3) add(t + .08, "C", att, -1, -1, lane);
+      }
+    } else {
+      add(t, r() < .08 ? "P" : "O", att, sh.i, -1, lane);
+    }
+  }
+  function score(t, att, sh, ass, lane) {
+    sc[att]++;
+    add(t, "G", att, sh.i, ass ? ass.i : -1, lane);
+  }
+  function corner(t, att) {
+    const def = 1 - att, TA = T[att], TD = T[def];
+    if (r() > .6) return;
+    const cand = alive(att).filter(x => x.role !== "GK");
+    const sh = pickW(cand, x => Math.pow(Math.max(5, aerOf(x.p)), 2) * (x.role === "CB" || x.role === "ST" ? 1.5 : 1), r);
+    const pG = clamp(.06 * Math.pow(TA.aerO / TD.aerD, 2), .02, .2);
+    const x = r();
+    if (x < pG) score(t + .1, att, sh, null, -1);
+    else if (x < pG + .3) add(t + .1, "S", att, sh.i, TD.gkIdx, -1);
+    else add(t + .1, "O", att, sh.i, -1, -1);
+  }
+
+  for (let m = 1; m <= 90; m++) {
+    // çarpanlar
+    const mult = [0, 1].map(i => {
+      const t = T[i];
+      let a = t.cA, d = t.cD, mm = t.cM;
+      const diff = sc[i] - sc[1 - i];
+      if (m >= 70 && diff < 0) a *= 1 + (t.coach.mot - 70) / 300;
+      if (m >= 75 && diff > 0) { a *= .95; d *= 1.04; }
+      const fat = 1 - .12 * (t.coach.pres / 100) * Math.max(0, 1.15 - t.avgPhy / 100) * Math.max(0, (m - 55) / 35);
+      const rr = Math.pow(.92, reds[i]);
+      return { a: a * fat * rr, d: d * fat * rr, m: mm * fat * rr };
+    });
+    const mm0 = Math.pow(T[0].nM * mult[0].m, 2.2), mm1 = Math.pow(T[1].nM * mult[1].m, 2.2);
+    const pA = mm0 / (mm0 + mm1);
+    bPoss += pA; bMin++;
+    bPass[0] += Math.round(pA * 15 * (.8 + r() * .4));
+    bPass[1] += Math.round((1 - pA) * 15 * (.8 + r() * .4));
+
+    // faul
+    if (r() < .24) {
+      const fi = pickW([0, 1], i => (1 - (i === 0 ? pA : 1 - pA)) * (1 + (T[i].coach.pres - 80) / 300) + .1, r);
+      const fp = pickW(alive(fi), x => FOUL_W[x.role] * (x.p.def + 20) / 80, r);
+      const tf = m - 1 + r();
+      add(tf, "F", fi, fp.i, -1, -1);
+      const yc = .17 * T[fi].discF;
+      if (r() < .002) { fp.alive = false; reds[fi]++; add(tf + .02, "R", fi, fp.i, -1, -1); }
+      else if (r() < yc) {
+        fp.yc++;
+        if (fp.yc >= 2) { fp.alive = false; reds[fi]++; add(tf + .02, "Y", fi, fp.i, -1, -1); add(tf + .03, "R", fi, fp.i, -1, -1); }
+        else add(tf + .02, "Y", fi, fp.i, -1, -1);
+      }
+      if (r() < .016) { // kendi ceza sahasında faul
+        add(tf + .05, "N", 1 - fi, -1, -1, 1);
+        shootChain(tf + .1, 1 - fi, 1, "pen");
+      }
+    }
+
+    // atak
+    if (r() < ATT_RATE) {
+      const pa0 = (T[0].nA[0] + T[0].nA[1] + T[0].nA[2]) * mult[0].a, pa1 = (T[1].nA[0] + T[1].nA[1] + T[1].nA[2]) * mult[1].a;
+      const pAtk = .65 * pA + .35 * (pa0 / (pa0 + pa1));
+      const att = r() < pAtk ? 0 : 1, def = 1 - att;
+      const TA = T[att], TD = T[def];
+      // koridor seçimi: taktik zekâ, rakibin zayıf koridorunu bulur
+      const lane = pickW([0, 1, 2], l => {
+        const q = (TA.nA[l] * mult[att].a) / (TD.nD[2 - l] * mult[def].d);
+        return TA.nA[l] * Math.pow(q, TA.coach.tact / 100 * 2.2);
+      }, r);
+      const ratio = (TA.nA[lane] * mult[att].a) / (TD.nD[2 - lane] * mult[def].d);
+      const s = clamp(.56 + (ratio - 1) * 1.8, .22, .88);
+      const t = m - 1 + r();
+      if (r() < s) shootChain(t, att, lane, "open");
+      else {
+        const q = r();
+        if (q < .07) add(t, "X", att, pickW(alive(att).filter(x => x.role !== "GK"), x => SHOOT_W[x.role], r).i, -1, lane);
+        else if (q < .30) { add(t, "C", att, -1, -1, lane); }
+      }
+    }
+    // korner sonrası kafa vuruşu: korner olaylarına bağla
+    const nev = ev.length;
+    for (let k = nev - 1; k >= 0 && ev[k][0] >= m - 1; k--) {
+      if (ev[k][1] === "C" && !ev[k].done) { ev[k].done = true; corner(ev[k][0], ev[k][2]); }
+    }
+
+    if (m % 5 === 0) {
+      blocks.push([Math.round(bPoss / bMin * 100) / 100, bPass[0], bPass[1]]);
+      bPoss = 0; bMin = 0; bPass = [0, 0];
+    }
+  }
+  ev.sort((a, b) => a[0] - b[0]);
+  ev.forEach(e => { delete e.done; });
+  return { ev, blocks, score: [sc[0], sc[1]] };
+}
+
+module.exports = { simulate, prepTeam, rng };
