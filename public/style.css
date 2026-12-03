@@ -265,3 +265,6 @@ body.home .card { background: rgba(10, 18, 52, .78); backdrop-filter: blur(6px);
 .pitch .slot { cursor: default; }
 table td .av { width: 26px; height: 26px; margin-right: 6px; border-width: 1px; }
 table td .av i { font-size: 10px; }
+.pitch.ro .slot.f .c { width: 42px; height: 42px; }
+.pitch.ro .slot.f .c .ob { min-width: 19px; height: 16px; font-size: 11px; line-height: 13px; right: -5px; }
+.pitch.ro .slot { width: 56px; font-size: 10.5px; }

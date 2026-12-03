@@ -370,7 +370,7 @@
     });
     var co = sq.coach != null ? D.COACHES[sq.coach] : null, cov = co ? Math.round((co.atk + co.def + co.mid + co.pres + co.tact + co.mot + co.disc) / 7) : "";
     return '<div class="row" style="margin:4px 0"><b style="font:800 24px var(--fd)">' + esc(sq.formation) + '</b><span class="sp mut" style="margin-left:8px">T.D: ' + (co ? avatar(co) + co.flag + " " + esc(co.name) + ' <b style="color:var(--acc)">' + cov + "</b>" : "—") + "</span></div>" +
-      '<div class="pitch">' + html + "</div>";
+      '<div class="pitch ro">' + html + "</div>";
   };
   App.avatar = avatar;
   function tagsOf(p) { return p.pos.map(function (t) { return D.LABEL[t]; }).join("/"); }

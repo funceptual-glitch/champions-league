@@ -162,7 +162,7 @@
     panelAt = now;
     var h = "", me = App.st.you;
     if (tabNow === "match") {
-      h = '<ul class="feed" id="feed"></ul>'; el.innerHTML = h; renderFeed(); return;
+      h = '<ul class="feed" id="feed"></ul>'; el.innerHTML = h; el._h = null; renderFeed(); return;
     }
     if (tabNow === "table") {
       var rows = standings(now);
@@ -198,10 +198,10 @@
     } else if (tabNow === "squads") {
       var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
       h = '<div class="tabs">' + T.map(function (t, i) { return '<button class="' + (i === lineupTeam ? "on" : "") + '" data-team="' + i + '">' + esc(t.name) + "</button>"; }).join("") + "</div>" +
-        '<div class="card">' + (rt ? '<p class="mut" style="margin:0 0 4px">Maç içi reyting · ' + (rt.mi + 1) + ". maç vs " + esc(rt.opp) + (rt.live ? " · canlı " + Math.floor(rt.t) + "'" : " · bitti") + "</p>" : "") +
-        App.squadPitch(sq, { ratings: rt ? rt.r : null }) + "</div>";
+        '<div class="card">' + App.squadPitch(sq) + "</div>";
     }
-    el.innerHTML = h;
+    if (el._h === h) return;   // aynıysa yeniden çizme, resimler yanıp sönmesin
+    el._h = h; el.innerHTML = h;
   }
 
   /* ---------- akış (yorum) ---------- */
