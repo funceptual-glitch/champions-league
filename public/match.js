@@ -318,7 +318,7 @@
         later(230, function () {
           burst(gx, .5, col, 130); V.shake = 16; V.flash = .5;
           banner("GOL!", pname(ti, e[3]) + "  " + Math.floor(e[0]) + "'", col, 2600, true, 3);
-          SFX.goal(V.idx * 7 + Math.floor(e[0] * 3));
+          SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), D.PLAYERS[T[ti].squad.slots[e[3]]].name === "Arda Güler");
           try { if (navigator.vibrate) navigator.vibrate([70, 40, 160]); } catch (x) { /* */ }
         });
       } else if (k === "S") {
