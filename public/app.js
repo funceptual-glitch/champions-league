@@ -374,6 +374,7 @@
     return '<div class="row" style="margin:4px 0"><b style="font:800 24px var(--fd)">' + esc(sq.formation) + '</b><span class="sp mut" style="margin-left:8px">T.D: ' + (co ? avatar(co) + co.flag + " " + esc(co.name) + ' <b style="color:var(--acc)">' + cov + "</b>" : "—") + "</span></div>" +
       '<div class="pitch ro">' + html + "</div>";
   };
+  App.setHTML = function (el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };   // aynıysa yeniden çizme
   App.avatar = avatar;
   function tagsOf(p) { return p.pos.map(function (t) { return D.LABEL[t]; }).join("/"); }
   App.tagsOf = tagsOf;
@@ -405,7 +406,7 @@
       html += '<button class="slot ' + (p ? "f " : "") + (Dr.slot === i ? "sel" : "") + '" style="left:' + pos.x + "%;top:" + pos.y + '%" data-i="' + i + '">' +
         '<div class="c' + (p ? " t-" + tier(p.ovr) : "") + '">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
     });
-    $("#pitch").innerHTML = html;
+    App.setHTML($("#pitch"), html);
 
     // seçili slot çubuğu
     var sb = "";
@@ -415,7 +416,7 @@
       sb = '<span class="sp"><b>' + F.slots[Dr.slot].labLong + "</b>" + (cur != null ? " — " + esc(D.PLAYERS[cur].name) : " — boş") + "</span>" +
         (cur != null ? '<button class="sec sm" id="clr">Çıkar</button>' : "");
     }
-    $("#sbar").innerHTML = sb;
+    App.setHTML($("#sbar"), sb);
 
     // sekmeler
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button class="' + (Dr.tab === t ? "on" : "") + '" data-t="' + t + '">' + D.LABEL[t] + "</button>"; }).join("") +
@@ -441,7 +442,7 @@
           '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + C + "</div></div>";
       }).join("");
     }
-    $("#plist").innerHTML = out;
+    App.setHTML($("#plist"), out);
 
     // hazır düğmesi
     var rd = $("#rd"), full = sq.slots.every(function (x) { return x != null; }) && sq.coach != null;

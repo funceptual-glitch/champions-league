@@ -213,18 +213,29 @@
     var s = App.st, a = s.auction, el = $("#au");
     if (!a || !el) return;
     checkFx(a);
-    var html = headHTML(a);
+    var parts = [["h", headHTML(a)]];
     if (a.phase === "draw") {
-      html += '<div class="card" style="text-align:center"><div class="mut">Diziliş çekiliyor</div><div class="roll" id="roll">' + esc(a.formation) + '</div><div class="mut" id="dcd"></div>' +
-        miniPitch(a.formation, true) + "</div>" + rulesHTML();
+      parts.push(["d", '<div class="card" style="text-align:center"><div class="mut">Diziliş çekiliyor</div><div class="roll" id="roll">' + esc(a.formation) + '</div><div class="mut" id="dcd"></div>' +
+        miniPitch(a.formation, true) + "</div>" + rulesHTML()]);
     } else if (a.phase === "intro") {
-      html += introHTML(a);
+      parts.push(["i", introHTML(a)]);
     } else if (a.phase === "bid" || a.phase === "result") {
       var kind = a.order[a.rIdx].kind, list = a.phase === "result" && a.last ? a.last.items : a.round.offered;
-      html += offeredHTML(a, kind, list) + peopleHTML(a, list) + (a.phase === "bid" ? actionHTML(a) : resultHTML(a));
+      parts.push(["o", offeredHTML(a, kind, list)], ["p", peopleHTML(a, list)], ["a", a.phase === "bid" ? actionHTML(a) : resultHTML(a)]);
     }
-    html += squadHTML(a);
-    el.innerHTML = html;
+    parts.push(["q", squadHTML(a)]);
+    // her bölümü yalnızca değiştiyse yeniden çiz: oyuncu resimleri yanıp sönmesin
+    var key = parts.map(function (x) { return x[0]; }).join(",");
+    if (el._k !== key) {
+      el.innerHTML = parts.map(function (x) { return '<div data-s="' + x[0] + '">' + x[1] + "</div>"; }).join("");
+      el._k = key; el._hs = {}; parts.forEach(function (x) { el._hs[x[0]] = x[1]; });
+    } else {
+      parts.forEach(function (x) {
+        if (el._hs[x[0]] === x[1]) return;
+        el._hs[x[0]] = x[1];
+        var d = el.querySelector('[data-s="' + x[0] + '"]'); if (d) d.innerHTML = x[1];
+      });
+    }
     bindUI(a);
     var mineTurn = a.phase === "bid" && a.round && (a.round.turn === me()) ? a.rIdx + ":" + a.round.turn : "";
     if (a.phase === "bid" && a.round && a.round.type === "sealed") mineTurn = "s" + a.rIdx;
