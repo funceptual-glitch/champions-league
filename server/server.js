@@ -17,7 +17,7 @@ const MATCH_MS = (TEST_FAST ? 6 : D.MATCH_SEC) * 1000;
 const GAP_MS = (TEST_FAST ? 1 : D.GAP_SEC) * 1000;
 const DRAW_MS = TEST_FAST ? 2000 : 12000;
 const CHAMP_DELAY_MS = 3000;
-const CHAMP_MS = 10000;
+const CHAMP_MS = 8500;
 const MAX_PLAYERS = 10;
 const BOT_NAMES = ["Kaan", "Mert", "Ece", "Selin", "Baran", "Deniz", "Ozan", "Zeynep", "Can", "Burak", "Aylin", "Emre"];
 

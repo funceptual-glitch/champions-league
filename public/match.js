@@ -625,7 +625,7 @@
   function startCelebration(now) {
     var w = champion();
     var el = document.createElement("div"); el.className = "over champ";
-    el.innerHTML = '<video class="cvid" src="/img/champion.mp4" poster="/img/champion-poster.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto"></video>' +
+    el.innerHTML = '<video class="cvid" src="/img/champion.mp4" poster="/img/champion-poster.jpg" muted autoplay playsinline webkit-playsinline preload="auto"></video>' +
       '<div class="ctop"><div class="ct1">ŞAMPİYON</div><div class="ct2">' + esc(w.name) + "</div></div>";
     document.body.appendChild(el);
     var vd = el.querySelector("video"); if (vd) { vd.muted = true; try { var pr = vd.play(); if (pr && pr.catch) pr.catch(function () { /* */ }); } catch (x0) { /* */ } }
