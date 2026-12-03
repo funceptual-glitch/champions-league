@@ -378,7 +378,7 @@
     F.slots.forEach(function (sl, i) {
       var pos = slotPos(F, i), pid = sq.slots[i], p = pid != null ? D.PLAYERS[pid] : null;
       html += '<button class="slot ' + (p ? "f " : "") + (Dr.slot === i ? "sel" : "") + '" style="left:' + pos.x + "%;top:" + pos.y + '%" data-i="' + i + '">' +
-        '<div class="c">' + (p ? p.ovr : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
+        '<div class="c">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
     });
     $("#pitch").innerHTML = html;
 
