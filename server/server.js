@@ -137,7 +137,7 @@ function startLeague(room) {
   const n = room.players.length;
   const fixtures = makeFixtures(n, r);
   const startAt = Date.now() + DRAW_MS;
-  const matchMs = TEST_FAST ? MATCH_MS : (n >= 6 ? 30000 : MATCH_MS);   // 6 ve üstü kişide maçlar 30 sn
+  const matchMs = TEST_FAST ? MATCH_MS : (n >= 7 ? 30000 : MATCH_MS);   // 7 ve üstü kişide maçlar 30 sn
   const slot = matchMs + GAP_MS;
   const matches = fixtures.map((f, i) => {
     const res = simulate(room.players[f[0]].squad, room.players[f[1]].squad, hashSeed(room.code + ":m" + i + ":" + room.created));
