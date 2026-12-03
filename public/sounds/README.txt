@@ -1,1 +1,1 @@
-Maç girişi sesleri: giris1.mp3, giris2.mp3 ... giris12.mp3. Gol sesi: gol.mp3
+Maç girişi: giris1..giris12.mp3. Gol: gol1..gol12.mp3 (her golde biri çalar)

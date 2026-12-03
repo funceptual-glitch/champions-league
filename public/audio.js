@@ -110,7 +110,7 @@
   }
 
   var SFX = {
-    unlock: function () { if (ensure()) { loadClip("gol"); for (var q = 1; q <= 12; q++) loadClip("giris" + q); } primeSpeech(); },
+    unlock: function () { if (ensure()) { loadClip("gol"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // maç girişi: yüklenen giris1..giris12 arasından maç sırasına göre seçer (herkes aynı maçta aynı sesi duyar)
@@ -162,7 +162,7 @@
     },
     miss: function () { if (!ensure()) return; crowd(0.2, 0.2, 1.2); },
     card: function () { if (!ensure()) return; SFX.whistle(2, 0.18); },
-    goal: function () {
+    goal: function (seed) {
       if (!ensure()) return;
       var t = ctx.currentTime;
       crowd(1.0, 0.3, 4.5);
@@ -171,7 +171,8 @@
       chord.forEach(function (f, i) { tone(f, t + 0.1 + i * 0.07, 0.9, 0.1, "sawtooth"); });
       tone(130.8, t + 0.1, 1.0, 0.16, "square");
       SFX.cheer();
-      if (!playClip("gol", 1)) SFX.goalCry();
+      var gn = Object.keys(clips).filter(function (k) { return /^gol\d*$/.test(k); }).sort();
+      if (!gn.length || !playClip(gn[Math.abs(seed | 0) % gn.length], 1)) SFX.goalCry();
     },
     // taraftar sevinci: kalabalık uğultusu, bağırışlar, alkış
     cheer: function () {
