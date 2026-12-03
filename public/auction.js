@@ -29,7 +29,31 @@
     clearInterval(timer);
     timer = setInterval(tickUI, 120);
   };
-  App.auctionStop = function () { clearInterval(timer); timer = 0; };
+  var fxIdx = null;
+  App.auctionStop = function () { clearInterval(timer); timer = 0; fxIdx = null; };
+
+  // alım efekti: oyuncu senin olunca kart ortada belirir, sonra kadroya uçar
+  function winFx(kind, o, best) {
+    var e = entity(kind, o.id), box = document.createElement("div");
+    box.className = "wfx t-" + App.tier(o.ovr);
+    var coins = ""; for (var i = 0; i < 10; i++) coins += '<i class="cn" style="--a:' + (i * 36) + 'deg;--d:' + (70 + (i % 3) * 22) + 'px"></i>';
+    box.innerHTML = '<div class="wc"><div class="wt">' + (best ? "YILDIZ TRANSFER!" : "TRANSFER TAMAM") + "</div>" + App.avatar(e).replace("av ", "av big ") +
+      '<div class="wn">' + esc(e.name) + '</div><div class="wo">' + o.ovr + '</div><div class="wp">-' + o.paid + C + "</div>" + coins + "</div>";
+    document.body.appendChild(box);
+    try { if (window.SFX) window.SFX.coin(); } catch (x) { /* */ }
+    try { if (navigator.vibrate) navigator.vibrate([30, 40, 70]); } catch (x2) { /* */ }
+    setTimeout(function () { box.classList.add("out"); }, 1300);
+    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 1900);
+  }
+  function checkFx(a) {
+    if (fxIdx === null) fxIdx = a.phase === "result" ? a.rIdx : a.rIdx - 1;
+    if (a.phase === "result" && a.rIdx > fxIdx) {
+      fxIdx = a.rIdx;
+      var items = a.last && a.last.items ? a.last.items : (a.round && a.round.offered) || [], kind = a.order[a.rIdx].kind, mine = null, top = -1;
+      items.forEach(function (o) { if (o.ovr > top) top = o.ovr; if (o.by === me()) mine = o; });
+      if (mine) winFx(kind, mine, mine.ovr >= top);
+    }
+  }
 
   /* ---------- parçalar ---------- */
   function miniPitch(name, big) {
@@ -74,7 +98,7 @@
   function offeredHTML(a, kind, list) {
     return '<div class="au-list">' + list.map(function (o) {
       var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + C + "</span></div>" : "";
-      return '<div class="ac ' + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
+      return '<div class="ac t-' + App.tier(o.ovr) + ' ' + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
         '<div class="st">' + statsLine(kind, e) + "</div>" + taken + "</div>";
     }).join("") + "</div>";
   }
@@ -188,6 +212,7 @@
   App.auctionUpdate = function () {
     var s = App.st, a = s.auction, el = $("#au");
     if (!a || !el) return;
+    checkFx(a);
     var html = headHTML(a);
     if (a.phase === "draw") {
       html += '<div class="card" style="text-align:center"><div class="mut">Diziliş çekiliyor</div><div class="roll" id="roll">' + esc(a.formation) + '</div><div class="mut" id="dcd"></div>' +

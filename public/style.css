@@ -268,3 +268,44 @@ table td .av i { font-size: 10px; }
 .pitch.ro .slot.f .c { width: 42px; height: 42px; }
 .pitch.ro .slot.f .c .ob { min-width: 19px; height: 16px; font-size: 11px; line-height: 13px; right: -5px; }
 .pitch.ro .slot { width: 56px; font-size: 10.5px; }
+
+/* oyuncu kartı seviyeleri: altın / gümüş / bronz */
+:root { --tg: #ffd43b; --ts: #c9d6ea; --tb: #cd8a4a; }
+.av.t-g { border-color: var(--tg); box-shadow: 0 0 8px rgba(255, 212, 59, .45); }
+.av.t-s { border-color: var(--ts); }
+.av.t-b { border-color: var(--tb); }
+.pc.t-g, .ac.t-g { border-left: 4px solid var(--tg); background-image: linear-gradient(90deg, rgba(255, 212, 59, .10), transparent 40%); }
+.pc.t-s, .ac.t-s { border-left: 4px solid var(--ts); background-image: linear-gradient(90deg, rgba(201, 214, 234, .08), transparent 40%); }
+.pc.t-b, .ac.t-b { border-left: 4px solid var(--tb); background-image: linear-gradient(90deg, rgba(205, 138, 74, .08), transparent 40%); }
+.slot.f .c.t-g { border-color: var(--tg); box-shadow: 0 0 10px rgba(255, 212, 59, .55); }
+.slot.f .c.t-s { border-color: var(--ts); }
+.slot.f .c.t-b { border-color: var(--tb); }
+
+/* alım efekti */
+.wfx { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; pointer-events: none; background: rgba(4, 8, 24, .55); animation: wfin .25s ease-out; }
+.wfx .wc { position: relative; width: 230px; padding: 18px 14px 16px; border-radius: 18px; text-align: center; background: linear-gradient(160deg, #1a2550, #0d1433); border: 2px solid var(--ts); box-shadow: 0 10px 40px rgba(0, 0, 0, .6); animation: wcpop .45s cubic-bezier(.2, 1.4, .4, 1); }
+.wfx.t-g .wc { border-color: var(--tg); box-shadow: 0 0 40px rgba(255, 212, 59, .5), 0 10px 40px rgba(0, 0, 0, .6); }
+.wfx.t-b .wc { border-color: var(--tb); }
+.wfx .wt { font: 800 15px var(--fd); letter-spacing: 1.5px; color: var(--acc); margin-bottom: 10px; }
+.wfx .av { width: 88px; height: 88px; margin: 0 auto 8px; display: flex; }
+.wfx .av i { font-size: 30px; }
+.wfx .wn { font: 700 20px var(--fd); }
+.wfx .wo { font: 800 40px var(--fd); color: var(--acc); line-height: 1.1; }
+.wfx .wp { font: 700 18px var(--fd); color: #ff8f8f; margin-top: 2px; }
+.wfx .wc .cn { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; opacity: 0; animation: wcoin .9s ease-out .15s; }
+.wfx.out { animation: wfout .55s ease-in forwards; }
+.wfx.out .wc { animation: wcfly .55s ease-in forwards; }
+@keyframes wfin { from { opacity: 0 } to { opacity: 1 } }
+@keyframes wfout { to { opacity: 0 } }
+@keyframes wcpop { from { transform: scale(.4); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+@keyframes wcfly { to { transform: translate(-30vw, 38vh) scale(.15); opacity: 0 } }
+@keyframes wcoin { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(var(--d) * -1.4)) } }
+
+/* ses ayarları */
+#vbtn { position: fixed; right: 12px; bottom: 14px; z-index: 9000; width: 42px; height: 42px; border-radius: 50%; padding: 0; font-size: 20px; line-height: 1; background: #142048ee; border: 1px solid #2c3e7a; color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+#vpan { position: fixed; right: 12px; bottom: 64px; z-index: 9001; width: min(300px, calc(100vw - 24px)); padding: 12px 14px; border-radius: 14px; background: #0e1636f5; border: 1px solid #2c3e7a; box-shadow: 0 8px 30px rgba(0, 0, 0, .6); }
+#vpan .vh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font: 700 16px var(--fd); }
+#vpan .vh button { padding: 2px 8px; background: none; border: 0; color: #fff; font-size: 16px; }
+#vpan label { display: block; margin: 8px 0; font: 600 13px var(--fb); color: #cfd8f5; text-transform: none; letter-spacing: 0; }
+#vpan label em { float: right; font-style: normal; color: var(--acc); }
+#vpan input[type=range] { width: 100%; margin-top: 4px; accent-color: var(--acc); }

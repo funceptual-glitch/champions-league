@@ -352,10 +352,12 @@
     return { x: x, y: y };
   }
   // Oyuncu avatarı: public/photos/<ad>.jpg varsa fotoğraf, yoksa baş harfli renkli daire
+  function tier(o) { return o >= 90 ? "g" : o >= 82 ? "s" : "b"; }   // altın / gümüş / bronz
+  App.tier = tier;
   function avatar(p) {
     var ini = p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
     var hue = (p.id * 47) % 360;
-    return '<span class="av" style="background:hsl(' + hue + ',45%,32%)"><i>' + esc(ini) + '</i><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" loading="lazy" onerror="this.remove()"></span>';
+    return '<span class="av' + (p.ovr ? " t-" + tier(p.ovr) : "") + '" style="background:hsl(' + hue + ',45%,32%)"><i>' + esc(ini) + '</i><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" loading="lazy" onerror="this.remove()"></span>';
   }
   /* salt okunur saha dizilişi (kadro kurma ekranındaki gibi): fotoğraflı oyuncular + altında T.D */
   App.squadPitch = function (sq, o) {
@@ -365,7 +367,7 @@
       var pos = slotPos(F, i), pid = sq.slots[i], p = pid != null ? D.PLAYERS[pid] : null;
       var rt = p && o.ratings ? o.ratings[i] : null;
       html += '<div class="slot ' + (p ? "f " : "") + (o.cur === i ? "cur" : "") + '" style="left:' + pos.x + "%;top:" + pos.y + '%">' +
-        '<div class="c">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span>" +
+        '<div class="c' + (p ? " t-" + tier(p.ovr) : "") + '">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span>" +
         (rt != null ? '<span class="rt ' + (rt >= 9 ? "mx" : rt >= 7.5 ? "hi" : rt >= 6.3 ? "md" : "lo") + '">' + rt.toFixed(1) + "</span>" : "") + "</div>";
     });
     var co = sq.coach != null ? D.COACHES[sq.coach] : null, cov = co ? Math.round((co.atk + co.def + co.mid + co.pres + co.tact + co.mot + co.disc) / 7) : "";
@@ -401,7 +403,7 @@
     F.slots.forEach(function (sl, i) {
       var pos = slotPos(F, i), pid = sq.slots[i], p = pid != null ? D.PLAYERS[pid] : null;
       html += '<button class="slot ' + (p ? "f " : "") + (Dr.slot === i ? "sel" : "") + '" style="left:' + pos.x + "%;top:" + pos.y + '%" data-i="' + i + '">' +
-        '<div class="c">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
+        '<div class="c' + (p ? " t-" + tier(p.ovr) : "") + '">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span></button>";
     });
     $("#pitch").innerHTML = html;
 
@@ -435,7 +437,7 @@
       out = list.map(function (p) {
         var inSq = sq.slots.indexOf(p.id) >= 0, idx = inSq ? -2 : targetSlot(sq, p);
         var ok = inSq || (idx >= 0 && !pickError(sq, idx, p));
-        return '<div class="pc ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
+        return '<div class="pc t-' + tier(p.ovr) + ' ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
           '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + C + "</div></div>";
       }).join("");
     }
@@ -457,6 +459,33 @@
   setInterval(tickDraft, 250);
 
   // ilk dokunuşta sesleri aç
+
+  /* ---------- ses ayarları (her ekranda sağ altta) ---------- */
+  (function () {
+    var btn = document.createElement("button"), pan = document.createElement("div");
+    btn.id = "vbtn"; btn.type = "button"; btn.setAttribute("aria-label", "Ses ayarları"); btn.textContent = "🎚";
+    pan.id = "vpan"; pan.style.display = "none";
+    var rows = [["mus", "Müzik"], ["fan", "Taraftar"], ["spk", "Spiker"], ["fx", "Efektler (gol, düdük…)"]];
+    function build() {
+      var v = window.SFX.getVol();
+      pan.innerHTML = '<div class="vh"><b>Ses ayarları</b><button type="button" id="vx">✕</button></div>' + rows.map(function (r) {
+        return '<label><span>' + r[1] + ' <em id="vn-' + r[0] + '">' + v[r[0]] + '</em></span><input type="range" min="0" max="100" step="1" value="' + v[r[0]] + '" data-k="' + r[0] + '"></label>';
+      }).join("");
+    }
+    btn.onclick = function () { if (pan.style.display === "none") { build(); pan.style.display = ""; } else pan.style.display = "none"; };
+    pan.addEventListener("input", function (e) {
+      var k = e.target.dataset && e.target.dataset.k; if (!k) return;
+      window.SFX.setVol(k, Number(e.target.value)); var n = document.getElementById("vn-" + k); if (n) n.textContent = e.target.value;
+    });
+    pan.addEventListener("change", function (e) {
+      var k = e.target.dataset && e.target.dataset.k; if (!k) return;
+      window.SFX.unlock();
+      if (k === "fx") window.SFX.pop(); else if (k === "spk") window.SFX.say("Gol!");
+    });
+    pan.addEventListener("click", function (e) { if (e.target.id === "vx") pan.style.display = "none"; });
+    document.body.appendChild(btn); document.body.appendChild(pan);
+  })();
+
   window.SFX.music(true);   // oyun açılır açılmaz (ilk dokunuştan itibaren) maçlar başlayana kadar çalar
   ["pointerdown", "touchend", "click"].forEach(function (ev) { document.addEventListener(ev, function () { window.SFX.unlock(); }, { passive: true }); });
 

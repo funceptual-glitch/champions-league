@@ -3,6 +3,10 @@
   "use strict";
   var ctx = null, master = null, crowdGain = null, noiseBuf = null;
   var soundOn = true, speechOn = true;
+  var VOL = { mus: 50, fan: 50, fx: 50, spk: 100 };
+  try { var sv = JSON.parse(localStorage.getItem("clvol") || "null"); if (sv) for (var k in VOL) if (typeof sv[k] === "number") VOL[k] = Math.max(0, Math.min(100, sv[k])); } catch (e) { /* */ }
+  var topG = null;
+  function musBase() { return 0.32 * VOL.mus / 100; }
   var crowdTarget = 0;   // sürekli kalabalık uğultusu kapalı; sadece gol/olay anlarında kısa tezahürat
 
   function ensure() {
@@ -12,7 +16,7 @@
       if (!AC) return null;
       try { ctx = new AC(); } catch (e) { return null; }
       try { ctx.onstatechange = function () { /* durum değişince banner kendiliğinden güncellenir */ }; } catch (e) { /* */ }
-      master = ctx.createGain(); master.gain.value = 0.85; var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.2; master.connect(comp); comp.connect(ctx.destination);
+      master = ctx.createGain(); var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.2; topG = ctx.createGain(); master.gain.value = 1.7 * VOL.fx / 100; master.connect(topG); topG.connect(comp); comp.connect(ctx.destination);
       var len = ctx.sampleRate * 2;
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       var d = noiseBuf.getChannelData(0);
@@ -66,7 +70,7 @@
 
   // Kendi ses dosyaların: public/sounds/ içine konursa çalınır, yoksa sentetik ses kullanılır
   /* maç ortamı sesi (taraftar.mp3): kısık, döngüde; spiker ve efektlerde daha da kısılır */
-  var ambOn = false, ambSrc = null, ambG = null, ambBase = 0.16, ambLow = 0.04, ambUntil = 0, ambTimer = 0;
+  var ambOn = false, ambSrc = null, ambG = null, ambBase = 0.32 * VOL.fan / 100, ambLow = 0.32 * VOL.fan / 400, ambUntil = 0, ambTimer = 0;
   function ambLevel(v, sec) { if (!ambG) return; try { var t = ctx.currentTime; ambG.gain.cancelScheduledValues(t); ambG.gain.setValueAtTime(ambG.gain.value, t); ambG.gain.linearRampToValueAtTime(v, t + sec); } catch (e) { /* */ } }
   function duck(ms) {
     if (!ambG) return;
@@ -83,7 +87,7 @@
     ambSrc = ctx.createBufferSource(); ambG = ctx.createGain();
     ambSrc.buffer = clips.taraftar; ambSrc.loop = true;
     ambG.gain.setValueAtTime(0.0001, ctx.currentTime); ambG.gain.linearRampToValueAtTime(ambBase, ctx.currentTime + 1.5);
-    ambSrc.connect(ambG); ambG.connect(master); ambSrc.start();
+    ambSrc.connect(ambG); ambG.connect(topG); ambSrc.start();
   }
   function ambStop() {
     if (!ambSrc) return;
@@ -183,7 +187,7 @@
     running: function () { return !!ctx && ctx.state === "running"; },
     setSound: function (on) {
       soundOn = !!on;
-      if (ctx) { master.gain.value = on ? 0.85 : 0; if (on) ensure(); }
+      if (ctx) { topG.gain.value = on ? 1 : 0; if (on) ensure(); }
       if (!on && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } }
     },
     setSpeech: function (on) { speechOn = !!on; if (!on && window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* */ } } },
@@ -301,6 +305,12 @@
       });
       crowd(0.9, 0.5, 8);
     },
+    coin: function () {
+      if (!ensure()) return;
+      var t = ctx.currentTime;
+      tone(1318, t, 0.12, 0.22, "square"); tone(1760, t + 0.09, 0.3, 0.2, "square"); tone(2349, t + 0.2, 0.35, 0.12, "triangle");
+      burst(7000, 2, 0.25, 0.1, "highpass", t + 0.05);
+    },
     pop: function () {
       if (!ensure()) return;
       var t = ctx.currentTime;
@@ -309,12 +319,12 @@
     },
     hasSpeech: function () { return !!window.speechSynthesis && !!window.SpeechSynthesisUtterance; },
     say: function (text, opts) {
-      if (!speechOn || !soundOn || !SFX.hasSpeech()) return;
+      if (!speechOn || !soundOn || !SFX.hasSpeech() || VOL.spk <= 0) return;
       try {
         opts = opts || {};
         duck(text.length * 85 + 1200);
         var u = new window.SpeechSynthesisUtterance(text);
-        u.lang = "tr-TR"; u.rate = opts.rate || 1.05; u.pitch = opts.pitch || 1.1; u.volume = 1;
+        u.lang = "tr-TR"; u.rate = opts.rate || 1.05; u.pitch = opts.pitch || 1.1; u.volume = VOL.spk / 100;
         pickVoice(); if (voice) u.voice = voice;
         var ss = window.speechSynthesis;
         try { if (ss.speaking || ss.pending) ss.cancel(); ss.resume(); } catch (e) { /* */ }
@@ -336,8 +346,8 @@
     if (musSrc) return;
     musSrc = ctx.createBufferSource(); musG = ctx.createGain();
     musSrc.buffer = clips.muzik; musSrc.loop = true;
-    musG.gain.setValueAtTime(0.0001, ctx.currentTime); musG.gain.linearRampToValueAtTime(0.16, ctx.currentTime + 1.5);
-    musSrc.connect(musG); musG.connect(master); musSrc.start();
+    musG.gain.setValueAtTime(0.0001, ctx.currentTime); musG.gain.linearRampToValueAtTime(Math.max(0.0002, musBase()), ctx.currentTime + 1.5);
+    musSrc.connect(musG); musG.connect(topG); musSrc.start();
   }
   function musStop() {
     if (!musSrc) return;
@@ -345,6 +355,15 @@
     try { var t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.6); s.stop(t + 0.7); } catch (e) { try { s.stop(); } catch (e2) { /* */ } }
   }
   SFX.ambience = function (on) { ambOn = !!on; if (on) ambTry(); else ambStop(); };
+  SFX.getVol = function () { return { mus: VOL.mus, fan: VOL.fan, fx: VOL.fx, spk: VOL.spk }; };
+  SFX.setVol = function (k, v) {
+    if (!(k in VOL)) return;
+    VOL[k] = Math.max(0, Math.min(100, Number(v) || 0));
+    try { localStorage.setItem("clvol", JSON.stringify(VOL)); } catch (e) { /* */ }
+    if (k === "fx" && master) master.gain.value = 1.7 * VOL.fx / 100;
+    if (k === "mus" && musG) { try { musG.gain.cancelScheduledValues(ctx.currentTime); musG.gain.setValueAtTime(Math.max(0.0002, musBase()), ctx.currentTime); } catch (e) { /* */ } }
+    if (k === "fan") { ambBase = 0.32 * VOL.fan / 100; ambLow = ambBase / 4; if (ambG) { try { ambG.gain.cancelScheduledValues(ctx.currentTime); ambG.gain.setValueAtTime(Math.max(0.0002, Date.now() < ambUntil ? ambLow : ambBase), ctx.currentTime); } catch (e) { /* */ } } }
+  };
   SFX.music = function (on) { musWant = !!on; if (on) musTry(); else musStop(); };
   SFX.musicRetry = function () { if (musWant) { if (ctx && clips.muzik) musTry(); else if (ctx) { loadClip("muzik"); } } };
   setInterval(function () { if (musWant && !musSrc && ctx) musTry(); }, 1500);
