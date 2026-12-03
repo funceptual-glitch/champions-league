@@ -86,6 +86,7 @@
     saveSess(null); App.sess = null; App.st = null; lastPhase = null;
     if (es) { try { es.close(); } catch (e) { /* */ } es = null; }
     if (App.leagueStop) App.leagueStop();
+    if (App.auctionStop) App.auctionStop();
     if (msg) toast(msg);
     renderHome();
   }
@@ -113,13 +114,16 @@
     App.st = s;
     if (s.phase !== lastPhase) {
       if (lastPhase === "league" || lastPhase === "done") { if (App.leagueStop) App.leagueStop(); }
+      if (lastPhase === "auction" && App.auctionStop) App.auctionStop();
       lastPhase = s.phase;
       if (s.phase === "lobby") renderLobby();
       else if (s.phase === "draft") { Dr.slot = null; Dr.tab = "ST"; renderDraft(); }
+      else if (s.phase === "auction") App.renderAuction();
       else App.renderLeague();
     } else {
       if (s.phase === "lobby") renderLobby();
       else if (s.phase === "draft") refreshDraft();
+      else if (s.phase === "auction") App.auctionUpdate();
       else if (App.leagueUpdate) App.leagueUpdate();
     }
   }
@@ -196,15 +200,15 @@
       return '<li><span class="dot ' + (p.on ? "on" : "") + '"></span><span class="sp">' + esc(p.name) + (p.id === s.you ? " (sen)" : "") + '</span>' +
         (p.id === s.host ? '<span class="tag host">Kurucu</span>' : "") + (p.bot ? '<span class="tag">Bot</span>' : "") + kick + '</li>';
     }).join("");
-    var modeTxt = s.mode === "random" ? "Rastgele kadro, Rastgele diziliş" : "Kendi kadronu kur";
+    var modeTxt = s.mode === "random" ? "Rastgele kadro, Rastgele diziliş" : s.mode === "auction" ? "Açık artırma ile kur" : "Kendi kadronu kur";
     var durTxt = { 600: "10 dakika", 120: "2 dakika", 30: "30 saniye (deneme)" }[s.draftSec] || "";
     var hostUI = host ?
       '<div class="row" style="margin-top:12px"><button class="sec sm sp" id="addbot">+ Bot ekle</button></div>' +
-      '<label for="mode">Kadro türü</label><select id="mode"><option value="normal">Kendi kadronu kur</option><option value="random">Rastgele kadro, Rastgele diziliş</option></select>' +
-      (s.mode === "random" ? "" : '<label for="dur">Kadro kurma süresi</label><select id="dur"><option value="600">10 dakika</option><option value="120">2 dakika</option><option value="30">30 saniye (deneme)</option></select>') +
-      '<button class="wide" id="go" style="margin-top:14px"' + (s.players.length < 2 ? " disabled" : "") + '>' + (s.mode === "random" ? "Rastgele kadrolarla başlat" : "Kadro kurmayı başlat") + '</button>' +
+      '<label for="mode">Kadro türü</label><select id="mode"><option value="normal">Kendi kadronu kur</option><option value="random">Rastgele kadro, Rastgele diziliş</option><option value="auction">Açık artırma ile kur</option></select>' +
+      (s.mode !== "normal" ? "" : '<label for="dur">Kadro kurma süresi</label><select id="dur"><option value="600">10 dakika</option><option value="120">2 dakika</option><option value="30">30 saniye (deneme)</option></select>') +
+      '<button class="wide" id="go" style="margin-top:14px"' + (s.players.length < 2 ? " disabled" : "") + '>' + (s.mode === "random" ? "Rastgele kadrolarla başlat" : s.mode === "auction" ? "Açık artırmayı başlat" : "Kadro kurmayı başlat") + '</button>' +
       (s.players.length < 2 ? '<p class="mut">En az 2 menajer gerekir, bot ekleyebilirsin.</p>' : "") :
-      '<p class="mut" style="margin-top:12px">Kadro türü: <b>' + modeTxt + '</b>' + (s.mode === "random" ? "" : " · Süre: <b>" + durTxt + "</b>") + '</p>' +
+      '<p class="mut" style="margin-top:12px">Kadro türü: <b>' + modeTxt + '</b>' + (s.mode !== "normal" ? "" : " · Süre: <b>" + durTxt + "</b>") + '</p>' +
       '<p class="mut">Odayı kuran kişinin başlatması bekleniyor…</p>';
     app.innerHTML =
       '<div class="topbar"><div class="sp">ODA</div><button class="sec sm" id="lv">Çık</button></div>' +
@@ -353,6 +357,7 @@
   }
   App.avatar = avatar;
   function tagsOf(p) { return p.pos.map(function (t) { return D.LABEL[t]; }).join("/"); }
+  App.tagsOf = tagsOf;
   function statsHTML(p) {
     var items = p.pos[0] === "GK" && p.pos.length === 1 ?
       [["KRT", p.gk], ["PAS", p.pas], ["HIZ", p.pac], ["GÜÇ", p.phy]] :
@@ -360,6 +365,7 @@
     return items.map(function (x) { return x[0] + " <b" + (x[1] >= 90 ? ' class="hi"' : "") + ">" + x[1] + "</b>"; }).join(" ") + " BOY <b>" + p.h + "</b>";
   }
 
+  App.statsHTML = statsHTML;
   function refreshDraft() {
     var s = App.st, m = me(), sq = m.squad, F = D.FORMATIONS[sq.formation];
     var filled = sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0);

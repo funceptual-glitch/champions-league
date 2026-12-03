@@ -142,4 +142,4 @@ function botSquad(r, noise) {
   return fillSquad(sq, r, noise == null ? 3.5 : noise, .9);
 }
 
-module.exports = { emptySquad, cost, reserve, checkPick, checkCoach, changeFormation, fillSquad, botSquad, randomSquad, roleMin };
+module.exports = { emptySquad, cost, reserve, checkPick, checkCoach, changeFormation, fillSquad, botSquad, randomSquad, roleMin, strictOk };

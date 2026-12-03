@@ -8,6 +8,7 @@ const crypto = require("crypto");
 const D = require("../public/data.js");
 const B = require("./bots.js");
 const { simulate, rng } = require("./sim.js");
+const A = require("./auction.js");
 
 const PORT = process.env.PORT || 3000;
 const PUBLIC = path.join(__dirname, "..", "public");
@@ -76,6 +77,7 @@ function view(room, me) {
     })
   };
   if (room.league) o.league = room.league;
+  if (room.auction && room.phase === "auction") o.auction = A.view(room);
   return o;
 }
 function push(room, p) {
@@ -177,7 +179,7 @@ function act(room, me, body) {
       if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
       const s = Number(body.draftSec);
       if ([600, 120, 30].includes(s)) room.draftSec = s;
-      if (body.mode === "random" || body.mode === "normal") room.mode = body.mode;
+      if (body.mode === "random" || body.mode === "normal" || body.mode === "auction") room.mode = body.mode;
       return null;
     }
     case "start": {
@@ -187,6 +189,10 @@ function act(room, me, body) {
         // herkese rastgele diziliş, T.D ve oyuncular verilir, kadro kurma aşaması atlanır
         room.players.forEach(p => { p.squad = B.randomSquad(rand); p.ready = true; });
         startLeague(room);
+        return null;
+      }
+      if (room.mode === "auction") {
+        A.start(room, rand, Date.now());
         return null;
       }
       room.phase = "draft";
@@ -234,6 +240,14 @@ function act(room, me, body) {
         if (humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 600);
       } else me.ready = false;
       return null;
+    }
+    case "bid": {
+      if (room.phase !== "auction") return "Şu an değiştirilemez";
+      return A.bid(room, me.id, body.amount, Date.now(), rand);
+    }
+    case "pass": {
+      if (room.phase !== "auction") return "Şu an değiştirilemez";
+      return A.passCmd(room, me.id, Date.now(), rand);
     }
     case "leave": {
       const wasHost = isHost(room, me);
@@ -354,7 +368,8 @@ const server = http.createServer((req, res) => {
 setInterval(() => {
   const now = Date.now();
   rooms.forEach((room, code) => {
-    if (room.phase === "draft" && now >= room.draftEndsAt) startLeague(room);
+    if (room.phase === "auction") { if (A.tick(room, now, rand, () => startLeague(room))) broadcast(room); }
+    else if (room.phase === "draft" && now >= room.draftEndsAt) startLeague(room);
     else if (room.phase === "league" && now >= room.doneAt) { room.phase = "done"; broadcast(room); }
     const idle = now - room.touched;
     const anyOn = room.players.some(p => p.conn > 0);

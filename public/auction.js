@@ -1,0 +1,201 @@
+/* Açık artırma ile kadro kurma ekranı. Sunucu durumu App.st.auction içinde gelir. */
+(function () {
+  "use strict";
+  var D = window.CL, App = window.App, $ = App.$, esc = App.esc, act = App.act;
+  var timer = 0, myBid = 0, bidKey = "", passAt = 0, teamSel = null, rollIdx = 0, lastTurnMine = "";
+
+  function A() { return App.st.auction; }
+  function pl(pid) { return App.st.players.filter(function (p) { return p.id === pid; })[0]; }
+  function pname(pid) { var p = pl(pid); return p ? p.name : "?"; }
+  function me() { return App.st.you; }
+  function secs(ms) { return Math.max(0, Math.ceil(ms / 1000)); }
+  function ovrCoach(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
+
+  function entity(kind, id) { return kind === "coach" ? D.COACHES[id] : D.PLAYERS[id]; }
+  function statsLine(kind, e) {
+    if (kind === "coach") return "HÜC <b>" + e.atk + "</b> SAV <b>" + e.def + "</b> ORT <b>" + e.mid + "</b> PRES <b>" + e.pres + "</b> TAK <b>" + e.tact + "</b> MOT <b>" + e.mot + "</b> DİS <b>" + e.disc + "</b>";
+    return App.statsHTML(e);
+  }
+  function subLine(kind, e) { return kind === "coach" ? esc(e.note) : App.tagsOf(e); }
+
+  /* ---------- iskelet ---------- */
+  App.renderAuction = function () {
+    document.body.classList.remove("home");
+    teamSel = me(); myBid = 0; bidKey = ""; passAt = 0; rollIdx = 0; lastTurnMine = "";
+    App.app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="alv">Odadan çık</button></div><div id="au"></div>';
+    App.bindLeave($("#alv"));
+    App.auctionUpdate();
+    clearInterval(timer);
+    timer = setInterval(tickUI, 120);
+  };
+  App.auctionStop = function () { clearInterval(timer); timer = 0; };
+
+  /* ---------- parçalar ---------- */
+  function miniPitch(name, big) {
+    var F = D.FORMATIONS[name], dots = "";
+    F.slots.forEach(function (s) {
+      var y = F.rows.length > 1 ? 10 + s.row * (80 / (F.rows.length - 1)) : 50;
+      var x = (s.col + 1) * 100 / (s.n + 1);
+      dots += '<i style="left:' + x + "%;top:" + y + '%"></i>';
+    });
+    return '<div class="mp' + (big ? " big" : "") + '">' + dots + "</div>";
+  }
+
+  function headHTML(a) {
+    var rd = a.order[Math.max(0, a.rIdx)], budget = a.budget[me()];
+    var chips = a.order.map(function (o, i) {
+      var cls = i < a.rIdx || (i === a.rIdx && a.phase === "result") ? "done" : i === a.rIdx ? "cur" : "";
+      return '<span class="rc ' + cls + '">' + esc(o.lab) + "</span>";
+    }).join("");
+    return '<div class="card au-hd"><div class="row">' +
+      '<div class="stat"><small>Tur</small><b>' + (Math.max(0, a.rIdx) + 1) + " / " + a.order.length + "</b></div>" +
+      '<span class="chip rl">' + esc(a.phase === "draw" ? a.formation : rd.kind === "coach" ? "Teknik direktör" : D.FORMATIONS[a.formation].slots[rd.idx].labLong) + "</span>" +
+      '<div class="sp"></div><div class="stat"><small>Bütçen</small><b>' + budget + "$</b></div></div>" +
+      '<div class="rcs">' + chips + "</div></div>";
+  }
+
+  function rulesHTML() {
+    return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3><ul class="au-rules">' +
+      "<li>Her turda oyuncu sayısı kadar oyuncu (ya da T.D) ihaleye çıkar.</li>" +
+      "<li>Sırayla teklif ver ya da pas geç.</li>" +
+      "<li>Pas geçersen kalan en düşük oyuncuyu alırsın.</li>" +
+      "<li>İhaleyi sen kazanırsan teklifinin tamamını ödersin ve en iyi oyuncuyu alırsın.</li>" +
+      "<li>Pas geçersen teklifinin yarısı kasana geri döner (aşağı yuvarlanır).</li>" +
+      "<li>Bütçen 100$. İlk tur T.D, sonra kaleciden forvete doğru gidilir.</li></ul></div>";
+  }
+
+  function offeredHTML(a, kind) {
+    var r = a.round, list = (a.phase === "result" && a.last ? a.last.items : r.offered);
+    return '<div class="au-list">' + list.map(function (o) {
+      var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + "$</span></div>" : "";
+      return '<div class="ac ' + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
+        '<div class="st">' + statsLine(kind, e) + "</div>" + taken + "</div>";
+    }).join("") + "</div>";
+  }
+
+  function peopleHTML(a) {
+    var r = a.round, list = a.phase === "result" && a.last ? a.last.items : r.offered;
+    return '<div class="au-ppl">' + App.st.players.map(function (p) {
+      var active = r.active.indexOf(p.id) >= 0, turn = a.phase === "bid" && r.turn === p.id, st;
+      var got = list.filter(function (o) { return o.by === p.id; })[0];
+      if (active) st = r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + "$</b>" : '<span class="mut">—</span>';
+      else st = '<span class="mut">Pas geçti</span>';
+      if (a.phase === "result" && got) st = '<span class="mut">' + got.paid + "$ ödedi</span>";
+      return '<div class="pt ' + (turn ? "turn " : "") + (p.id === me() ? "me " : "") + (!active ? "out" : "") + '"><div class="pn">' + esc(p.id === me() ? "Sen" : p.name) + "</div><div>" + st + '</div><small>' + a.budget[p.id] + "$" +
+        (turn ? ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn" : "") + "</small></div>";
+    }).join("") + "</div>";
+  }
+
+  function actionHTML(a) {
+    var r = a.round, you = me(), active = r.active.indexOf(you) >= 0, mine = r.turn === you, bud = a.budget[you];
+    var left = r.offered.filter(function (o) { return !o.by; }).length;
+    if (!active) {
+      var got = r.offered.filter(function (o) { return o.by === you; })[0];
+      return '<div class="card au-act"><b>Pas geçtin.</b> ' + (got ? esc(entity(a.order[a.rIdx].kind, got.id).name) + " (" + got.ovr + ") senin oldu, " + got.paid + "$ ödedin." : "") +
+        ' <span class="mut">Diğerleri bekleniyor…</span></div>';
+    }
+    if (!mine) {
+      return '<div class="card au-act"><span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + "</b> <span class=\"mut\">kişisinde.</span>" +
+        (r.high ? ' En yüksek teklif: <b>' + r.high + "$</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : " Henüz teklif yok.") + "</div>";
+    }
+    var min = r.high + 1, canBid = bud >= min;
+    var key = a.rIdx + ":" + r.turn + ":" + r.high;
+    if (key !== bidKey) { bidKey = key; myBid = min; }
+    myBid = Math.max(min, Math.min(myBid, Math.max(min, bud)));
+    var dl = [-5, -3, -1, 1, 3, 5].map(function (d) {
+      return '<button class="sec sm sb" data-d="' + d + '"' + (canBid ? "" : " disabled") + ">" + (d > 0 ? "+" : "−") + Math.abs(d) + "</button>";
+    });
+    return '<div class="card au-act on"><div class="row"><b class="turnt">Sıra sende</b><span class="mut sp" style="text-align:right">' +
+      (r.high ? "En yüksek: " + r.high + "$ (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
+      '<div class="stepper">' + dl.slice(0, 3).join("") + '<div class="bv"><span id="bv">' + myBid + '</span>$</div>' + dl.slice(3).join("") + "</div>" +
+      '<div class="row" style="margin-top:10px;gap:8px"><button class="sec sp" id="apass">Pas geç</button>' +
+      '<button class="sp" id="abid"' + (canBid ? "" : " disabled") + ">Teklif ver <span id=\"bv2\">" + myBid + "</span>$</button></div>" +
+      (canBid ? "" : '<p class="mut" style="margin:8px 0 0">Bütçen bu teklife yetmiyor, pas geçebilirsin.</p>') +
+      (left > 1 ? "" : "") + "</div>";
+  }
+
+  function resultHTML(a) {
+    var rd = a.order[a.rIdx], kind = rd.kind;
+    return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> <span class=\"mut\">Sonraki tur </span><b id=\"rcd\">" + secs(a.phaseEnds - App.now()) + "</b><span class=\"mut\"> sn</span></div>";
+  }
+
+  function squadHTML(a) {
+    var tabs = App.st.players.map(function (p) {
+      return '<button class="' + (teamSel === p.id ? "on" : "") + '" data-tm="' + p.id + '">' + esc(p.id === me() ? "Sen" : p.name) + "</button>";
+    }).join("");
+    var pp = pl(teamSel) || pl(me()), sq = pp && pp.squad, rows = "";
+    if (sq) {
+      var done = a.rIdx;
+      a.order.forEach(function (o, i) {
+        var e = null, ov = "";
+        if (o.kind === "coach") { if (sq.coach != null) { e = D.COACHES[sq.coach]; ov = ovrCoach(e); } }
+        else if (sq.slots[o.idx] != null) { e = D.PLAYERS[sq.slots[o.idx]]; ov = e.ovr; }
+        rows += '<div class="lu ' + (i === done && a.phase !== "draw" ? "curr" : "") + '"><span class="rl">' + esc(o.lab) + "</span><span>" + (e ? App.avatar(e) + e.flag + " " + esc(e.name) : '<span class="mut">—</span>') + "</span><b>" + ov + "</b></div>";
+      });
+    }
+    return '<h2>Kadrolar <span class="mut" style="font-size:16px">' + (sq ? sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0) : 0) + "/" + a.order.length + "</span></h2>" +
+      '<div class="tabs" id="atabs">' + tabs + '</div><div class="card" style="margin-top:0">' + rows + "</div>";
+  }
+
+  /* ---------- çizim ---------- */
+  App.auctionUpdate = function () {
+    var s = App.st, a = s.auction, el = $("#au");
+    if (!a || !el) return;
+    var html = headHTML(a);
+    if (a.phase === "draw") {
+      html += '<div class="card" style="text-align:center"><div class="mut">Diziliş çekiliyor</div><div class="roll" id="roll">' + esc(a.formation) + '</div><div class="mut" id="dcd"></div>' +
+        miniPitch(a.formation, true) + "</div>" + rulesHTML();
+    } else if (a.phase === "bid" || a.phase === "result") {
+      var kind = a.order[a.rIdx].kind;
+      html += offeredHTML(a, kind) + peopleHTML(a) + (a.phase === "bid" ? actionHTML(a) : resultHTML(a));
+    }
+    html += squadHTML(a);
+    // ekranda kaydırma konumunu koru
+    el.innerHTML = html;
+    bindUI(a);
+    var mineTurn = a.phase === "bid" && a.round && a.round.turn === me() ? a.rIdx + ":" + a.round.turn : "";
+    if (mineTurn && mineTurn !== lastTurnMine) { try { if (window.SFX) window.SFX.pop(); } catch (e) { /* */ } try { if (navigator.vibrate) navigator.vibrate(60); } catch (e2) { /* */ } }
+    lastTurnMine = mineTurn;
+    tickUI();
+  };
+
+  function bindUI(a) {
+    var tabs = $("#atabs");
+    if (tabs) tabs.onclick = function (e) { var b = e.target.closest("button[data-tm]"); if (b) { teamSel = b.dataset.tm; App.auctionUpdate(); } };
+    var r = a.round;
+    if (a.phase !== "bid" || !r || r.turn !== me()) return;
+    var max = a.budget[me()], min = r.high + 1;
+    document.querySelectorAll(".stepper .sb").forEach(function (b) {
+      b.onclick = function () {
+        myBid = Math.max(min, Math.min(max, myBid + Number(b.dataset.d)));
+        $("#bv").textContent = myBid; $("#bv2").textContent = myBid;
+      };
+    });
+    $("#abid").onclick = function () { window.SFX && window.SFX.unlock(); act({ type: "bid", amount: myBid }); };
+    var pb = $("#apass");
+    if (passAt && Date.now() - passAt < 3000) { pb.textContent = "Emin misin? Pas geç"; pb.classList.add("danger"); }
+    pb.onclick = function () {
+      if (passAt && Date.now() - passAt < 3000) { passAt = 0; act({ type: "pass" }); return; }
+      passAt = Date.now(); pb.textContent = "Emin misin? Pas geç"; pb.classList.add("danger");
+      setTimeout(function () { if (Date.now() - passAt >= 2900 && pb.isConnected) { pb.textContent = "Pas geç"; pb.classList.remove("danger"); passAt = 0; } }, 3000);
+    };
+  }
+
+  function tickUI() {
+    var s = App.st, a = s && s.auction;
+    if (!a) return;
+    var now = App.now();
+    if (a.phase === "draw") {
+      var left = a.phaseEnds - now, roll = $("#roll"), cd = $("#dcd");
+      if (roll) {
+        if (left > 2200) { rollIdx++; roll.textContent = D.FORM_NAMES[rollIdx % D.FORM_NAMES.length]; roll.classList.remove("fin"); }
+        else { roll.textContent = a.formation; roll.classList.add("fin"); }
+      }
+      if (cd) cd.textContent = secs(left) + " saniye içinde başlıyor";
+    } else if (a.phase === "bid" && a.round) {
+      document.querySelectorAll(".tmr").forEach(function (t) { t.textContent = secs(a.round.turnEnds - now); });
+    } else if (a.phase === "result") {
+      var rc = $("#rcd"); if (rc) rc.textContent = secs(a.phaseEnds - now);
+    }
+  }
+})();
