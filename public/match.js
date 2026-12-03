@@ -523,7 +523,8 @@
     var slot = L.matchMs + L.gapMs;
 
     if (now < L.startAt) { drawPre(now); return; }
-    if (!preDone) { preDone = true; if (window.SFX) { window.SFX.music(false); window.SFX.ambience(true); } $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
+    if (!preDone) { preDone = true; if (window.SFX) { window.SFX.music(false); window.SFX.ambience(true); }
+      try { fetch("/img/champion.mp4", { cache: "force-cache" }).catch(function () { /* */ }); } catch (xw) { /* */ } $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
 
     var idx = Math.floor((now - L.startAt) / slot);
     if (idx > last || now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
@@ -624,9 +625,10 @@
   function startCelebration(now) {
     var w = champion();
     var el = document.createElement("div"); el.className = "over champ";
-    el.innerHTML = '<div class="cbg"></div><img class="cimg" src="/img/champion.jpg" alt="">' +
+    el.innerHTML = '<video class="cvid" src="/img/champion.mp4" poster="/img/champion-poster.jpg" muted loop autoplay playsinline webkit-playsinline preload="auto"></video>' +
       '<div class="ctop"><div class="ct1">ŞAMPİYON</div><div class="ct2">' + esc(w.name) + "</div></div>";
     document.body.appendChild(el);
+    var vd = el.querySelector("video"); if (vd) { vd.muted = true; try { var pr = vd.play(); if (pr && pr.catch) pr.catch(function () { /* */ }); } catch (x0) { /* */ } }
     celeb = { el: el, t0: L.champAt };
     SFX.ambience(false);
     if (SFX.champMusic(L.champMs / 1000)) { SFX.pop(); } else { SFX.fanfare(); SFX.longWhistle(); SFX.say(w.name + " şampiyon oldu!"); }
