@@ -1,22 +1,23 @@
-/* Açık artırma ile kadro kurma ekranı. Sunucu durumu App.st.auction içinde gelir. */
+/* Açık artırma ile kadro kurma ekranı. Sunucu durumu App.st.auction içinde gelir.
+   İhale türleri: std (standart), sealed (kapalı teklif), single (tek teklif). */
 (function () {
   "use strict";
   var D = window.CL, App = window.App, $ = App.$, esc = App.esc, act = App.act;
   var timer = 0, myBid = 0, bidKey = "", passAt = 0, teamSel = null, rollIdx = 0, lastTurnMine = "";
+  var TYPE = { std: "Standart", sealed: "Kapalı teklif", single: "Tek teklif" };
 
-  function A() { return App.st.auction; }
   function pl(pid) { return App.st.players.filter(function (p) { return p.id === pid; })[0]; }
   function pname(pid) { var p = pl(pid); return p ? p.name : "?"; }
   function me() { return App.st.you; }
   function secs(ms) { return Math.max(0, Math.ceil(ms / 1000)); }
   function ovrCoach(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
-
   function entity(kind, id) { return kind === "coach" ? D.COACHES[id] : D.PLAYERS[id]; }
   function statsLine(kind, e) {
     if (kind === "coach") return "HÜC <b>" + e.atk + "</b> SAV <b>" + e.def + "</b> ORT <b>" + e.mid + "</b> PRES <b>" + e.pres + "</b> TAK <b>" + e.tact + "</b> MOT <b>" + e.mot + "</b> DİS <b>" + e.disc + "</b>";
     return App.statsHTML(e);
   }
   function subLine(kind, e) { return kind === "coach" ? esc(e.note) : App.tagsOf(e); }
+  function roleName(a, rd) { return rd.kind === "coach" ? "Teknik direktör" : D.FORMATIONS[a.formation].slots[rd.idx].labLong; }
 
   /* ---------- iskelet ---------- */
   App.renderAuction = function () {
@@ -45,27 +46,32 @@
     var rd = a.order[Math.max(0, a.rIdx)], budget = a.budget[me()];
     var chips = a.order.map(function (o, i) {
       var cls = i < a.rIdx || (i === a.rIdx && a.phase === "result") ? "done" : i === a.rIdx ? "cur" : "";
-      return '<span class="rc ' + cls + '">' + esc(o.lab) + "</span>";
+      return '<span class="rc ' + cls + " ty-" + o.type + '">' + esc(o.lab) + "</span>";
     }).join("");
     return '<div class="card au-hd"><div class="row">' +
       '<div class="stat"><small>Tur</small><b>' + (Math.max(0, a.rIdx) + 1) + " / " + a.order.length + "</b></div>" +
-      '<span class="chip rl">' + esc(a.phase === "draw" ? a.formation : rd.kind === "coach" ? "Teknik direktör" : D.FORMATIONS[a.formation].slots[rd.idx].labLong) + "</span>" +
+      '<span class="chip rl">' + esc(a.phase === "draw" ? a.formation : roleName(a, rd)) + "</span>" +
+      (a.phase === "draw" ? "" : '<span class="chip ty ty-' + rd.type + '">' + TYPE[rd.type] + "</span>") +
       '<div class="sp"></div><div class="stat"><small>Bütçen</small><b>' + budget + "$</b></div></div>" +
-      '<div class="rcs">' + chips + "</div></div>";
+      '<div class="rcs">' + chips + '</div><div class="rleg"><span class="ty-sealed">▮ Kapalı teklif</span><span class="ty-single">▮ Tek teklif</span></div></div>';
   }
 
+  var RULES = {
+    std: ["Her turda oyuncu sayısı kadar oyuncu (ya da T.D) ihaleye çıkar.", "Sırayla teklif ver ya da pas geç.", "Pas geçersen kalan en düşük oyuncuyu alırsın.",
+      "İhaleyi sen kazanırsan teklifinin tamamını ödersin ve en iyi oyuncuyu alırsın.", "Pas geçersen teklifinin yarısı kasana geri döner (aşağı yuvarlanır)."],
+    sealed: ["Herkes aynı anda, gizli bir teklif verir. Süre boyunca kimse kimsenin teklifini göremez.", "Süre bitince teklifler açılır.",
+      "En yüksek teklif en iyi oyuncuyu, ikinci en yüksek ikinci en iyiyi alır ve böyle sürer.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır).",
+      "Teklif vermezsen 0$ sayılır. Süre bitmeden teklifini değiştirebilirsin."],
+    single: ["Sıra rastgele belirlenir.", "Herkes yalnızca bir kez teklif verir ve teklifler herkese açıktır.", "Teklifler sıralanır: en yüksek teklif en iyi oyuncuyu alır.",
+      "En sondaki kişi, en yüksek teklifi aşarsa onu alır. Eşitlikte önce teklif veren kazanır.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır)."]
+  };
+  function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function rulesHTML() {
-    return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3><ul class="au-rules">' +
-      "<li>Her turda oyuncu sayısı kadar oyuncu (ya da T.D) ihaleye çıkar.</li>" +
-      "<li>Sırayla teklif ver ya da pas geç.</li>" +
-      "<li>Pas geçersen kalan en düşük oyuncuyu alırsın.</li>" +
-      "<li>İhaleyi sen kazanırsan teklifinin tamamını ödersin ve en iyi oyuncuyu alırsın.</li>" +
-      "<li>Pas geçersen teklifinin yarısı kasana geri döner (aşağı yuvarlanır).</li>" +
-      "<li>Bütçen 100$. İlk tur T.D, sonra kaleciden forvete doğru gidilir.</li></ul></div>";
+    return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3>' +
+      '<p class="mut" style="margin:0 0 8px">Bütçen 100$. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir.</p>' + rulesList("std") + "</div>";
   }
 
-  function offeredHTML(a, kind) {
-    var r = a.round, list = (a.phase === "result" && a.last ? a.last.items : r.offered);
+  function offeredHTML(a, kind, list) {
     return '<div class="au-list">' + list.map(function (o) {
       var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + "$</span></div>" : "";
       return '<div class="ac ' + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
@@ -73,50 +79,92 @@
     }).join("") + "</div>";
   }
 
-  function peopleHTML(a) {
-    var r = a.round, list = a.phase === "result" && a.last ? a.last.items : r.offered;
+  // her katılımcının kutusu
+  function peopleHTML(a, list) {
+    var r = a.round, res = a.phase === "result";
     return '<div class="au-ppl">' + App.st.players.map(function (p) {
-      var active = r.active.indexOf(p.id) >= 0, turn = a.phase === "bid" && r.turn === p.id, st;
+      var turn = a.phase === "bid" && r.turn === p.id, st = '<span class="mut">—</span>', small = a.budget[p.id] + "$", out = false;
       var got = list.filter(function (o) { return o.by === p.id; })[0];
-      if (active) st = r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + "$</b>" : '<span class="mut">—</span>';
-      else st = '<span class="mut">Pas geçti</span>';
-      if (a.phase === "result" && got) st = '<span class="mut">' + got.paid + "$ ödedi</span>";
-      return '<div class="pt ' + (turn ? "turn " : "") + (p.id === me() ? "me " : "") + (!active ? "out" : "") + '"><div class="pn">' + esc(p.id === me() ? "Sen" : p.name) + "</div><div>" + st + '</div><small>' + a.budget[p.id] + "$" +
-        (turn ? ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn" : "") + "</small></div>";
+      if (res) {
+        var b = a.last.bids[p.id];
+        st = (b !== null && b !== undefined) ? '<b class="bd">' + b + "$</b>" : '<span class="mut">—</span>';
+        if (got) small = got.paid + "$ ödedi";
+      } else if (r.type === "std") {
+        var active = r.active.indexOf(p.id) >= 0; out = !active;
+        st = !active ? '<span class="mut">Pas geçti</span>' : r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + "$</b>" : '<span class="mut">—</span>';
+      } else if (r.type === "sealed") {
+        var sub = r.submitted && r.submitted[p.id];
+        st = sub ? (p.id === me() ? '<b class="bd">' + r.mine + "$</b>" : '<b class="bd">✓</b>') : '<span class="mut">Bekliyor</span>';
+      } else {
+        var bb = r.bids[p.id];
+        st = bb === null || bb === undefined ? '<span class="mut">' + (turn ? "Teklif veriyor" : "Bekliyor") + "</span>" : '<b class="bd">' + bb + "$</b>";
+      }
+      if (turn) small += ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn";
+      return '<div class="pt ' + (turn ? "turn " : "") + (p.id === me() ? "me " : "") + (out ? "out" : "") + '"><div class="pn">' + esc(p.id === me() ? "Sen" : p.name) + "</div><div>" + st + "</div><small>" + small + "</small></div>";
     }).join("") + "</div>";
   }
 
-  function actionHTML(a) {
-    var r = a.round, you = me(), active = r.active.indexOf(you) >= 0, mine = r.turn === you, bud = a.budget[you];
-    var left = r.offered.filter(function (o) { return !o.by; }).length;
-    if (!active) {
-      var got = r.offered.filter(function (o) { return o.by === you; })[0];
-      return '<div class="card au-act"><b>Pas geçtin.</b> ' + (got ? esc(entity(a.order[a.rIdx].kind, got.id).name) + " (" + got.ovr + ") senin oldu, " + got.paid + "$ ödedin." : "") +
-        ' <span class="mut">Diğerleri bekleniyor…</span></div>';
-    }
-    if (!mine) {
-      return '<div class="card au-act"><span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + "</b> <span class=\"mut\">kişisinde.</span>" +
-        (r.high ? ' En yüksek teklif: <b>' + r.high + "$</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : " Henüz teklif yok.") + "</div>";
-    }
-    var min = r.high + 1, canBid = bud >= min;
-    var key = a.rIdx + ":" + r.turn + ":" + r.high;
-    if (key !== bidKey) { bidKey = key; myBid = min; }
-    myBid = Math.max(min, Math.min(myBid, Math.max(min, bud)));
+  function stepperHTML(canBid) {
     var dl = [-5, -3, -1, 1, 3, 5].map(function (d) {
       return '<button class="sec sm sb" data-d="' + d + '"' + (canBid ? "" : " disabled") + ">" + (d > 0 ? "+" : "−") + Math.abs(d) + "</button>";
     });
+    return '<div class="stepper">' + dl.slice(0, 3).join("") + '<div class="bv"><span id="bv">' + myBid + "</span>$</div>" + dl.slice(3).join("") + "</div>";
+  }
+
+  function actionHTML(a) {
+    var r = a.round, you = me(), bud = a.budget[you], key = a.rIdx + ":" + r.type + ":" + r.turn + ":" + r.high;
+    if (r.type === "sealed") {
+      var sent = r.mine !== null && r.mine !== undefined;
+      if (key !== bidKey) { bidKey = key; myBid = sent ? r.mine : 0; }
+      myBid = Math.max(0, Math.min(myBid, bud));
+      return '<div class="card au-act on"><div class="row"><b class="turnt">Gizli teklifini ver</b><span class="mut sp" style="text-align:right"><span class="tmr2">' + secs(r.endsAt - App.now()) + "</span> sn</span></div>" +
+        '<p class="mut" style="margin:6px 0 0">Süre bitince teklifler açılır. ' + (sent ? "Teklifin gönderildi (" + r.mine + "$), süre bitene kadar değiştirebilirsin." : "Henüz teklif göndermedin, vermezsen 0$ sayılır.") + "</p>" +
+        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">' + (sent ? "Teklifi güncelle" : "Teklifi gönder") + ' <span id="bv2">' + myBid + "</span>$</button></div></div>";
+    }
+    var mine = r.turn === you;
+    if (r.type === "single") {
+      var pos = r.seq.indexOf(you), placed = r.bids[you] !== null && r.bids[you] !== undefined;
+      var seqTxt = '<div class="seq">' + r.seq.map(function (id, i) { return '<span class="' + (i === r.pos ? "cur" : i < r.pos ? "dn" : "") + '">' + (i + 1) + ". " + esc(id === you ? "Sen" : pname(id)) + "</span>"; }).join("") + "</div>";
+      if (!mine) {
+        return '<div class="card au-act">' + seqTxt + (placed ? "<b>Teklifin: " + r.bids[you] + "$.</b> " : "") + '<span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde. Senin sıran ' + (pos + 1) + ".</span>" +
+          (r.highBy ? " En yüksek: <b>" + r.high + "$</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : "") + "</div>";
+      }
+      if (key !== bidKey) { bidKey = key; myBid = Math.min(bud, r.high + 1); }
+      myBid = Math.max(0, Math.min(myBid, bud));
+      return '<div class="card au-act on">' + seqTxt + '<div class="row"><b class="turnt">Sıra sende (tek teklif)</b><span class="mut sp" style="text-align:right">' +
+        (r.highBy ? "En yüksek: " + r.high + "$ (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
+        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">Teklif ver <span id="bv2">' + myBid + "</span>$</button></div>" +
+        '<p class="mut" style="margin:8px 0 0">Tek hakkın var. 0$ vermek pas geçmek gibidir.</p></div>';
+    }
+    // standart
+    var active = r.active.indexOf(you) >= 0;
+    if (!active) {
+      var got = r.offered.filter(function (o) { return o.by === you; })[0];
+      return '<div class="card au-act"><b>Pas geçtin.</b> ' + (got ? esc(entity(a.order[a.rIdx].kind, got.id).name) + " (" + got.ovr + ") senin oldu, " + got.paid + "$ ödedin." : "") + ' <span class="mut">Diğerleri bekleniyor…</span></div>';
+    }
+    if (!mine) {
+      return '<div class="card au-act"><span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde.</span>' +
+        (r.high ? " En yüksek teklif: <b>" + r.high + "$</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : " Henüz teklif yok.") + "</div>";
+    }
+    var min = r.high + 1, canBid = bud >= min;
+    if (key !== bidKey) { bidKey = key; myBid = min; }
+    myBid = Math.max(min, Math.min(myBid, Math.max(min, bud)));
     return '<div class="card au-act on"><div class="row"><b class="turnt">Sıra sende</b><span class="mut sp" style="text-align:right">' +
       (r.high ? "En yüksek: " + r.high + "$ (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
-      '<div class="stepper">' + dl.slice(0, 3).join("") + '<div class="bv"><span id="bv">' + myBid + '</span>$</div>' + dl.slice(3).join("") + "</div>" +
-      '<div class="row" style="margin-top:10px;gap:8px"><button class="sec sp" id="apass">Pas geç</button>' +
-      '<button class="sp" id="abid"' + (canBid ? "" : " disabled") + ">Teklif ver <span id=\"bv2\">" + myBid + "</span>$</button></div>" +
-      (canBid ? "" : '<p class="mut" style="margin:8px 0 0">Bütçen bu teklife yetmiyor, pas geçebilirsin.</p>') +
-      (left > 1 ? "" : "") + "</div>";
+      stepperHTML(canBid) + '<div class="row" style="margin-top:10px;gap:8px"><button class="sec sp" id="apass">Pas geç</button>' +
+      '<button class="sp" id="abid"' + (canBid ? "" : " disabled") + '>Teklif ver <span id="bv2">' + myBid + "</span>$</button></div>" +
+      (canBid ? "" : '<p class="mut" style="margin:8px 0 0">Bütçen bu teklife yetmiyor, pas geçebilirsin.</p>') + "</div>";
   }
 
   function resultHTML(a) {
-    var rd = a.order[a.rIdx], kind = rd.kind;
-    return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> <span class=\"mut\">Sonraki tur </span><b id=\"rcd\">" + secs(a.phaseEnds - App.now()) + "</b><span class=\"mut\"> sn</span></div>";
+    return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> " + (a.rIdx + 1 < a.order.length ? '<span class="mut">Sonraki tur </span><b id="rcd">' + secs(a.phaseEnds - App.now()) + '</b><span class="mut"> sn</span>' : '<span class="mut">Kadrolar tamam, lig başlıyor…</span>') + "</div>";
+  }
+
+  function introHTML(a) {
+    var rd = a.order[a.rIdx], t = rd.type;
+    return '<div class="card au-intro"><div class="row" style="align-items:flex-start"><div><h3>' + (a.rIdx + 1) + '. tur başlıyor</h3><div class="mut">Sıradaki: <b style="color:var(--tx)">' + esc(roleName(a, rd)) + '</b></div></div>' +
+      '<div class="sp" style="text-align:right"><div class="mut" style="font-size:12px">Başlamasına</div><b class="gcd" id="icd">' + secs(a.phaseEnds - App.now()) + "</b></div></div>" +
+      '<div class="itype ty-' + t + '"><small>Sıradaki ihale</small><b>' + TYPE[t] + "</b></div>" + rulesList(t) + "</div>";
   }
 
   function squadHTML(a) {
@@ -125,12 +173,11 @@
     }).join("");
     var pp = pl(teamSel) || pl(me()), sq = pp && pp.squad, rows = "";
     if (sq) {
-      var done = a.rIdx;
       a.order.forEach(function (o, i) {
         var e = null, ov = "";
         if (o.kind === "coach") { if (sq.coach != null) { e = D.COACHES[sq.coach]; ov = ovrCoach(e); } }
         else if (sq.slots[o.idx] != null) { e = D.PLAYERS[sq.slots[o.idx]]; ov = e.ovr; }
-        rows += '<div class="lu ' + (i === done && a.phase !== "draw" ? "curr" : "") + '"><span class="rl">' + esc(o.lab) + "</span><span>" + (e ? App.avatar(e) + e.flag + " " + esc(e.name) : '<span class="mut">—</span>') + "</span><b>" + ov + "</b></div>";
+        rows += '<div class="lu ' + (i === a.rIdx && a.phase !== "draw" ? "curr" : "") + '"><span class="rl">' + esc(o.lab) + "</span><span>" + (e ? App.avatar(e) + e.flag + " " + esc(e.name) : '<span class="mut">—</span>') + "</span><b>" + ov + "</b></div>";
       });
     }
     return '<h2>Kadrolar <span class="mut" style="font-size:16px">' + (sq ? sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0) : 0) + "/" + a.order.length + "</span></h2>" +
@@ -145,15 +192,17 @@
     if (a.phase === "draw") {
       html += '<div class="card" style="text-align:center"><div class="mut">Diziliş çekiliyor</div><div class="roll" id="roll">' + esc(a.formation) + '</div><div class="mut" id="dcd"></div>' +
         miniPitch(a.formation, true) + "</div>" + rulesHTML();
+    } else if (a.phase === "intro") {
+      html += introHTML(a);
     } else if (a.phase === "bid" || a.phase === "result") {
-      var kind = a.order[a.rIdx].kind;
-      html += offeredHTML(a, kind) + peopleHTML(a) + (a.phase === "bid" ? actionHTML(a) : resultHTML(a));
+      var kind = a.order[a.rIdx].kind, list = a.phase === "result" && a.last ? a.last.items : a.round.offered;
+      html += offeredHTML(a, kind, list) + peopleHTML(a, list) + (a.phase === "bid" ? actionHTML(a) : resultHTML(a));
     }
     html += squadHTML(a);
-    // ekranda kaydırma konumunu koru
     el.innerHTML = html;
     bindUI(a);
-    var mineTurn = a.phase === "bid" && a.round && a.round.turn === me() ? a.rIdx + ":" + a.round.turn : "";
+    var mineTurn = a.phase === "bid" && a.round && (a.round.turn === me()) ? a.rIdx + ":" + a.round.turn : "";
+    if (a.phase === "bid" && a.round && a.round.type === "sealed") mineTurn = "s" + a.rIdx;
     if (mineTurn && mineTurn !== lastTurnMine) { try { if (window.SFX) window.SFX.pop(); } catch (e) { /* */ } try { if (navigator.vibrate) navigator.vibrate(60); } catch (e2) { /* */ } }
     lastTurnMine = mineTurn;
     tickUI();
@@ -163,16 +212,21 @@
     var tabs = $("#atabs");
     if (tabs) tabs.onclick = function (e) { var b = e.target.closest("button[data-tm]"); if (b) { teamSel = b.dataset.tm; App.auctionUpdate(); } };
     var r = a.round;
-    if (a.phase !== "bid" || !r || r.turn !== me()) return;
-    var max = a.budget[me()], min = r.high + 1;
+    if (a.phase !== "bid" || !r) return;
+    var bud = a.budget[me()], std = r.type === "std";
+    if (std && r.turn !== me()) return;
+    if (r.type === "single" && r.turn !== me()) return;
+    var min = std ? r.high + 1 : 0;
     document.querySelectorAll(".stepper .sb").forEach(function (b) {
       b.onclick = function () {
-        myBid = Math.max(min, Math.min(max, myBid + Number(b.dataset.d)));
+        myBid = Math.max(min, Math.min(bud, myBid + Number(b.dataset.d)));
         $("#bv").textContent = myBid; $("#bv2").textContent = myBid;
       };
     });
-    $("#abid").onclick = function () { window.SFX && window.SFX.unlock(); act({ type: "bid", amount: myBid }); };
+    var ab = $("#abid");
+    if (ab) ab.onclick = function () { if (window.SFX) window.SFX.unlock(); act({ type: "bid", amount: myBid }); };
     var pb = $("#apass");
+    if (!pb) return;
     if (passAt && Date.now() - passAt < 3000) { pb.textContent = "Emin misin? Pas geç"; pb.classList.add("danger"); }
     pb.onclick = function () {
       if (passAt && Date.now() - passAt < 3000) { passAt = 0; act({ type: "pass" }); return; }
@@ -192,8 +246,11 @@
         else { roll.textContent = a.formation; roll.classList.add("fin"); }
       }
       if (cd) cd.textContent = secs(left) + " saniye içinde başlıyor";
+    } else if (a.phase === "intro") {
+      var ic = $("#icd"); if (ic) ic.textContent = secs(a.phaseEnds - now);
     } else if (a.phase === "bid" && a.round) {
       document.querySelectorAll(".tmr").forEach(function (t) { t.textContent = secs(a.round.turnEnds - now); });
+      document.querySelectorAll(".tmr2").forEach(function (t) { t.textContent = secs(a.round.endsAt - now); });
     } else if (a.phase === "result") {
       var rc = $("#rcd"); if (rc) rc.textContent = secs(a.phaseEnds - now);
     }

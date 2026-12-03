@@ -229,3 +229,20 @@ body.home .card { background: rgba(10, 18, 52, .78); backdrop-filter: blur(6px);
 .au-rules { margin: 0; padding-left: 18px; color: var(--mut); font-size: 14px; }
 .au-rules li { margin: 3px 0; }
 .lu.curr { background: #1b2a4a; border-radius: 8px; }
+/* İhale türleri */
+.ty-sealed { --tc: #b48cff; }
+.ty-single { --tc: #ff9d4d; }
+.ty-std { --tc: #58a6ff; }
+.rc.ty-sealed { box-shadow: inset 0 -3px 0 #b48cff; }
+.rc.ty-single { box-shadow: inset 0 -3px 0 #ff9d4d; }
+.rleg { display: flex; gap: 14px; margin-top: 8px; font-size: 11px; }
+.rleg .ty-sealed { color: #b48cff; }
+.rleg .ty-single { color: #ff9d4d; }
+.chip.ty { color: var(--tc); border-color: var(--tc); }
+.au-intro .itype { margin: 12px 0 8px; padding: 12px; border-radius: 12px; border: 1px solid var(--tc); background: #ffffff0a; }
+.au-intro .itype small { display: block; color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+.au-intro .itype b { font: 800 30px/1.1 var(--fd); color: var(--tc); text-transform: uppercase; }
+.seq { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.seq span { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
+.seq span.cur { border-color: var(--blue); color: var(--tx); background: #58a6ff22; }
+.seq span.dn { opacity: .5; }

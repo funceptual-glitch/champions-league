@@ -77,7 +77,7 @@ function view(room, me) {
     })
   };
   if (room.league) o.league = room.league;
-  if (room.auction && room.phase === "auction") o.auction = A.view(room);
+  if (room.auction && room.phase === "auction") o.auction = A.view(room, me.id);
   return o;
 }
 function push(room, p) {
