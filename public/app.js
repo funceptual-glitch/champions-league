@@ -466,10 +466,10 @@
     var btn = document.createElement("button"), pan = document.createElement("div");
     btn.id = "vbtn"; btn.type = "button"; btn.setAttribute("aria-label", "Ses ayarları"); var SPK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>',
       MUT = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
-    function icon() { var v = window.SFX.getVol(); btn.innerHTML = (v.mus + v.fan + v.fx + v.spk) <= 0 ? MUT : SPK; }
+    function icon() { var v = window.SFX.getVol(); btn.innerHTML = (v.mus + v.fan + v.fx) <= 0 ? MUT : SPK; }
     icon();
     pan.id = "vpan"; pan.style.display = "none";
-    var rows = [["mus", "Müzik"], ["fan", "Taraftar"], ["spk", "Spiker"], ["fx", "Efektler (gol, düdük…)"]];
+    var rows = [["mus", "Müzik"], ["fan", "Taraftar"], ["fx", "Efektler (gol, düdük…)"]];
     function build() {
       var v = window.SFX.getVol();
       pan.innerHTML = '<div class="vh"><b>Ses ayarları</b><button type="button" id="vx">✕</button></div>' + rows.map(function (r) {
@@ -484,7 +484,7 @@
     pan.addEventListener("change", function (e) {
       var k = e.target.dataset && e.target.dataset.k; if (!k) return;
       window.SFX.unlock();
-      if (k === "fx") window.SFX.pop(); else if (k === "spk") window.SFX.say("Gol!");
+      if (k === "fx") window.SFX.pop();
     });
     pan.addEventListener("click", function (e) { if (e.target.id === "vx") pan.style.display = "none"; });
     document.body.appendChild(btn); document.body.appendChild(pan);

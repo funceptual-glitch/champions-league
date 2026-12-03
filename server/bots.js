@@ -67,10 +67,8 @@ function changeFormation(sq, name) {
 // Rastgele kadro için sıkı mevki kuralı: oyuncu yalnızca kendi mevki etiketlerindeki slotta oynar.
 // Tek istisna kanat bek slotları: gerçek bek ya da kanat oyuncusu oynayabilir.
 function strictOk(role, p) {
-  if (p.pos.indexOf(role) >= 0) return true;
-  if (role === "RWB") return p.pos.indexOf("RB") >= 0 || p.pos.indexOf("RW") >= 0;
-  if (role === "LWB") return p.pos.indexOf("LB") >= 0 || p.pos.indexOf("LW") >= 0;
-  return false;
+  if (role === "RWB" || role === "LWB") return D.eligible(role, p);
+  return p.pos.indexOf(role) >= 0;
 }
 const strictMin = {};
 ROLES.forEach(r => { strictMin[r] = Math.min.apply(null, D.PLAYERS.filter(p => strictOk(r, p)).map(p => p.price)); });

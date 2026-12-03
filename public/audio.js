@@ -6,6 +6,7 @@
   var VOL = { mus: 50, fan: 50, fx: 50, spk: 100 };
   try { var sv = JSON.parse(localStorage.getItem("clvol") || "null"); if (sv) for (var k in VOL) if (typeof sv[k] === "number") VOL[k] = Math.max(0, Math.min(100, sv[k])); } catch (e) { /* */ }
   var topG = null;
+  VOL.spk = 100;   // spiker ses ayarı kaldırıldı, hep tam seviye
   function musBase() { return 0.32 * VOL.mus / 100; }
   var crowdTarget = 0;   // sürekli kalabalık uğultusu kapalı; sadece gol/olay anlarında kısa tezahürat
 

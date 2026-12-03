@@ -362,10 +362,13 @@
     FORMATIONS[name] = { name: name, rows: rows, slots: slots };
   });
 
+  // Kanat bek slotları: SLB/SLK (SĞB/SĞK) olan oynar, mevkileri arasında SF, STP, DOS ya da OOS bulunan oynayamaz
+  var WB_BAN = ["ST", "CB", "DM", "AM"];
   function eligible(role, p) {
-    var acc = ACCEPT[role];
-    for (var i = 0; i < p.pos.length; i++) if (acc.indexOf(p.pos[i]) >= 0) return true;
-    return false;
+    var acc = ACCEPT[role], ok = false, i;
+    for (i = 0; i < p.pos.length; i++) if (acc.indexOf(p.pos[i]) >= 0) { ok = true; break; }
+    if (ok && (role === "LWB" || role === "RWB")) for (i = 0; i < p.pos.length; i++) if (WB_BAN.indexOf(p.pos[i]) >= 0) return false;
+    return ok;
   }
 
   // Fotoğraf dosya adı: "Arda Güler" -> arda-guler (public/photos/arda-guler.jpg)

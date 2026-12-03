@@ -81,8 +81,15 @@
   function standings(now, all) {
     var rows = T.map(function (t, i) { return { i: i, name: t.name, o: 0, g: 0, b: 0, m: 0, a: 0, y: 0, p: 0 }; });
     L.matches.forEach(function (m) {
-      if (!all && now < m.s + L.matchMs) return;
-      var h = rows[m.h], a = rows[m.a], x = m.sc[0], y = m.sc[1];
+      var x = m.sc[0], y = m.sc[1], live = false;
+      if (!all && now < m.s + L.matchMs) {
+        if (now < m.s) return;
+        // oynanan maç: o ana kadar atılan goller sayılır (canlı tablo)
+        var mn = (now - m.s) / L.matchMs * 90; x = 0; y = 0; live = true;
+        m.ev.forEach(function (e) { if (e[1] === "G" && e[0] <= mn) { if (e[2] === 0) x++; else y++; } });
+      }
+      var h = rows[m.h], a = rows[m.a];
+      if (live) { h.live = true; a.live = true; }
       h.o++; a.o++; h.a += x; h.y += y; a.a += y; a.y += x;
       if (x > y) { h.g++; h.p += 3; a.m++; } else if (x < y) { a.g++; a.p += 3; h.m++; } else { h.b++; a.b++; h.p++; a.p++; }
     });
@@ -177,8 +184,8 @@
       var rows = standings(now);
       h = '<div class="card"><table><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>Av</th><th>P</th></tr>' +
         rows.map(function (r, i) {
-          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar(D.COACHES[T[r.i].squad.coach]) + esc(r.name) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
-        }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu biten maçlara göre güncellenir.</p></div>' +
+          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar(D.COACHES[T[r.i].squad.coach]) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
+        }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu canlıdır: oynanan maçlar anlık skorla sayılır (<i class="lv"></i> maçta).</p></div>' +
         kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok");
     } else if (tabNow === "stats") {
       var played = []; L.matches.forEach(function (m, i) { if (now >= m.s) played.push(i); });

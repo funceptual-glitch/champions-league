@@ -14,6 +14,7 @@ const B = require("./bots.js");
 
 const FAST = process.env.CL_FAST === "1";
 const BUDGET = 100;
+const BUDGET_BIG = 140;   // 8 ve üzeri kişilik odalarda
 const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 25000, result: FAST ? 300 : 5000 };
 const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, ST: 4 };
 
@@ -35,14 +36,14 @@ function buildOrder(F, rand) {
 function start(room, rand, now) {
   const formation = D.FORM_NAMES[Math.floor(rand() * D.FORM_NAMES.length)];
   const F = D.FORMATIONS[formation];
-  const budget = {}, pers = {};
+  const budget = {}, pers = {}, bstart = room.players.length >= 8 ? BUDGET_BIG : BUDGET;
   room.players.forEach(p => {
     p.squad = B.emptySquad(formation); p.ready = true;
-    budget[p.id] = BUDGET; pers[p.id] = 0.8 + rand() * 0.45;
+    budget[p.id] = bstart; pers[p.id] = 0.8 + rand() * 0.45;
   });
   room.auction = {
     formation, order: buildOrder(F, rand), rIdx: -1, phase: "draw", phaseEnds: now + T.draw,
-    budget, pers, used: new Set(), usedC: new Set(), round: null, last: null
+    budget, bstart, pers, used: new Set(), usedC: new Set(), round: null, last: null
   };
   room.phase = "auction";
 }
@@ -300,7 +301,7 @@ function view(room, meId) {
     }
   }
   return {
-    budgetStart: BUDGET, formation: a.formation,
+    budgetStart: a.bstart, formation: a.formation,
     // ihale türü yalnızca sırası gelen turda (giriş ekranıyla birlikte) açıklanır
     order: a.order.map((o, i) => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: i <= a.rIdx ? o.type : null })),
     rIdx: a.rIdx, phase: a.phase, phaseEnds: a.phaseEnds, budget: { [meId]: a.budget[meId] },   // herkes yalnızca kendi bütçesini görür turnMs: T.turn, drawMs: T.draw,

@@ -90,9 +90,9 @@
       "En sondaki kişi, en yüksek teklifi aşarsa onu alır. Eşitlikte önce teklif veren kazanır.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır)."]
   };
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
-  function rulesHTML() {
+  function rulesHTML(a) {
     return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3>' +
-      '<p class="mut" style="margin:0 0 8px">Bütçen 100' + C + '. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Hangi turda hangisinin geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
+      '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Hangi turda hangisinin geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
   }
 
   function offeredHTML(a, kind, list) {
@@ -221,7 +221,7 @@
     var parts = [["h", headHTML(a)]];
     if (a.phase === "draw") {
       parts.push(["d", '<div class="card" style="text-align:center"><div class="mut">Diziliş çekiliyor</div><div class="roll" id="roll">' + esc(a.formation) + '</div><div class="mut" id="dcd"></div>' +
-        miniPitch(a.formation, true) + "</div>" + rulesHTML()]);
+        miniPitch(a.formation, true) + "</div>" + rulesHTML(a)]);
     } else if (a.phase === "intro") {
       parts.push(["i", introHTML(a)]);
     } else if (a.phase === "bid" || a.phase === "result") {
