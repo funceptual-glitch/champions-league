@@ -64,24 +64,43 @@ function changeFormation(sq, name) {
   sq.formation = name; sq.slots = slots;
 }
 
-// Tamamen rastgele kadro: rastgele diziliş, rastgele T.D, dizilişe uygun rastgele oyuncular, bütçe 250$ içinde
+// Rastgele kadro için sıkı mevki kuralı: oyuncu yalnızca kendi mevki etiketlerindeki slotta oynar.
+// Tek istisna kanat bek slotları: gerçek bek ya da kanat oyuncusu oynayabilir.
+function strictOk(role, p) {
+  if (p.pos.indexOf(role) >= 0) return true;
+  if (role === "RWB") return p.pos.indexOf("RB") >= 0 || p.pos.indexOf("RW") >= 0;
+  if (role === "LWB") return p.pos.indexOf("LB") >= 0 || p.pos.indexOf("LW") >= 0;
+  return false;
+}
+const strictMin = {};
+ROLES.forEach(r => { strictMin[r] = Math.min.apply(null, D.PLAYERS.filter(p => strictOk(r, p)).map(p => p.price)); });
+
+// Tamamen rastgele kadro: rastgele diziliş, rastgele T.D, her slota yalnızca o mevkide oynayabilen rastgele oyuncu, bütçe 250$ içinde
 function randomSquad(r) {
-  const names = D.FORM_NAMES;
-  const sq = emptySquad(names[Math.floor(r() * names.length)]);
-  const F = D.FORMATIONS[sq.formation];
-  const order = F.slots.map((s, i) => i);
-  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
-  const used = new Set();
-  order.forEach(idx => {
-    const left = D.BUDGET - cost(sq) - reserve(sq, idx);
-    const c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(F.slots[idx].role, p) && p.price <= left);
-    if (c.length) { const p = c[Math.floor(r() * c.length)]; sq.slots[idx] = p.id; used.add(p.id); }
-  });
-  const room = D.BUDGET - cost(sq) - F.slots.reduce((s, sl, i) => s + (sq.slots[i] == null ? roleMin[sl.role] : 0), 0);
-  const cs = D.COACHES.filter(c => c.price <= room);
-  if (cs.length) sq.coach = cs[Math.floor(r() * cs.length)].id;
-  fillSquad(sq, r, 3.5, .9); // olası boşluk kalırsa tamamla
-  return sq;
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const sq = emptySquad(D.FORM_NAMES[Math.floor(r() * D.FORM_NAMES.length)]);
+    const F = D.FORMATIONS[sq.formation];
+    const order = F.slots.map((s, i) => i);
+    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+    const used = new Set();
+    let spent = 0, ok = true;
+    for (const idx of order) {
+      let rsv = COACH_MIN;
+      F.slots.forEach((sl, i) => { if (i !== idx && sq.slots[i] == null) rsv += strictMin[sl.role]; });
+      const left = D.BUDGET - spent - rsv;
+      const c = D.PLAYERS.filter(p => !used.has(p.id) && strictOk(F.slots[idx].role, p) && p.price <= left);
+      if (!c.length) { ok = false; break; }
+      const p = c[Math.floor(r() * c.length)];
+      sq.slots[idx] = p.id; used.add(p.id); spent += p.price;
+    }
+    if (!ok) continue;
+    const cs = D.COACHES.filter(c => c.price <= D.BUDGET - spent);
+    if (!cs.length) continue;
+    sq.coach = cs[Math.floor(r() * cs.length)].id;
+    return sq;
+  }
+  // çok nadir: bulunamazsa normal bot kadrosu
+  return botSquad(r, 3.5);
 }
 
 function gauss(r) { return (r() + r() + r() - 1.5) * 2; }
