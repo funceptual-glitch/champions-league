@@ -60,6 +60,7 @@
     o.connect(g); g.connect(master); o.start(start); o.stop(start + dur + 0.05);
   }
   function whistleOne(start, dur, peak) {
+    peak = peak * 0.95;   // tüm düdükler %5 kısık
     var o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
     o.type = "triangle"; o.frequency.value = 2950;
     l.frequency.value = 32; lg.gain.value = 140; l.connect(lg); lg.connect(o.frequency);

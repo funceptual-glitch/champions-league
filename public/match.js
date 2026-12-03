@@ -551,9 +551,10 @@
       if (!V.full && min >= 90) {
         V.full = true; var sc = m.sc;
         feedAdd(90, "Maç sona erdi: " + T[m.h].name + " " + sc[0] + " – " + sc[1] + " " + T[m.a].name, "g");
-        banner("MAÇ SONU", null, "#ffd23f", 1800, false); SFX.longWhistle();
-        // 3 ve üzeri farkla yenilen biri varsa, sıradaki maça geçiş arasında özel ses çalar
+        banner("MAÇ SONU", null, "#ffd23f", 1800, false);
+        // 3 ve üzeri farkla yenilen biri varsa, sıradaki maça geçiş arasında özel ses çalar (bitiş düdüğü çalmaz)
         var big = Math.abs(sc[0] - sc[1]) >= 3 && idx < last && el < L.matchMs + 2500;
+        if (!big) SFX.longWhistle();
         if (big) SFX.hush();   // gol sesi / spiker sürüyorsa kes, özel klip temiz çalsın
         if (!(big && SFX.clip("doktor", 1))) SFX.say("Maç bitti");
         panelAt = 0;
