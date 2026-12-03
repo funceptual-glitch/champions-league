@@ -6,8 +6,8 @@
   "use strict";
 
   var BUDGET = 250;
-  var MATCH_SEC = 45;      // her maç gerçek saniye
-  var GAP_SEC = 10;        // maçlar arası bekleme
+  var MATCH_SEC = 40;      // her maç gerçek saniye
+  var GAP_SEC = 5;         // maçlar arası bekleme
 
   var LABEL = { GK: "KL", CB: "STP", RB: "SĞB", LB: "SLB", DM: "DOS", CM: "MO", AM: "OOS", RW: "SĞK", LW: "SLK", ST: "SF",
                 RWB: "SĞKB", LWB: "SLKB" };
