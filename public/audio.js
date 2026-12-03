@@ -19,7 +19,7 @@
       for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       startCrowd();
     }
-    if (ctx.state !== "running") { try { ctx.resume(); } catch (e) { /* */ } }
+    if (ctx.state !== "running") { try { ctx.resume(); } catch (e) { /* */ } return null; } // çalmıyorsa sesi kuyruğa alma, sonradan birikmiş sesler patlamasın
     return ctx;
   }
   function noise() { var s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
@@ -119,7 +119,7 @@
   }
 
   var SFX = {
-    unlock: function () { if (ensure()) { silentKick(); loadClip("gol"); loadClip("sampiyon"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false

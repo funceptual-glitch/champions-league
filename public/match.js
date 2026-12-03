@@ -485,7 +485,7 @@
       var jump = false;
       while (V.ei < m.ev.length && m.ev[V.ei][0] <= min) {
         var e = m.ev[V.ei++];
-        processEvent(e, min - e[0] > 2.5);
+        processEvent(e, min - e[0] > (e[1] === "G" ? 8 : 2.5));
         jump = true;
       }
       if (!V.half && min >= 45) { V.half = true; feedAdd(45, "Devre arası", "m"); banner("DEVRE ARASI", null, "#9fb3ff", 1400, false); SFX.longWhistle(); SFX.say("Devre arası"); }

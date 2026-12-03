@@ -148,7 +148,7 @@
     var code = new URLSearchParams(location.search).get("oda") || "";
     app.innerHTML =
       '<div class="hero"><div class="stars">★ ★ ★ ★ ★ ★ ★ ★</div><h1>Champions<em>League</em></h1>' +
-      '<p>Arkadaş ligi. ' + D.BUDGET + '$, 11 oyuncu, bir T.D.</p></div>' +
+      '</div>' +
       '<div class="card"><label for="nick">Takma adın</label><input id="nick" maxlength="14" autocomplete="off" value="' + esc(loadNick()) + '">' +
       '<button class="wide" id="mk" style="margin-top:14px">Oda kur</button></div>' +
       '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
@@ -196,11 +196,11 @@
       return '<li><span class="dot ' + (p.on ? "on" : "") + '"></span><span class="sp">' + esc(p.name) + (p.id === s.you ? " (sen)" : "") + '</span>' +
         (p.id === s.host ? '<span class="tag host">Kurucu</span>' : "") + (p.bot ? '<span class="tag">Bot</span>' : "") + kick + '</li>';
     }).join("");
-    var modeTxt = s.mode === "random" ? "Rastgele kadro" : "Kendi kadronu kur";
+    var modeTxt = s.mode === "random" ? "Rastgele kadro, Rastgele diziliş" : "Kendi kadronu kur";
     var durTxt = { 600: "10 dakika", 120: "2 dakika", 30: "30 saniye (deneme)" }[s.draftSec] || "";
     var hostUI = host ?
       '<div class="row" style="margin-top:12px"><button class="sec sm sp" id="addbot">+ Bot ekle</button></div>' +
-      '<label for="mode">Kadro türü</label><select id="mode"><option value="normal">Kendi kadronu kur</option><option value="random">Rastgele kadro (rastgele diziliş, T.D ve oyuncular, ' + D.BUDGET + '$)</option></select>' +
+      '<label for="mode">Kadro türü</label><select id="mode"><option value="normal">Kendi kadronu kur</option><option value="random">Rastgele kadro, Rastgele diziliş</option></select>' +
       (s.mode === "random" ? "" : '<label for="dur">Kadro kurma süresi</label><select id="dur"><option value="600">10 dakika</option><option value="120">2 dakika</option><option value="30">30 saniye (deneme)</option></select>') +
       '<button class="wide" id="go" style="margin-top:14px"' + (s.players.length < 2 ? " disabled" : "") + '>' + (s.mode === "random" ? "Rastgele kadrolarla başlat" : "Kadro kurmayı başlat") + '</button>' +
       (s.players.length < 2 ? '<p class="mut">En az 2 menajer gerekir, bot ekleyebilirsin.</p>' : "") :
