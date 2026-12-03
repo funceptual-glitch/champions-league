@@ -119,9 +119,19 @@
   }
 
   var SFX = {
-    unlock: function () { if (ensure()) { silentKick(); loadClip("gol"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { if (ensure()) { silentKick(); loadClip("gol"); loadClip("sampiyon"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
+    // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false
+    champMusic: function (sec) {
+      if (!ensure() || !clips.sampiyon) return false;
+      var t = ctx.currentTime, src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = clips.sampiyon;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.6, t + 0.15);
+      g.gain.setValueAtTime(1.6, t + sec - 1.2); g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
+      src.connect(g); g.connect(master); src.start(t); src.stop(t + sec + 0.05);
+      return true;
+    },
     // maç girişi: yüklenen giris1..giris12 arasından maç sırasına göre seçer (herkes aynı maçta aynı sesi duyar)
     intro: function (matchIdx, roomCode) {
       var names = Object.keys(clips).filter(function (k) { return /^giris\d+$/.test(k); }).sort();

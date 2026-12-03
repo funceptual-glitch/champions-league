@@ -572,7 +572,7 @@
     }
     for (var j = 0; j < 150; j++) celeb.conf.push(newConf(W, H, true));
     if (!champImg) { champImg = new Image(); champImg.onload = function () { champImgOk = true; }; champImg.src = "/img/champion.jpg"; }
-    SFX.fanfare(); SFX.longWhistle(); SFX.say(w.name + " şampiyon oldu!");
+    if (SFX.champMusic(L.champMs / 1000)) { SFX.pop(); } else { SFX.fanfare(); SFX.longWhistle(); SFX.say(w.name + " şampiyon oldu!"); }
     try { if (navigator.vibrate) navigator.vibrate([100, 60, 100, 60, 300]); } catch (x) { /* */ }
     celebLoop();
   }
