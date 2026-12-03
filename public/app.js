@@ -88,7 +88,7 @@
     if (es) { try { es.close(); } catch (e) { /* */ } es = null; }
     if (App.leagueStop) App.leagueStop();
     if (App.auctionStop) App.auctionStop();
-    window.SFX.music(false);
+    window.SFX.music(true);
     if (msg) toast(msg);
     renderHome();
   }
@@ -442,6 +442,7 @@
   setInterval(tickDraft, 250);
 
   // ilk dokunuşta sesleri aç
+  window.SFX.music(true);   // oyun açılır açılmaz (ilk dokunuştan itibaren) maçlar başlayana kadar çalar
   ["pointerdown", "touchend", "click"].forEach(function (ev) { document.addEventListener(ev, function () { window.SFX.unlock(); }, { passive: true }); });
 
   App.sync = sync;

@@ -95,8 +95,8 @@
         var active = r.active.indexOf(p.id) >= 0; out = !active;
         st = !active ? '<span class="mut">Pas geçti</span>' : r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + C + "</b>" : '<span class="mut">—</span>';
       } else if (r.type === "sealed") {
-        var sub = r.submitted && r.submitted[p.id];
-        st = sub ? (p.id === me() ? '<b class="bd">' + r.mine + C + "</b>" : '<b class="bd">✓</b>') : '<span class="mut">Bekliyor</span>';
+        var ol = p.id === me() && opt && opt.k === a.rIdx, sub = (r.submitted && r.submitted[p.id]) || ol, mv = ol ? opt.v : r.mine;
+        st = sub ? (p.id === me() ? '<b class="bd">' + mv + C + "</b>" : '<b class="bd">✓</b>') : '<span class="mut">Bekliyor</span>';
       } else {
         var bb = r.bids[p.id];
         st = bb === null || bb === undefined ? '<span class="mut">' + (turn ? "Teklif veriyor" : "Bekliyor") + "</span>" : '<b class="bd">' + bb + C + "</b>";
@@ -113,15 +113,19 @@
     return '<div class="stepper">' + dl.slice(0, 3).join("") + '<div class="bv"><span id="bv">' + myBid + "</span>" + C + "</div>" + dl.slice(3).join("") + "</div>";
   }
 
+  var opt = null;   // gönderilen teklifin sunucudan onay gelmeden önceki yerel hali
+  function holdBtn() { return '<button class="sec sp hold" id="apass"><i class="hf"></i><span>Pas geç (basılı tut)</span></button>'; }
+
   function actionHTML(a) {
     var r = a.round, you = me(), bud = a.budget[you], key = a.rIdx + ":" + r.type + ":" + r.turn + ":" + r.high;
     if (r.type === "sealed") {
-      var sent = r.mine !== null && r.mine !== undefined;
+      var sent = (r.mine !== null && r.mine !== undefined) || (opt && opt.k === a.rIdx);
+      if (opt && opt.k === a.rIdx && (r.mine === null || r.mine === undefined)) r = Object.assign({}, r, { mine: opt.v });
       if (key !== bidKey) { bidKey = key; myBid = sent ? r.mine : 0; }
       myBid = Math.max(0, Math.min(myBid, bud));
       return '<div class="card au-act on"><div class="row"><b class="turnt">Gizli teklifini ver</b><span class="mut sp" style="text-align:right"><span class="tmr2">' + secs(r.endsAt - App.now()) + "</span> sn</span></div>" +
         '<p class="mut" style="margin:6px 0 0">Süre bitince teklifler açılır. ' + (sent ? "Teklifin gönderildi (" + r.mine + C + "), süre bitene kadar değiştirebilirsin." : "Henüz teklif göndermedin, vermezsen 0" + C + " sayılır.") + "</p>" +
-        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">' + (sent ? "Teklifi güncelle" : "Teklifi gönder") + ' <span id="bv2">' + myBid + "</span>" + C + "</button></div></div>";
+        stepperHTML(true) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn() + '<button class="sp" id="abid">' + (sent ? "Teklifi güncelle" : "Teklifi gönder") + ' <span id="bv2">' + myBid + "</span>" + C + "</button></div></div>";
     }
     var mine = r.turn === you;
     if (r.type === "single") {
@@ -135,8 +139,8 @@
       myBid = Math.max(0, Math.min(myBid, bud));
       return '<div class="card au-act on">' + seqTxt + '<div class="row"><b class="turnt">Sıra sende (tek teklif)</b><span class="mut sp" style="text-align:right">' +
         (r.highBy ? "En yüksek: " + r.high + C + " (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
-        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
-        '<p class="mut" style="margin:8px 0 0">Tek hakkın var. 0' + C + ' vermek pas geçmek gibidir.</p></div>';
+        stepperHTML(true) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn() + '<button class="sp" id="abid">Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
+        '<p class="mut" style="margin:8px 0 0">Tek hakkın var. Pas geçmek için "Pas geç"e basılı tut (0' + C + ' teklif sayılır).</p></div>';
     }
     // standart
     var active = r.active.indexOf(you) >= 0;
@@ -153,7 +157,7 @@
     myBid = Math.max(min, Math.min(myBid, Math.max(min, bud)));
     return '<div class="card au-act on"><div class="row"><b class="turnt">Sıra sende</b><span class="mut sp" style="text-align:right">' +
       (r.high ? "En yüksek: " + r.high + C + " (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
-      stepperHTML(canBid) + '<div class="row" style="margin-top:10px;gap:8px"><button class="sec sp" id="apass">Pas geç</button>' +
+      stepperHTML(canBid) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn() +
       '<button class="sp" id="abid"' + (canBid ? "" : " disabled") + '>Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
       (canBid ? "" : '<p class="mut" style="margin:8px 0 0">Bütçen bu teklife yetmiyor, pas geçebilirsin.</p>') + "</div>";
   }
@@ -226,15 +230,26 @@
       };
     });
     var ab = $("#abid");
-    if (ab) ab.onclick = function () { if (window.SFX) window.SFX.unlock(); act({ type: "bid", amount: myBid }); };
+    if (ab) ab.onclick = function () {
+      if (window.SFX) window.SFX.unlock();
+      if (r.type === "sealed") { opt = { k: a.rIdx, v: myBid }; App.auctionUpdate(); }
+      else { ab.disabled = true; ab.innerHTML = "✓ Gönderildi"; }
+      act({ type: "bid", amount: myBid });
+    };
     var pb = $("#apass");
     if (!pb) return;
-    if (passAt && Date.now() - passAt < 3000) { pb.textContent = "Emin misin? Pas geç"; pb.classList.add("danger"); }
-    pb.onclick = function () {
-      if (passAt && Date.now() - passAt < 3000) { passAt = 0; act({ type: "pass" }); return; }
-      passAt = Date.now(); pb.textContent = "Emin misin? Pas geç"; pb.classList.add("danger");
-      setTimeout(function () { if (Date.now() - passAt >= 2900 && pb.isConnected) { pb.textContent = "Pas geç"; pb.classList.remove("danger"); passAt = 0; } }, 3000);
-    };
+    var timer2 = 0, fill = pb.querySelector(".hf"), HOLD = 900;
+    function cancel() { clearTimeout(timer2); timer2 = 0; fill.style.transition = "none"; fill.style.width = "0"; }
+    function done() {
+      timer2 = 0; fill.style.width = "100%";
+      try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) { /* */ }
+      if (std) { pb.disabled = true; act({ type: "pass" }); }
+      else { myBid = 0; if (r.type === "sealed") { opt = { k: a.rIdx, v: 0 }; App.auctionUpdate(); } else { pb.disabled = true; } act({ type: "bid", amount: 0 }); }
+    }
+    function start(e) { if (e.cancelable) e.preventDefault(); cancel(); fill.style.transition = "width " + HOLD + "ms linear"; fill.style.width = "100%"; timer2 = setTimeout(done, HOLD); }
+    pb.addEventListener("pointerdown", start);
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (n) { pb.addEventListener(n, function () { if (timer2) cancel(); }); });
+    pb.oncontextmenu = function (e) { e.preventDefault(); };
   }
 
   function tickUI() {

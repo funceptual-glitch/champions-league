@@ -357,10 +357,19 @@ const server = http.createServer((req, res) => {
   file = path.normalize(file).replace(/^(\.\.[\/\\])+/, "");
   const full = path.join(PUBLIC, file);
   if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
-  fs.readFile(full, (err, buf) => {
-    if (err) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Bulunamadı"); }
-    res.writeHead(200, { "Content-Type": MIME[path.extname(full)] || "application/octet-stream", "Cache-Control": "no-cache" });
-    res.end(buf);
+  fs.stat(full, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Bulunamadı"); }
+    const type = MIME[path.extname(full)] || "application/octet-stream", size = st.size;
+    const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+    if (rg && (rg[1] || rg[2])) {   // iPhone ses/video için parça parça (Range) ister
+      let a = rg[1] ? Number(rg[1]) : Math.max(0, size - Number(rg[2])), b = rg[1] && rg[2] ? Number(rg[2]) : size - 1;
+      if (b >= size) b = size - 1;
+      if (a > b || a >= size) { res.writeHead(416, { "Content-Range": "bytes */" + size }); return res.end(); }
+      res.writeHead(206, { "Content-Type": type, "Content-Range": "bytes " + a + "-" + b + "/" + size, "Content-Length": b - a + 1, "Accept-Ranges": "bytes", "Cache-Control": "no-cache" });
+      return fs.createReadStream(full, { start: a, end: b }).pipe(res);
+    }
+    res.writeHead(200, { "Content-Type": type, "Content-Length": size, "Accept-Ranges": "bytes", "Cache-Control": "no-cache" });
+    fs.createReadStream(full).pipe(res);
   });
 });
 
