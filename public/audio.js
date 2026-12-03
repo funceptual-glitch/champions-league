@@ -17,7 +17,6 @@
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       var d = noiseBuf.getChannelData(0);
       for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      startCrowd();
     }
     if (ctx.state !== "running") { try { ctx.resume(); } catch (e) { /* */ } return null; } // çalmıyorsa sesi kuyruğa alma, sonradan birikmiş sesler patlamasın
     return ctx;
@@ -32,6 +31,7 @@
     n.start();
   }
   function crowd(level, rise, fall) {
+    return;   // uğultu/tezahürat gürültüsü kapalı
     if (!ensure()) return;
     var t = ctx.currentTime, g = crowdGain.gain;
     g.cancelScheduledValues(t);
@@ -65,6 +65,33 @@
   }
 
   // Kendi ses dosyaların: public/sounds/ içine konursa çalınır, yoksa sentetik ses kullanılır
+  /* maç ortamı sesi (taraftar.mp3): kısık, döngüde; spiker ve efektlerde daha da kısılır */
+  var ambOn = false, ambSrc = null, ambG = null, ambBase = 0.16, ambLow = 0.04, ambUntil = 0, ambTimer = 0;
+  function ambLevel(v, sec) { if (!ambG) return; try { var t = ctx.currentTime; ambG.gain.cancelScheduledValues(t); ambG.gain.setValueAtTime(ambG.gain.value, t); ambG.gain.linearRampToValueAtTime(v, t + sec); } catch (e) { /* */ } }
+  function duck(ms) {
+    if (!ambG) return;
+    var end = Date.now() + ms;
+    if (end > ambUntil) ambUntil = end;
+    ambLevel(ambLow, 0.12);
+    clearTimeout(ambTimer);
+    ambTimer = setTimeout(function () { if (Date.now() >= ambUntil - 20) ambLevel(ambBase, 0.8); else duck(ambUntil - Date.now()); }, Math.max(50, ambUntil - Date.now()));
+  }
+  function ambTry() {
+    if (!ambOn || !soundOn || ambSrc) return;
+    if (!ensure()) return;
+    if (!clips.taraftar) { loadClip("taraftar"); return; }
+    ambSrc = ctx.createBufferSource(); ambG = ctx.createGain();
+    ambSrc.buffer = clips.taraftar; ambSrc.loop = true;
+    ambG.gain.setValueAtTime(0.0001, ctx.currentTime); ambG.gain.linearRampToValueAtTime(ambBase, ctx.currentTime + 1.5);
+    ambSrc.connect(ambG); ambG.connect(master); ambSrc.start();
+  }
+  function ambStop() {
+    if (!ambSrc) return;
+    var sr = ambSrc, g = ambG; ambSrc = null; ambG = null;
+    try { var t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.8); sr.stop(t + 0.9); } catch (e) { try { sr.stop(); } catch (e2) { /* */ } }
+  }
+  setInterval(function () { if (ambOn && !ambSrc && ctx) ambTry(); }, 1500);
+
   var clips = {}, clipTried = {};
   function loadClip(name, tries) {
     if (clipTried[name] || !ctx) return;
@@ -88,6 +115,7 @@
     if (!ensure() || !clips[name]) return false;
     var src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = clips[name]; g.gain.value = vol || 1; src.connect(g); g.connect(master); src.start();
+    duck(clips[name].duration * 1000 + 300);
     return true;
   }
 
@@ -123,7 +151,7 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("messi"); loadClip("muzik"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("messi"); loadClip("muzik"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false
@@ -175,11 +203,13 @@
     whistle: function (n, len) {
       if (!ensure()) return;
       var t = ctx.currentTime;
+      duck((n || 1) * 700 + 400);
       for (var i = 0; i < (n || 1); i++) whistleOne(t + i * ((len || 0.35) + 0.12), len || 0.35, 0.22);
     },
     longWhistle: function () {
       if (!ensure()) return;
       var t = ctx.currentTime;
+      duck(2500);
       whistleOne(t, 0.45, 0.24); whistleOne(t + 0.6, 0.45, 0.24); whistleOne(t + 1.2, 0.9, 0.26);
     },
     save: function () {
@@ -282,6 +312,7 @@
       if (!speechOn || !soundOn || !SFX.hasSpeech()) return;
       try {
         opts = opts || {};
+        duck(text.length * 85 + 1200);
         var u = new window.SpeechSynthesisUtterance(text);
         u.lang = "tr-TR"; u.rate = opts.rate || 1.05; u.pitch = opts.pitch || 1.1; u.volume = 1;
         pickVoice(); if (voice) u.voice = voice;
@@ -313,6 +344,7 @@
     var s = musSrc, g = musG; musSrc = null; musG = null;
     try { var t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.6); s.stop(t + 0.7); } catch (e) { try { s.stop(); } catch (e2) { /* */ } }
   }
+  SFX.ambience = function (on) { ambOn = !!on; if (on) ambTry(); else ambStop(); };
   SFX.music = function (on) { musWant = !!on; if (on) musTry(); else musStop(); };
   SFX.musicRetry = function () { if (musWant) { if (ctx && clips.muzik) musTry(); else if (ctx) { loadClip("muzik"); } } };
   setInterval(function () { if (musWant && !musSrc && ctx) musTry(); }, 1500);

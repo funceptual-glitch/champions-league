@@ -64,6 +64,7 @@
     if (keepSquads) App.st.players.forEach(function (p, i) { if (T[i]) { T[i].name = p.name; T[i].squad = p.squad || T[i].squad; } });
   };
   App.leagueStop = function () {
+    if (window.SFX) window.SFX.ambience(false);
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     if (celeb && celeb.el) { celeb.el.remove(); }
     celeb = null; L = null;
@@ -514,7 +515,7 @@
     var slot = L.matchMs + L.gapMs;
 
     if (now < L.startAt) { drawPre(now); return; }
-    if (!preDone) { preDone = true; if (window.SFX) window.SFX.music(false); $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
+    if (!preDone) { preDone = true; if (window.SFX) { window.SFX.music(false); window.SFX.ambience(true); } $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
 
     var idx = Math.floor((now - L.startAt) / slot);
     if (idx > last || now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
@@ -627,6 +628,7 @@
     }
     for (var j = 0; j < 150; j++) celeb.conf.push(newConf(W, H, true));
     if (!champImg) { champImg = new Image(); champImg.onload = function () { champImgOk = true; }; champImg.src = "/img/champion.jpg"; }
+    SFX.ambience(false);
     if (SFX.champMusic(L.champMs / 1000)) { SFX.pop(); } else { SFX.fanfare(); SFX.longWhistle(); SFX.say(w.name + " şampiyon oldu!"); }
     try { if (navigator.vibrate) navigator.vibrate([100, 60, 100, 60, 300]); } catch (x) { /* */ }
     celebLoop();
