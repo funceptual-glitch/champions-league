@@ -271,13 +271,13 @@
   function renderDraft() {
     document.body.classList.remove("home");
     app.innerHTML =
+      '<div style="margin:0 0 8px"><button class="sec sm" id="dlv">Odadan çık</button></div>' +
       '<div class="sticky"><div class="row"><div class="stat"><small>Süre</small><b id="tm">--:--</b></div><div class="sp"></div>' +
       '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '$</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
       '<div class="stat"><small>Ort. güç</small><b id="av">–</b></div></div><div class="forms" id="forms"></div></div>' +
       '<div class="chips" id="others" style="margin-top:8px"></div>' +
       '<div class="pitch" id="pitch"></div><div class="bar" id="sbar"></div>' +
       '<div class="tabs" id="tabs"></div><div id="plist"></div>' +
-      '<div style="margin:18px 0 4px"><button class="sec sm" id="dlv">Odadan çık</button></div>' +
       '<div class="foot"><button id="rd" class="wide">Hazırım</button></div>';
     $("#forms").onclick = function (e) { var b = e.target.closest("button[data-f]"); if (b) { Dr.slot = null; act({ type: "formation", f: b.dataset.f }); } };
     $("#pitch").onclick = function (e) {

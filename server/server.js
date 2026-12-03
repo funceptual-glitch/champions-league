@@ -231,7 +231,7 @@ function act(room, me, body) {
       if (body.v) {
         if (me.squad.slots.some(x => x == null) || me.squad.coach == null) return "Önce 11 oyuncu ve T.D'yi seç";
         me.ready = true;
-        if (humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 4000);
+        if (humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 600);
       } else me.ready = false;
       return null;
     }
@@ -251,7 +251,7 @@ function act(room, me, body) {
       const humans = room.players.filter(p => !p.bot);
       if (!humans.length) { rooms.delete(room.code); return null; }
       if (wasHost) room.hostId = humans[0].id;
-      if (room.phase === "draft" && humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 4000);
+      if (room.phase === "draft" && humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 600);
       return null;
     }
   }
