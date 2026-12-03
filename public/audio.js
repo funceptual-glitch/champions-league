@@ -3,7 +3,7 @@
   "use strict";
   var ctx = null, master = null, crowdGain = null, noiseBuf = null;
   var soundOn = true, speechOn = true;
-  var crowdTarget = 0.07;
+  var crowdTarget = 0;   // sürekli kalabalık uğultusu kapalı; sadece gol/olay anlarında kısa tezahürat
 
   function ensure() {
     if (!soundOn) return null;
@@ -123,7 +123,7 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("messi"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("messi"); loadClip("muzik"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false
@@ -295,23 +295,26 @@
       SFX.say("Gol! " + name + "!", { rate: 1.0, pitch: 1.2, delay: 350 });
     }
   };
-  /* arka plan müziği: kadro kurarken ve açık artırmada */
-  var mus = null, musWant = false, musSeek = false;
+  /* arka plan müziği: Web Audio ile (diğer sesler gibi), oyun açılışından maçlar başlayana kadar */
+  var musWant = false, musSrc = null, musG = null;
   function musTry() {
-    if (!musWant || !soundOn) { if (mus) { try { mus.pause(); } catch (e) { /* */ } } return; }
-    if (!mus) {
-      mus = new Audio("/sounds/muzik.mp3"); mus.loop = true; mus.volume = 0.13; mus.preload = "auto";
-      mus.addEventListener("loadedmetadata", function () {
-        if (!musSeek && isFinite(mus.duration) && mus.duration > 60) { musSeek = true; try { mus.currentTime = Math.random() * (mus.duration - 40); } catch (e) { /* */ } }
-      });
-    }
-    if (mus.paused) { try { var pr = mus.play(); if (pr && pr.catch) pr.catch(function () { /* dokunuş bekler */ }); } catch (e) { /* */ } }
+    if (!soundOn) musWant && musStop();
+    if (!musWant || !soundOn) return;
+    if (!ensure()) return;                      // ses motoru henüz çalışmıyor, sonraki dokunuşta tekrar
+    if (!clips.muzik) { loadClip("muzik"); return; }
+    if (musSrc) return;
+    musSrc = ctx.createBufferSource(); musG = ctx.createGain();
+    musSrc.buffer = clips.muzik; musSrc.loop = true;
+    musG.gain.setValueAtTime(0.0001, ctx.currentTime); musG.gain.linearRampToValueAtTime(0.16, ctx.currentTime + 1.5);
+    musSrc.connect(musG); musG.connect(master); musSrc.start();
   }
-  SFX.music = function (on) {
-    musWant = !!on;
-    if (!on) { if (mus) { try { mus.pause(); } catch (e) { /* */ } } return; }
-    musTry();
-  };
-  SFX.musicRetry = musTry;
+  function musStop() {
+    if (!musSrc) return;
+    var s = musSrc, g = musG; musSrc = null; musG = null;
+    try { var t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + 0.6); s.stop(t + 0.7); } catch (e) { try { s.stop(); } catch (e2) { /* */ } }
+  }
+  SFX.music = function (on) { musWant = !!on; if (on) musTry(); else musStop(); };
+  SFX.musicRetry = function () { if (musWant) { if (ctx && clips.muzik) musTry(); else if (ctx) { loadClip("muzik"); } } };
+  setInterval(function () { if (musWant && !musSrc && ctx) musTry(); }, 1500);
   window.SFX = SFX;
 })();
