@@ -156,11 +156,11 @@
   }
   function ratingCls(x) { return x >= 9 ? "mx" : x >= 7.5 ? "hi" : x >= 6.3 ? "md" : "lo"; }
 
-  // maç sayacı: odada toplam 2 x (N-1) maç; senin kaç maçın olduğu da gösterilir
+  // kişi başı maç sayacı: herkes herkesle iç saha + dış saha oynar, yani kişi başı 2 x (N-1) maç
   function mineTxt(idx) {
     var me = App.st.you, ti = -1; T.forEach(function (t, i) { if (t.id === me) ti = i; });
-    var tot = 0, k = 0;
-    if (ti >= 0) L.matches.forEach(function (m, i) { if (m.h === ti || m.a === ti) { tot++; if (i <= idx) k++; } });
+    var tot = 2 * (T.length - 1), k = 0;
+    if (ti >= 0) for (var i = 0; i <= idx; i++) { var m = L.matches[i]; if (m.h === ti || m.a === ti) k++; }
     return "Maç " + (idx + 1) + "/" + L.matches.length + (ti >= 0 ? " · senin maçların " + k + "/" + tot : "");
   }
 
@@ -602,7 +602,7 @@
       var first = L.matches[0];
       pre.innerHTML = '<div class="card draw"><div class="mut">Fikstür çekiliyor</div><div class="nm">' + (left <= 3 && first ? esc(T[first.h].name) + " – " + esc(T[first.a].name) : esc(show)) + '</div>' +
         '<div class="mut" style="margin-top:8px">' + (left <= 3 ? "İlk maç" : "Maçlar") + " " + left + " saniye sonra başlıyor</div>" +
-        '<div class="mut" style="margin-top:10px">' + T.length + " menajer, toplam " + L.matches.length + " maç (eşleşenler iç saha + dış saha)</div></div>";
+        '<div class="mut" style="margin-top:10px">' + T.length + " menajer, herkes herkesle iç saha ve dış saha: kişi başı " + 2 * (T.length - 1) + " maç, toplam " + L.matches.length + " maç</div></div>";
     }
     $("#mt").style.display = "none";
     drawPanel(false);

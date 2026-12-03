@@ -100,10 +100,21 @@ function shuffle(arr, r) {
   return arr;
 }
 function makeFixtures(n, r) {
-  // Oda başına toplam 2 x (N-1) maç: rastgele bir zincirde komşu iki takım birbiriyle bir iç saha, bir dış saha oynar.
-  const perm = shuffle([...Array(n).keys()], r), flat = [];
-  for (let i = 0; i + 1 < n; i++) flat.push([perm[i], perm[i + 1]], [perm[i + 1], perm[i]]);
-  shuffle(flat, r);
+  const ids = [...Array(n).keys()];
+  if (n % 2) ids.push(-1);
+  const m = ids.length, rounds = [];
+  let arr = ids.slice();
+  for (let k = 0; k < m - 1; k++) {
+    const pairs = [];
+    for (let i = 0; i < m / 2; i++) {
+      const a = arr[i], b = arr[m - 1 - i];
+      if (a >= 0 && b >= 0) pairs.push(k % 2 ? [b, a] : [a, b]);
+    }
+    rounds.push(pairs);
+    arr = [arr[0], arr[m - 1]].concat(arr.slice(1, m - 1));
+  }
+  const leg = swap => shuffle(rounds.slice(), r).map(rd => shuffle(rd.slice(), r).map(pr => swap ? [pr[1], pr[0]] : [pr[0], pr[1]]));
+  const flat = leg(false).concat(leg(true)).reduce((a, b) => a.concat(b), []);
   // üst üste aynı takımın oynamaması için basit düzeltme
   for (let i = 1; i < flat.length; i++) {
     const prev = flat[i - 1];
