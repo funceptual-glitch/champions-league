@@ -547,6 +547,7 @@
         banner("MAÇ SONU", null, "#ffd23f", 1800, false); SFX.longWhistle();
         // 3 ve üzeri farkla yenilen biri varsa, sıradaki maça geçiş arasında özel ses çalar
         var big = Math.abs(sc[0] - sc[1]) >= 3 && idx < last && el < L.matchMs + 2500;
+        if (big) SFX.hush();   // gol sesi / spiker sürüyorsa kes, özel klip temiz çalsın
         if (!(big && SFX.clip("doktor", 1))) SFX.say("Maç bitti");
         panelAt = 0;
       }

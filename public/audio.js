@@ -115,10 +115,20 @@
       }).then(function (b) { clips[name] = b; }).catch(function (e) { if (e !== 0) netFail = true; next(); });
     })();
   }
-  function playClip(name, vol) {
+  // tek gol sesi: yeni gol klibi başlarken öncekini kısıp keser, üst üste binmesin
+  var goalSrc = null, goalG = null, sayTimer = 0;
+  function fadeGoal(sec) {
+    if (!goalSrc || !ctx) return;
+    var s0 = goalSrc, g0 = goalG, t = ctx.currentTime;
+    goalSrc = null; goalG = null;
+    try { g0.gain.cancelScheduledValues(t); g0.gain.setValueAtTime(g0.gain.value, t); g0.gain.linearRampToValueAtTime(0, t + sec); s0.stop(t + sec + 0.03); } catch (e) { /* */ }
+  }
+  function playClip(name, vol, track) {
     if (!ensure() || !clips[name]) return false;
+    if (track === "goal") fadeGoal(0.18);
     var src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = clips[name]; g.gain.value = vol || 1; src.connect(g); g.connect(master); src.start();
+    if (track === "goal") { goalSrc = src; goalG = g; src.onended = function () { if (goalSrc === src) { goalSrc = null; goalG = null; } }; }
     duck(clips[name].duration * 1000 + 300);
     return true;
   }
@@ -157,6 +167,12 @@
   var SFX = {
     unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("messi"); loadClip("muzik"); loadClip("doktor"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
+    // gol sesini ve spikeri hemen sustur (özel klip girmeden önce)
+    hush: function () {
+      fadeGoal(0.12);
+      clearTimeout(sayTimer); sayTimer = 0;
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* */ }
+    },
     hasClip: function (name) { return !!clips[name]; },
     // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false
     champMusic: function (sec) {
@@ -239,9 +255,7 @@
         (special && clips.gol5) ? "gol5" : (gn.length ? gn[Math.abs(seed | 0) % gn.length] : null);
       if (name && clips[name]) {
         // kendi klibin çalarken diğer sesler kısık kalır ki spiker net duyulsun
-        playClip(name, name === "gol5" ? 2.0 : 1.8);
-        crowd(0.35, 0.3, 4);
-        SFX.cheer(0.25);
+        playClip(name, name === "gol5" ? 2.0 : 1.8, "goal");
         return;
       }
       crowd(1.0, 0.3, 4.5);
@@ -329,7 +343,8 @@
         var ss = window.speechSynthesis;
         try { if (ss.speaking || ss.pending) ss.cancel(); ss.resume(); } catch (e) { /* */ }
         var go = function () { try { ss.speak(u); } catch (e) { /* */ } };
-        if (opts.delay) setTimeout(go, opts.delay); else go();
+        clearTimeout(sayTimer); sayTimer = 0;
+        if (opts.delay) sayTimer = setTimeout(go, opts.delay); else go();
       } catch (e) { /* */ }
     },
     sayGoal: function (name) {
