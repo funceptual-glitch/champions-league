@@ -176,3 +176,8 @@ body.home .card { background: rgba(10, 18, 52, .78); backdrop-filter: blur(6px);
 .gcd { font: 800 84px/1 var(--fd); color: var(--acc); margin-top: 10px; text-shadow: 0 0 26px #ffd23f55; }
 /* Ana ekrana eklenen uygulamada üst çentik boşluğu */
 #app { padding-top: calc(12px + env(safe-area-inset-top)); }
+
+/* Oyuncu avatarı */
+.av { position: relative; display: inline-flex; width: 38px; height: 38px; border-radius: 50%; overflow: hidden; vertical-align: middle; margin-right: 8px; flex: none; border: 2px solid rgba(255,255,255,.18); }
+.av i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 15px var(--fd); font-style: normal; color: #fff; letter-spacing: .5px; }
+.av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }

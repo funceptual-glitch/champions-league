@@ -137,7 +137,7 @@
       }).join("");
     } else {
       out = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Ro.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; }).map(function (p) {
-        return '<div class="pc ro"><div class="nm">' + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
+        return '<div class="pc ro"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
           '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + p.price + "$</div></div>";
       }).join("");
     }
@@ -345,6 +345,13 @@
     }
     return { x: x, y: y };
   }
+  // Oyuncu avatarı: public/photos/<ad>.jpg varsa fotoğraf, yoksa baş harfli renkli daire
+  function avatar(p) {
+    var ini = p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
+    var hue = (p.id * 47) % 360;
+    return '<span class="av" style="background:hsl(' + hue + ',45%,32%)"><i>' + esc(ini) + '</i><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" loading="lazy" onerror="this.remove()"></span>';
+  }
+  App.avatar = avatar;
   function tagsOf(p) { return p.pos.map(function (t) { return D.LABEL[t]; }).join("/"); }
   function statsHTML(p) {
     var items = p.pos[0] === "GK" && p.pos.length === 1 ?
@@ -405,7 +412,7 @@
       out = list.map(function (p) {
         var inSq = sq.slots.indexOf(p.id) >= 0, idx = inSq ? -2 : targetSlot(sq, p);
         var ok = inSq || (idx >= 0 && !pickError(sq, idx, p));
-        return '<div class="pc ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
+        return '<div class="pc ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
           '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + "$</div></div>";
       }).join("");
     }

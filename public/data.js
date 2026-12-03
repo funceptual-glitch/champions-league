@@ -243,10 +243,14 @@
     return false;
   }
 
+  // Fotoğraf dosya adı: "Arda Güler" -> arda-guler (public/photos/arda-guler.jpg)
+  function slug(name) {
+    return String(name).replace(/ı/g, "i").replace(/İ/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  }
   var api = {
     BUDGET: BUDGET, MATCH_SEC: MATCH_SEC, GAP_SEC: GAP_SEC, LABEL: LABEL, LABEL_LONG: LABEL_LONG, ACCEPT: ACCEPT,
     PLAYERS: PLAYERS, COACHES: COACHES, FORMATIONS: FORMATIONS, FORM_NAMES: Object.keys(FORM_ROWS),
-    eligible: eligible, price: price, FLAG: FLAG
+    eligible: eligible, slug: slug, price: price, FLAG: FLAG
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.CL = api;

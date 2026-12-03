@@ -169,7 +169,7 @@
         '<div class="card"><div class="row"><b style="font:800 24px var(--fd)">' + sq.formation + '</b><span class="sp mut">T.D: ' + co.flag + " " + esc(co.name) + "</span></div>" +
         F.slots.map(function (s, i) {
           var p = D.PLAYERS[sq.slots[i]];
-          return '<div class="lu"><span class="rl">' + s.lab + "</span><span>" + p.flag + " " + esc(p.name) + '</span><b>' + p.ovr + "</b></div>";
+          return '<div class="lu"><span class="rl">' + s.lab + "</span><span>" + App.avatar(p) + p.flag + " " + esc(p.name) + '</span><b>' + p.ovr + "</b></div>";
         }).join("") + "</div>";
     }
     el.innerHTML = h;
