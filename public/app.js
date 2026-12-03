@@ -464,7 +464,10 @@
   /* ---------- ses ayarları (her ekranda sağ altta) ---------- */
   (function () {
     var btn = document.createElement("button"), pan = document.createElement("div");
-    btn.id = "vbtn"; btn.type = "button"; btn.setAttribute("aria-label", "Ses ayarları"); btn.textContent = "🎚";
+    btn.id = "vbtn"; btn.type = "button"; btn.setAttribute("aria-label", "Ses ayarları"); var SPK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18 6.5a8 8 0 0 1 0 11"/></svg>',
+      MUT = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+    function icon() { var v = window.SFX.getVol(); btn.innerHTML = (v.mus + v.fan + v.fx + v.spk) <= 0 ? MUT : SPK; }
+    icon();
     pan.id = "vpan"; pan.style.display = "none";
     var rows = [["mus", "Müzik"], ["fan", "Taraftar"], ["spk", "Spiker"], ["fx", "Efektler (gol, düdük…)"]];
     function build() {
@@ -476,7 +479,7 @@
     btn.onclick = function () { if (pan.style.display === "none") { build(); pan.style.display = ""; } else pan.style.display = "none"; };
     pan.addEventListener("input", function (e) {
       var k = e.target.dataset && e.target.dataset.k; if (!k) return;
-      window.SFX.setVol(k, Number(e.target.value)); var n = document.getElementById("vn-" + k); if (n) n.textContent = e.target.value;
+      window.SFX.setVol(k, Number(e.target.value)); icon(); var n = document.getElementById("vn-" + k); if (n) n.textContent = e.target.value;
     });
     pan.addEventListener("change", function (e) {
       var k = e.target.dataset && e.target.dataset.k; if (!k) return;
