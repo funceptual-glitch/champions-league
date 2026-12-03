@@ -247,7 +247,7 @@
       feedAdd(Math.floor(min), "Maça sonradan katıldın", "m");
     } else {
       feedAdd(0, T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
-      SFX.longWhistle(); if (!SFX.intro(idx)) SFX.say("Maç başlıyor. " + T[m.h].name + " ile " + T[m.a].name);
+      SFX.longWhistle(); if (!SFX.intro(idx, App.st.code)) SFX.say("Maç başlıyor. " + T[m.h].name + " ile " + T[m.a].name);
     }
     if (tabNow === "match") drawPanel(true);
   }

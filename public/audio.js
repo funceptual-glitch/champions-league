@@ -114,11 +114,20 @@
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // maç girişi: yüklenen giris1..giris12 arasından maç sırasına göre seçer (herkes aynı maçta aynı sesi duyar)
-    intro: function (matchIdx) {
+    intro: function (matchIdx, roomCode) {
       var names = Object.keys(clips).filter(function (k) { return /^giris\d+$/.test(k); }).sort();
       if (!names.length) return false;
-      return playClip(names[matchIdx % names.length], 1);
+      // oda ve maç sırasına bağlı sahte rastgelelik: herkes aynı maçta aynı sesi duyar, üst üste aynı klip gelmez
+      function pick(i) {
+        var h = 2166136261, str = String(roomCode) + ":" + i;
+        for (var q = 0; q < str.length; q++) { h ^= str.charCodeAt(q); h = Math.imul(h, 16777619); }
+        return (h >>> 0) % names.length;
+      }
+      var k = pick(matchIdx);
+      if (names.length > 1 && matchIdx > 0 && k === pick(matchIdx - 1)) k = (k + 1) % names.length;
+      return playClip(names[k], 1);
     },
+
     running: function () { return !!ctx && ctx.state === "running"; },
     setSound: function (on) {
       soundOn = !!on;
