@@ -10,6 +10,8 @@ const FAST = process.env.CL_FAST === "1";
 const BUDGET = 100;
 const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, result: FAST ? 300 : 5000 };
 
+const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, ST: 4 };
+
 function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
 
 function buildOrder(F) {
@@ -42,6 +44,14 @@ function pickOffer(a, rd, n, rand) {
   } else {
     let list = D.PLAYERS.filter(p => !a.used.has(p.id) && B.strictOk(rd.role, p));
     if (list.length < n) list = list.concat(D.PLAYERS.filter(p => !a.used.has(p.id) && !list.includes(p) && D.eligible(rd.role, p)));
+    if (list.length < n) {
+      // mevkide yeterli oyuncu kalmadıysa (kalabalık odalarda): aynı hattan, sonra kalan herkesten tamamla
+      const grp = GROUP[rd.role];
+      const rest = D.PLAYERS.filter(p => !a.used.has(p.id) && !list.includes(p));
+      const same = rest.filter(p => p.pos.some(x => GROUP[x] === grp));
+      const shuf = arr => arr.map(x => [rand(), x]).sort((u, v) => u[0] - v[0]).map(u => u[1]);
+      list = list.concat(shuf(same).concat(shuf(rest.filter(p => !same.includes(p)))).slice(0, n - list.length));
+    }
     pool = list.map(p => ({ id: p.id, ovr: p.ovr }));
   }
   pool.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
