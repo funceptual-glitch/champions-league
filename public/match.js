@@ -334,7 +334,7 @@
           banner("GOL!", pname(ti, e[3]) + "  " + Math.floor(e[0]) + "'", col, 2600, true, 3);
           var gname = D.PLAYERS[T[ti].squad.slots[e[3]]].name, gcount = 0;
           var upto = m.ev.indexOf(e); m.ev.forEach(function (x, xi) { if (xi <= upto && x[1] === "G" && x[2] === side && x[3] === e[3]) gcount++; });
-          SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler", gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : "");
+          SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler", gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : "");
           try { if (navigator.vibrate) navigator.vibrate([70, 40, 160]); } catch (x) { /* */ }
         });
       } else if (k === "S") {
