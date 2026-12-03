@@ -137,13 +137,14 @@ function startLeague(room) {
   const n = room.players.length;
   const fixtures = makeFixtures(n, r);
   const startAt = Date.now() + DRAW_MS;
-  const slot = MATCH_MS + GAP_MS;
+  const matchMs = TEST_FAST ? MATCH_MS : (n >= 6 ? 30000 : MATCH_MS);   // 6 ve üstü kişide maçlar 30 sn
+  const slot = matchMs + GAP_MS;
   const matches = fixtures.map((f, i) => {
     const res = simulate(room.players[f[0]].squad, room.players[f[1]].squad, hashSeed(room.code + ":m" + i + ":" + room.created));
     return { h: f[0], a: f[1], s: startAt + i * slot, ev: res.ev, bl: res.blocks, sc: res.score };
   });
-  const endAt = startAt + (matches.length - 1) * slot + MATCH_MS;
-  room.league = { startAt, matchMs: MATCH_MS, gapMs: GAP_MS, endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS, matches };
+  const endAt = startAt + (matches.length - 1) * slot + matchMs;
+  room.league = { startAt, matchMs: matchMs, gapMs: GAP_MS, endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS, matches };
   room.doneAt = endAt + CHAMP_DELAY_MS + CHAMP_MS + 1500;
   room.phase = "league";
   broadcast(room);
