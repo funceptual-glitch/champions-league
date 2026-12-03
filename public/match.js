@@ -621,25 +621,16 @@
     tabNow = "table"; drawTabs(); drawPanel(true);
   }
   function stopCelebration() { if (celeb && celeb.el) celeb.el.remove(); celeb = null; }
-  var champImg = null, champImgOk = false;
   function startCelebration(now) {
     var w = champion();
-    var el = document.createElement("div"); el.className = "over"; el.innerHTML = '<canvas></canvas>'; document.body.appendChild(el);
-    var cv = el.firstChild, dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight;
-    cv.width = W * dpr; cv.height = H * dpr; var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    celeb = { el: el, c: c, W: W, H: H, w: w, t0: L.champAt, fw: [], conf: [], cannon: [], nextFw: 0, flashes: [], crowd: [], shots: {} };
-    // tribün: koyu seyirci noktaları, bazıları fotoğraf flaşı gibi yanıp söner
-    var rows = 9, top = H * .04, bot = H * .46;
-    for (var r = 0; r < rows; r++) {
-      var y = top + (bot - top) * r / (rows - 1), n = Math.round(22 + r * 3), sz = 2.2 + r * .55;
-      for (var i = 0; i < n; i++) celeb.crowd.push({ x: (i + .5 + (r % 2) * .5) / n * W, y: y + (Math.random() - .5) * 4, s: sz, p: Math.random() * 6.28, f: .6 + Math.random() * 2.4, sh: Math.random() < .12 });
-    }
-    for (var j = 0; j < 150; j++) celeb.conf.push(newConf(W, H, true));
-    if (!champImg) { champImg = new Image(); champImg.onload = function () { champImgOk = true; }; champImg.src = "/img/champion.jpg"; }
+    var el = document.createElement("div"); el.className = "over champ";
+    el.innerHTML = '<div class="cbg"></div><img class="cimg" src="/img/champion.jpg" alt="">' +
+      '<div class="ctop"><div class="ct1">ŞAMPİYON</div><div class="ct2">' + esc(w.name) + "</div></div>";
+    document.body.appendChild(el);
+    celeb = { el: el, t0: L.champAt };
     SFX.ambience(false);
     if (SFX.champMusic(L.champMs / 1000)) { SFX.pop(); } else { SFX.fanfare(); SFX.longWhistle(); SFX.say(w.name + " şampiyon oldu!"); }
     try { if (navigator.vibrate) navigator.vibrate([100, 60, 100, 60, 300]); } catch (x) { /* */ }
-    celebLoop();
   }
   function newConf(W, H, init) {
     var cols = ["#ffd23f", "#ffe58a", "#c9d3e6", "#ffffff", "#7aa7ff", "#ffb703"];
