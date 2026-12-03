@@ -4,7 +4,7 @@
 
    STANDART: Sırayla teklif verilir ya da pas geçilir. Pas geçen, kalan en düşük oyuncuyu alır ve teklifinin
      yarısını (aşağı yuvarlanır) geri alır. Son kalan en iyi oyuncuyu teklifinin tamamını ödeyerek alır.
-   KAPALI TEKLİF: Süre boyunca herkes gizli bir teklif verir. Süre bitince açılır, en yüksek teklif en iyi oyuncuyu alır.
+   KAPALI TEKLİF: Süre boyunca herkes gizli bir teklif verir (bir kez, değiştirilemez, pas = 0). Süre bitince açılır, en yüksek teklif en iyi oyuncuyu alır.
    TEK TEKLİF: Rastgele sıra. Herkes yalnızca bir kez teklif verir, teklifler herkese açıktır.
      Teklifler sıralanır, en yüksek teklif en iyi oyuncuyu alır (eşitlikte önce teklif veren kazanır).
 
@@ -183,7 +183,8 @@ function bid(room, pid, amount, now, rand) {
   if (!(amount >= 0)) return "Geçersiz teklif";
   if (amount > a.budget[pid]) return "Bütçen yetmiyor";
   if (r.type === "sealed") {
-    r.sealed[pid] = amount;   // süre bitene kadar değiştirilebilir
+    if (pid in r.sealed) return "Teklifin zaten gönderildi";   // gönderilen kapalı teklif değiştirilemez
+    r.sealed[pid] = amount;
     return null;
   }
   if (r.turn !== pid) return "Sıra sende değil";
@@ -192,7 +193,7 @@ function bid(room, pid, amount, now, rand) {
     if (r.highBy === null || amount > r.high) { r.high = amount; r.highBy = pid; }   // eşitlikte önce teklif veren önde kalır
     return nextSingle(room, now, rand);
   }
-  if (!(amount > r.high)) return "Teklif en az " + (r.high + 1) + "$ olmalı";
+  if (!(amount > r.high)) return "Teklif en az " + (r.high + 1) + " coin olmalı";
   r.bids[pid] = amount; r.high = amount; r.highBy = pid;
   const i = r.active.indexOf(pid);
   r.turn = r.active[(i + 1) % r.active.length]; r.turnEnds = now + T.turn;
