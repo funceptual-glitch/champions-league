@@ -25,6 +25,7 @@
   }
 
   App.renderLeague = function () {
+    document.body.classList.remove("home");
     setup();
     curIdx = -2; V = null; celeb = null; finalShown = false; preDone = false; statSel = -1;
     app.innerHTML =

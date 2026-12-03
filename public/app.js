@@ -125,7 +125,26 @@
   }
 
   /* ---------- giriş ---------- */
+  var Ro = { open: false, tab: "ST" };
+  function rosterHTML() {
+    var tabs = TABS.map(function (t) { return '<button class="' + (Ro.tab === t ? "on" : "") + '" data-rt="' + t + '">' + D.LABEL[t] + "</button>"; }).join("") +
+      '<button class="' + (Ro.tab === "COACH" ? "on" : "") + '" data-rt="COACH">HOCA</button>';
+    var out;
+    if (Ro.tab === "COACH") {
+      out = D.COACHES.slice().sort(function (a, b) { return b.price - a.price; }).map(function (c) {
+        return '<div class="pc ro"><div class="nm">' + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
+          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "<br><span class=\"pw\">para</span></div></div>";
+      }).join("");
+    } else {
+      out = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Ro.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; }).map(function (p) {
+        return '<div class="pc ro"><div class="nm">' + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
+          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + p.price + "<br><span class=\"pw\">para</span></div></div>";
+      }).join("");
+    }
+    return '<div class="tabs" id="rtabs">' + tabs + "</div>" + out;
+  }
   function renderHome() {
+    document.body.classList.add("home");
     var code = new URLSearchParams(location.search).get("oda") || "";
     app.innerHTML =
       '<div class="hero"><div class="stars">★ ★ ★ ★ ★ ★ ★ ★</div><h1>Champions<em>League</em></h1>' +
@@ -134,7 +153,20 @@
       '<button class="wide" id="mk" style="margin-top:14px">Oda kur</button></div>' +
       '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
       '<button class="wide sec" id="jn" style="margin-top:14px">Odaya katıl</button></div>' +
-      '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>';
+      '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>' +
+      '<div class="card"><button class="sec wide rost-h" id="rtog"><span>Oyuncular ve hocalar</span><span>' + (Ro.open ? "−" : "+") + '</span></button>' +
+      '<div id="rbody"' + (Ro.open ? "" : ' style="display:none"') + ">" + (Ro.open ? rosterHTML() : "") + "</div></div>";
+    $("#rtog").onclick = function () {
+      Ro.open = !Ro.open;
+      $("#rbody").style.display = Ro.open ? "" : "none";
+      $("#rbody").innerHTML = Ro.open ? rosterHTML() : "";
+      $("#rtog").lastChild.textContent = Ro.open ? "−" : "+";
+    };
+    $("#rbody").onclick = function (e) {
+      var b = e.target.closest("button[data-rt]"); if (!b) return;
+      Ro.tab = b.dataset.rt; $("#rbody").innerHTML = rosterHTML();
+      var tb = $("#rtabs"); var on = tb && tb.querySelector(".on"); if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: "nearest", inline: "center" }); } catch (x) { /* */ } }
+    };
     function nick() { var n = $("#nick").value.trim(); if (!n) { toast("Önce bir takma ad yaz"); return null; } saveNick(n); return n; }
     $("#mk").onclick = function () {
       var n = nick(); if (!n) return;
@@ -156,6 +188,7 @@
 
   /* ---------- oda ---------- */
   function renderLobby() {
+    document.body.classList.remove("home");
     var s = App.st, host = s.host === s.you;
     var link = location.origin + location.pathname + "?oda=" + s.code;
     var list = s.players.map(function (p) {
@@ -231,6 +264,7 @@
   function fmtT(ms) { ms = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(ms / 60)).padStart(2, "0") + ":" + String(ms % 60).padStart(2, "0"); }
 
   function renderDraft() {
+    document.body.classList.remove("home");
     app.innerHTML =
       '<div class="sticky"><div class="row"><div class="stat"><small>Süre</small><b id="tm">--:--</b></div><div class="sp"></div>' +
       '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +

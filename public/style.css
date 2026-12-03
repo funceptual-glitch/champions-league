@@ -127,3 +127,42 @@ td.pt { font: 800 19px var(--fd); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
 
 button.danger { background: #b3261e !important; color: #fff !important; border-color: #b3261e !important; }
+
+/* Ana ekran: gece stadyumu, ışık hüzmeleri ve yıldızlar (özgün tasarım) */
+#app { position: relative; z-index: 1; }
+#bg { display: none; position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  background: radial-gradient(ellipse 90% 60% at 50% -8%, #2c4bd8 0%, #14246e 35%, transparent 70%),
+              radial-gradient(ellipse 70% 50% at 10% 40%, #1a2f9a55, transparent 70%),
+              radial-gradient(ellipse 70% 50% at 95% 55%, #1a2f9a55, transparent 70%),
+              linear-gradient(180deg, #060b24 0%, #0a1340 55%, #040716 100%); }
+body.home #bg { display: block; }
+body.home { background: transparent; }
+#bg i { position: absolute; display: block; }
+#bg .beams { left: 50%; top: -30%; width: 220vmax; height: 220vmax; margin-left: -110vmax;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(160,190,255,.16) 0deg 5deg, transparent 5deg 22deg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 38%); mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent 38%);
+  animation: spin 90s linear infinite; }
+#bg .glow { left: 50%; top: 8%; width: 140vw; height: 60vh; margin-left: -70vw;
+  background: radial-gradient(ellipse at center, #8fb0ff40 0%, transparent 65%); animation: pulse 6s ease-in-out infinite; }
+#bg .starsf { inset: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 18%, #fff, transparent), radial-gradient(1.2px 1.2px at 28% 8%, #cfe0ff, transparent),
+    radial-gradient(1.8px 1.8px at 44% 22%, #fff, transparent), radial-gradient(1.2px 1.2px at 63% 12%, #cfe0ff, transparent),
+    radial-gradient(1.6px 1.6px at 78% 26%, #fff, transparent), radial-gradient(1.2px 1.2px at 91% 10%, #cfe0ff, transparent),
+    radial-gradient(1.4px 1.4px at 7% 46%, #fff, transparent), radial-gradient(1.2px 1.2px at 35% 52%, #cfe0ff, transparent),
+    radial-gradient(1.6px 1.6px at 56% 42%, #fff, transparent), radial-gradient(1.2px 1.2px at 84% 48%, #cfe0ff, transparent),
+    radial-gradient(1.4px 1.4px at 20% 72%, #fff, transparent), radial-gradient(1.2px 1.2px at 72% 78%, #cfe0ff, transparent),
+    radial-gradient(1.6px 1.6px at 48% 88%, #fff, transparent), radial-gradient(1.2px 1.2px at 94% 90%, #cfe0ff, transparent);
+  animation: twinkle 4.5s ease-in-out infinite; }
+#bg .pitchf { left: 50%; bottom: -22vh; width: 130vw; height: 130vw; margin-left: -65vw; border-radius: 50%;
+  border: 2px solid rgba(190,215,255,.16); box-shadow: 0 0 0 28px rgba(190,215,255,.04), inset 0 0 80px rgba(120,160,255,.12); }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes twinkle { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #bg i { animation: none !important; } }
+body.home .card { background: rgba(10, 18, 52, .78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-color: #34508f; }
+.hero h1 { background: linear-gradient(180deg, #ffffff 0%, #c9d8ff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.hero h1 em { -webkit-text-fill-color: var(--acc); }
+.rost-h { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+.pc.ro { cursor: default; }
+.pc .pw { font: 700 11px var(--fb); color: var(--mut); text-transform: uppercase; letter-spacing: .5px; text-align: right; }
