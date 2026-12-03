@@ -65,20 +65,23 @@ function pickOffer(a, rd, n, rand) {
   }
   pool.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   if (pool.length <= n) return pool;
-  // ilk oyuncu havuzun en iyilerinden, son oyuncu en düşüklerinden, aradakiler eşit aralıklı dilimlerden gelir.
-  // Böylece en yüksek ile en düşük oyuncu arasındaki fark her zaman belirgin olur.
+  // Güç değerine göre eşit aralıklı seçim: en iyi oyuncu havuzun tepesinden, en zayıf oyuncu dibinden,
+  // aradakiler bu iki uç arasındaki hedef güçlere en yakın oyuncular olur. Böylece aralarında belirgin fark kalır.
   const len = pool.length, edge = Math.min(3, Math.max(1, Math.floor(len / (n + 2))));
-  const out = [];
-  for (let k = 0; k < n; k++) {
-    let lo, hi;
-    if (k === 0) { lo = 0; hi = edge - 1; }
-    else if (k === n - 1) { lo = len - edge; hi = len - 1; }
-    else {
-      const a0 = edge, b0 = len - edge;     // orta bölge
-      lo = a0 + Math.floor((k - 1) * (b0 - a0) / (n - 2)); hi = Math.max(lo, a0 + Math.floor(k * (b0 - a0) / (n - 2)) - 1);
+  const top = pool[len - 1 - Math.floor(rand() * edge)], bot = pool[Math.floor(rand() * edge)];
+  const out = [bot], used = new Set([top.id, bot.id]);
+  for (let k = 1; k < n - 1; k++) {
+    const target = bot.ovr + (top.ovr - bot.ovr) * k / (n - 1);
+    let best = null, bd = 1e9;
+    for (const c of pool) {
+      if (used.has(c.id)) continue;
+      const d = Math.abs(c.ovr - target) + rand() * 0.6;
+      if (d < bd) { bd = d; best = c; }
     }
-    out.push(pool[lo + Math.floor(rand() * (hi - lo + 1))]);
+    out.push(best); used.add(best.id);
   }
+  out.push(top);
+  out.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   return out;
 }
 

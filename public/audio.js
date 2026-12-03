@@ -295,5 +295,23 @@
       SFX.say("Gol! " + name + "!", { rate: 1.0, pitch: 1.2, delay: 350 });
     }
   };
+  /* arka plan müziği: kadro kurarken ve açık artırmada */
+  var mus = null, musWant = false, musSeek = false;
+  function musTry() {
+    if (!musWant || !soundOn) { if (mus) { try { mus.pause(); } catch (e) { /* */ } } return; }
+    if (!mus) {
+      mus = new Audio("/sounds/muzik.mp3"); mus.loop = true; mus.volume = 0.13; mus.preload = "auto";
+      mus.addEventListener("loadedmetadata", function () {
+        if (!musSeek && isFinite(mus.duration) && mus.duration > 60) { musSeek = true; try { mus.currentTime = Math.random() * (mus.duration - 40); } catch (e) { /* */ } }
+      });
+    }
+    if (mus.paused) { try { var pr = mus.play(); if (pr && pr.catch) pr.catch(function () { /* dokunuş bekler */ }); } catch (e) { /* */ } }
+  }
+  SFX.music = function (on) {
+    musWant = !!on;
+    if (!on) { if (mus) { try { mus.pause(); } catch (e) { /* */ } } return; }
+    musTry();
+  };
+  SFX.musicRetry = musTry;
   window.SFX = SFX;
 })();

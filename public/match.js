@@ -123,6 +123,38 @@
     }).join("") : '<span class="mut">' + empty + "</span>") + "</div>";
   }
 
+  /* oyuncu maç içi reytingi: maçtaki olaylardan hesaplanır (gol, asist, kurtarış, kart...) */
+  var DEFR = { CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1 };
+  function ratingsFor(ti, now) {
+    var mi = -1;
+    for (var i = 0; i < L.matches.length; i++) { var mm = L.matches[i]; if ((mm.h === ti || mm.a === ti) && now >= mm.s) mi = i; }
+    if (mi < 0) return null;
+    var m = L.matches[mi], sd = m.h === ti ? 0 : 1, live = now < m.s + L.matchMs;
+    var t = live ? clamp((now - m.s) / L.matchMs * 90, 0, 90) : 90;
+    var sq = T[ti].squad, F = D.FORMATIONS[sq.formation], r = [], gf = 0, ga = 0;
+    F.slots.forEach(function (sl, i) {
+      var p = D.PLAYERS[sq.slots[i]], h = Math.sin((mi + 1) * 12.9898 + (i + 1) * 78.233 + ti * 3.17) * 43758.5453;
+      r.push(6.1 + (p.ovr - 82) * 0.02 + ((h - Math.floor(h)) - .5) * .5);
+    });
+    var gk = -1; F.slots.forEach(function (sl, i) { if (sl.role === "GK") gk = i; });
+    m.ev.forEach(function (e) {
+      if (e[0] > t) return;
+      var k = e[1], es = e[2], mine = es === sd;
+      if (k === "G") {
+        if (mine) { gf++; if (e[3] >= 0) r[e[3]] += 1.2; if (e[4] >= 0) r[e[4]] += .7; }
+        else { ga++; F.slots.forEach(function (sl, i) { if (sl.role === "GK") r[i] -= .4; else if (DEFR[sl.role]) r[i] -= .2; }); }
+      } else if (k === "S") { if (mine) { if (e[3] >= 0) r[e[3]] += .15; } else if (gk >= 0) r[gk] += .3; }
+      else if (k === "O" || k === "P") { if (mine && e[3] >= 0) r[e[3]] -= .05; }
+      else if (k === "B") { if (!mine && e[4] >= 0) r[e[4]] += .2; }
+      else if (k === "X") { if (mine && e[3] >= 0) r[e[3]] -= .1; }
+      else if (mine && e[3] >= 0) { if (k === "F") r[e[3]] -= .15; else if (k === "Y") r[e[3]] -= .5; else if (k === "R") r[e[3]] -= 2; }
+    });
+    var d = Math.max(-2, Math.min(2, gf - ga)) * .25, cs = ga === 0 && t >= 45 ? .4 * Math.min(1, t / 90) : 0;
+    F.slots.forEach(function (sl, i) { r[i] += d; if ((sl.role === "GK" || DEFR[sl.role]) && cs) r[i] += cs; r[i] = clamp(r[i], 3, 10); });
+    return { r: r, mi: mi, t: t, live: live, opp: T[sd === 0 ? m.a : m.h].name };
+  }
+  function ratingCls(x) { return x >= 9 ? "mx" : x >= 7.5 ? "hi" : x >= 6.3 ? "md" : "lo"; }
+
   /* ---------- paneller ---------- */
   function drawPanel(force) {
     var now = App.now(), el = $("#panel"); if (!el) return;
@@ -164,12 +196,13 @@
         return '<div class="fx ' + (live ? "cur" : "") + '"><span class="mut">' + (i + 1) + "</span><span>" + esc(T[m.h].name) + '</span><span class="s">' + mid + '</span><span class="r">' + esc(T[m.a].name) + "</span></div>";
       }).join("") + "</div>";
     } else if (tabNow === "squads") {
-      var tm = T[lineupTeam] || T[0], sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
+      var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
       h = '<div class="tabs">' + T.map(function (t, i) { return '<button class="' + (i === lineupTeam ? "on" : "") + '" data-team="' + i + '">' + esc(t.name) + "</button>"; }).join("") + "</div>" +
         '<div class="card"><div class="row"><b style="font:800 24px var(--fd)">' + sq.formation + '</b><span class="sp mut">T.D: ' + App.avatar(co) + co.flag + " " + esc(co.name) + "</span></div>" +
+        (rt ? '<p class="mut" style="margin:6px 0 2px">Maç içi reyting · ' + (rt.mi + 1) + ". maç vs " + esc(rt.opp) + (rt.live ? " · canlı " + Math.floor(rt.t) + "'" : " · bitti") + "</p>" : "") +
         F.slots.map(function (s, i) {
-          var p = D.PLAYERS[sq.slots[i]];
-          return '<div class="lu"><span class="rl">' + s.lab + "</span><span>" + App.avatar(p) + p.flag + " " + esc(p.name) + '</span><b>' + p.ovr + "</b></div>";
+          var p = D.PLAYERS[sq.slots[i]], rb = rt ? '<span class="rt ' + ratingCls(rt.r[i]) + '">' + rt.r[i].toFixed(1) + "</span>" : "";
+          return '<div class="lu"><span class="rl">' + s.lab + "</span><span>" + App.avatar(p) + p.flag + " " + esc(p.name) + '</span><span class="rr">' + rb + "<b>" + p.ovr + "</b></span></div>";
         }).join("") + "</div>";
     }
     el.innerHTML = h;

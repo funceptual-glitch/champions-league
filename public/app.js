@@ -8,6 +8,7 @@
   function $(s, r) { return (r || document).querySelector(s); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   App.$ = $; App.esc = esc;
+  var C = '<i class="cn"></i>'; App.coin = C;
   App.now = function () { return Date.now() + App.offset; };
 
   function toast(t) {
@@ -87,6 +88,7 @@
     if (es) { try { es.close(); } catch (e) { /* */ } es = null; }
     if (App.leagueStop) App.leagueStop();
     if (App.auctionStop) App.auctionStop();
+    window.SFX.music(false);
     if (msg) toast(msg);
     renderHome();
   }
@@ -137,12 +139,12 @@
     if (Ro.tab === "COACH") {
       out = D.COACHES.slice().sort(function (a, b) { return b.price - a.price; }).map(function (c) {
         return '<div class="pc ro"><div class="nm">' + avatar(c) + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
-          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "$</div></div>";
+          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + C + "</div></div>";
       }).join("");
     } else {
       out = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Ro.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; }).map(function (p) {
         return '<div class="pc ro"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
-          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + p.price + "$</div></div>";
+          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + p.price + C + "</div></div>";
       }).join("");
     }
     return '<div class="tabs" id="rtabs">' + tabs + "</div>" + out;
@@ -277,7 +279,7 @@
     app.innerHTML =
       '<div style="margin:0 0 8px"><button class="sec sm" id="dlv">Odadan çık</button></div>' +
       '<div class="sticky"><div class="row"><div class="stat"><small>Süre</small><b id="tm">--:--</b></div><div class="sp"></div>' +
-      '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '$</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
+      '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '' + C + '</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
       '<div class="stat"><small>Ort. güç</small><b id="av">–</b></div></div><div class="forms" id="forms"></div></div>' +
       '<div class="chips" id="others" style="margin-top:8px"></div>' +
       '<div class="pitch" id="pitch"></div><div class="bar" id="sbar"></div>' +
@@ -370,7 +372,7 @@
     var s = App.st, m = me(), sq = m.squad, F = D.FORMATIONS[sq.formation];
     var filled = sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0);
     var left = D.BUDGET - sqCost(sq);
-    $("#bd").textContent = left + "$"; $("#bd").className = left < 0 ? "warn" : "";
+    $("#bd").innerHTML = left + C; $("#bd").className = left < 0 ? "warn" : "";
     $("#ct").textContent = filled + "/12";
     var ps = sq.slots.filter(function (x) { return x != null; });
     $("#av").textContent = ps.length ? Math.round(ps.reduce(function (a, id) { return a + D.PLAYERS[id].ovr; }, 0) / ps.length) : "–";
@@ -411,7 +413,7 @@
         F.slots.forEach(function (s2, i) { if (sq.slots[i] == null) rsv += roleMin[s2.role]; });
         var ok = sel || base + c.price + rsv <= D.BUDGET;
         return '<div class="pc ' + (sel ? "in " : "") + (ok ? "" : "dis") + '" data-c="' + c.id + '"><div class="nm">' + avatar(c) + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
-          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "$</div></div>";
+          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + C + "</div></div>";
       }).join("");
     } else {
       var list = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Dr.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; });
@@ -419,7 +421,7 @@
         var inSq = sq.slots.indexOf(p.id) >= 0, idx = inSq ? -2 : targetSlot(sq, p);
         var ok = inSq || (idx >= 0 && !pickError(sq, idx, p));
         return '<div class="pc ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
-          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + "$</div></div>";
+          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + C + "</div></div>";
       }).join("");
     }
     $("#plist").innerHTML = out;

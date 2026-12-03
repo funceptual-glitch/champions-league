@@ -2,7 +2,7 @@
    İhale türleri: std (standart), sealed (kapalı teklif), single (tek teklif). */
 (function () {
   "use strict";
-  var D = window.CL, App = window.App, $ = App.$, esc = App.esc, act = App.act;
+  var D = window.CL, App = window.App, $ = App.$, esc = App.esc, act = App.act, C = App.coin;
   var timer = 0, myBid = 0, bidKey = "", passAt = 0, teamSel = null, rollIdx = 0, lastTurnMine = "";
   var TYPE = { std: "Standart", sealed: "Kapalı teklif", single: "Tek teklif" };
 
@@ -52,7 +52,7 @@
       '<div class="stat"><small>Tur</small><b>' + (Math.max(0, a.rIdx) + 1) + " / " + a.order.length + "</b></div>" +
       '<span class="chip rl">' + esc(a.phase === "draw" ? a.formation : roleName(a, rd)) + "</span>" +
       (a.phase === "draw" || !rd.type ? "" : '<span class="chip ty ty-' + rd.type + '">' + TYPE[rd.type] + "</span>") +
-      '<div class="sp"></div><div class="stat"><small>Bütçen</small><b>' + budget + "$</b></div></div>" +
+      '<div class="sp"></div><div class="stat"><small>Bütçen</small><b>' + budget + C + "</b></div></div>" +
       '<div class="rcs">' + chips + "</div></div>";
   }
 
@@ -61,19 +61,19 @@
       "İhaleyi sen kazanırsan teklifinin tamamını ödersin ve en iyi oyuncuyu alırsın.", "Pas geçersen teklifinin yarısı kasana geri döner (aşağı yuvarlanır)."],
     sealed: ["Herkes aynı anda, gizli bir teklif verir. Süre boyunca kimse kimsenin teklifini göremez.", "Süre bitince teklifler açılır.",
       "En yüksek teklif en iyi oyuncuyu, ikinci en yüksek ikinci en iyiyi alır ve böyle sürer.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır).",
-      "Teklif vermezsen 0$ sayılır. Süre bitmeden teklifini değiştirebilirsin."],
+      "Teklif vermezsen 0" + C + " sayılır. Süre bitmeden teklifini değiştirebilirsin."],
     single: ["Sıra rastgele belirlenir.", "Herkes yalnızca bir kez teklif verir ve teklifler herkese açıktır.", "Teklifler sıralanır: en yüksek teklif en iyi oyuncuyu alır.",
       "En sondaki kişi, en yüksek teklifi aşarsa onu alır. Eşitlikte önce teklif veren kazanır.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır)."]
   };
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function rulesHTML() {
     return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3>' +
-      '<p class="mut" style="margin:0 0 8px">Bütçen 100$. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Hangi turda hangisinin geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
+      '<p class="mut" style="margin:0 0 8px">Bütçen 100' + C + '. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Hangi turda hangisinin geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
   }
 
   function offeredHTML(a, kind, list) {
     return '<div class="au-list">' + list.map(function (o) {
-      var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + "$</span></div>" : "";
+      var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + C + "</span></div>" : "";
       return '<div class="ac ' + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
         '<div class="st">' + statsLine(kind, e) + "</div>" + taken + "</div>";
     }).join("") + "</div>";
@@ -85,21 +85,21 @@
     var ids = res && a.last && a.last.order ? a.last.order : r.order;
     return '<div class="au-ord mut">Teklif sırası soldan sağa</div><div class="au-ppl">' + ids.map(function (pid, ix) {
       var p = pl(pid); if (!p) return "";
-      var turn = a.phase === "bid" && r.turn === p.id, st = '<span class="mut">—</span>', small = p.id === me() ? a.budget[p.id] + "$" : "", out = false;
+      var turn = a.phase === "bid" && r.turn === p.id, st = '<span class="mut">—</span>', small = p.id === me() ? a.budget[p.id] + C : "", out = false;
       var got = list.filter(function (o) { return o.by === p.id; })[0];
       if (res) {
         var b = a.last.bids[p.id];
-        st = (b !== null && b !== undefined) ? '<b class="bd">' + b + "$</b>" : '<span class="mut">—</span>';
-        if (got) small = got.paid + "$ ödedi";
+        st = (b !== null && b !== undefined) ? '<b class="bd">' + b + C + "</b>" : '<span class="mut">—</span>';
+        if (got) small = got.paid + C + " ödedi";
       } else if (r.type === "std") {
         var active = r.active.indexOf(p.id) >= 0; out = !active;
-        st = !active ? '<span class="mut">Pas geçti</span>' : r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + "$</b>" : '<span class="mut">—</span>';
+        st = !active ? '<span class="mut">Pas geçti</span>' : r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + C + "</b>" : '<span class="mut">—</span>';
       } else if (r.type === "sealed") {
         var sub = r.submitted && r.submitted[p.id];
-        st = sub ? (p.id === me() ? '<b class="bd">' + r.mine + "$</b>" : '<b class="bd">✓</b>') : '<span class="mut">Bekliyor</span>';
+        st = sub ? (p.id === me() ? '<b class="bd">' + r.mine + C + "</b>" : '<b class="bd">✓</b>') : '<span class="mut">Bekliyor</span>';
       } else {
         var bb = r.bids[p.id];
-        st = bb === null || bb === undefined ? '<span class="mut">' + (turn ? "Teklif veriyor" : "Bekliyor") + "</span>" : '<b class="bd">' + bb + "$</b>";
+        st = bb === null || bb === undefined ? '<span class="mut">' + (turn ? "Teklif veriyor" : "Bekliyor") + "</span>" : '<b class="bd">' + bb + C + "</b>";
       }
       if (turn) small += (small ? " · " : "") + '<span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn";
       return '<div class="pt ' + (turn ? "turn " : "") + (p.id === me() ? "me " : "") + (out ? "out" : "") + '"><i class="no">' + (ix + 1) + '</i><div class="pn">' + esc(p.id === me() ? "Sen" : p.name) + "</div><div>" + st + "</div><small>" + (small || "&nbsp;") + "</small></div>";
@@ -110,7 +110,7 @@
     var dl = [-5, -3, -1, 1, 3, 5].map(function (d) {
       return '<button class="sec sm sb" data-d="' + d + '"' + (canBid ? "" : " disabled") + ">" + (d > 0 ? "+" : "−") + Math.abs(d) + "</button>";
     });
-    return '<div class="stepper">' + dl.slice(0, 3).join("") + '<div class="bv"><span id="bv">' + myBid + "</span>$</div>" + dl.slice(3).join("") + "</div>";
+    return '<div class="stepper">' + dl.slice(0, 3).join("") + '<div class="bv"><span id="bv">' + myBid + "</span>" + C + "</div>" + dl.slice(3).join("") + "</div>";
   }
 
   function actionHTML(a) {
@@ -120,41 +120,41 @@
       if (key !== bidKey) { bidKey = key; myBid = sent ? r.mine : 0; }
       myBid = Math.max(0, Math.min(myBid, bud));
       return '<div class="card au-act on"><div class="row"><b class="turnt">Gizli teklifini ver</b><span class="mut sp" style="text-align:right"><span class="tmr2">' + secs(r.endsAt - App.now()) + "</span> sn</span></div>" +
-        '<p class="mut" style="margin:6px 0 0">Süre bitince teklifler açılır. ' + (sent ? "Teklifin gönderildi (" + r.mine + "$), süre bitene kadar değiştirebilirsin." : "Henüz teklif göndermedin, vermezsen 0$ sayılır.") + "</p>" +
-        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">' + (sent ? "Teklifi güncelle" : "Teklifi gönder") + ' <span id="bv2">' + myBid + "</span>$</button></div></div>";
+        '<p class="mut" style="margin:6px 0 0">Süre bitince teklifler açılır. ' + (sent ? "Teklifin gönderildi (" + r.mine + C + "), süre bitene kadar değiştirebilirsin." : "Henüz teklif göndermedin, vermezsen 0" + C + " sayılır.") + "</p>" +
+        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">' + (sent ? "Teklifi güncelle" : "Teklifi gönder") + ' <span id="bv2">' + myBid + "</span>" + C + "</button></div></div>";
     }
     var mine = r.turn === you;
     if (r.type === "single") {
       var pos = r.seq.indexOf(you), placed = r.bids[you] !== null && r.bids[you] !== undefined;
       var seqTxt = "";
       if (!mine) {
-        return '<div class="card au-act">' + seqTxt + (placed ? "<b>Teklifin: " + r.bids[you] + "$.</b> " : "") + '<span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde. Senin sıran ' + (pos + 1) + ".</span>" +
-          (r.highBy ? " En yüksek: <b>" + r.high + "$</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : "") + "</div>";
+        return '<div class="card au-act">' + seqTxt + (placed ? "<b>Teklifin: " + r.bids[you] + C + ".</b> " : "") + '<span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde. Senin sıran ' + (pos + 1) + ".</span>" +
+          (r.highBy ? " En yüksek: <b>" + r.high + C + "</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : "") + "</div>";
       }
       if (key !== bidKey) { bidKey = key; myBid = Math.min(bud, r.high + 1); }
       myBid = Math.max(0, Math.min(myBid, bud));
       return '<div class="card au-act on">' + seqTxt + '<div class="row"><b class="turnt">Sıra sende (tek teklif)</b><span class="mut sp" style="text-align:right">' +
-        (r.highBy ? "En yüksek: " + r.high + "$ (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
-        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">Teklif ver <span id="bv2">' + myBid + "</span>$</button></div>" +
-        '<p class="mut" style="margin:8px 0 0">Tek hakkın var. 0$ vermek pas geçmek gibidir.</p></div>';
+        (r.highBy ? "En yüksek: " + r.high + C + " (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
+        stepperHTML(true) + '<div class="row" style="margin-top:10px"><button class="sp" id="abid">Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
+        '<p class="mut" style="margin:8px 0 0">Tek hakkın var. 0' + C + ' vermek pas geçmek gibidir.</p></div>';
     }
     // standart
     var active = r.active.indexOf(you) >= 0;
     if (!active) {
       var got = r.offered.filter(function (o) { return o.by === you; })[0];
-      return '<div class="card au-act"><b>Pas geçtin.</b> ' + (got ? esc(entity(a.order[a.rIdx].kind, got.id).name) + " (" + got.ovr + ") senin oldu, " + got.paid + "$ ödedin." : "") + ' <span class="mut">Diğerleri bekleniyor…</span></div>';
+      return '<div class="card au-act"><b>Pas geçtin.</b> ' + (got ? esc(entity(a.order[a.rIdx].kind, got.id).name) + " (" + got.ovr + ") senin oldu, " + got.paid + C + " ödedin." : "") + ' <span class="mut">Diğerleri bekleniyor…</span></div>';
     }
     if (!mine) {
       return '<div class="card au-act"><span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde.</span>' +
-        (r.high ? " En yüksek teklif: <b>" + r.high + "$</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : " Henüz teklif yok.") + "</div>";
+        (r.high ? " En yüksek teklif: <b>" + r.high + C + "</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : " Henüz teklif yok.") + "</div>";
     }
     var min = r.high + 1, canBid = bud >= min;
     if (key !== bidKey) { bidKey = key; myBid = min; }
     myBid = Math.max(min, Math.min(myBid, Math.max(min, bud)));
     return '<div class="card au-act on"><div class="row"><b class="turnt">Sıra sende</b><span class="mut sp" style="text-align:right">' +
-      (r.high ? "En yüksek: " + r.high + "$ (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
+      (r.high ? "En yüksek: " + r.high + C + " (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn</span></div>" +
       stepperHTML(canBid) + '<div class="row" style="margin-top:10px;gap:8px"><button class="sec sp" id="apass">Pas geç</button>' +
-      '<button class="sp" id="abid"' + (canBid ? "" : " disabled") + '>Teklif ver <span id="bv2">' + myBid + "</span>$</button></div>" +
+      '<button class="sp" id="abid"' + (canBid ? "" : " disabled") + '>Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
       (canBid ? "" : '<p class="mut" style="margin:8px 0 0">Bütçen bu teklife yetmiyor, pas geçebilirsin.</p>') + "</div>";
   }
 
