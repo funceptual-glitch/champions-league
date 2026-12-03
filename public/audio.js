@@ -119,7 +119,7 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false
@@ -190,12 +190,14 @@
     },
     miss: function () { if (!ensure()) return; crowd(0.2, 0.2, 1.2); },
     card: function () { if (!ensure()) return; SFX.whistle(2, 0.18); },
-    goal: function (seed, special) {
+    goal: function (seed, special, who) {
       if (!ensure()) return;
       var t = ctx.currentTime;
       // gol5 yalnızca özel oyuncu (Arda Güler) gol atınca çalar, diğer goller gol1-gol4 arasından seçilir
       var gn = Object.keys(clips).filter(function (k) { return /^gol\d*$/.test(k) && k !== "gol5"; }).sort();
-      var name = (special && clips.gol5) ? "gol5" : (gn.length ? gn[Math.abs(seed | 0) % gn.length] : null);
+      // öncelik: hat-trick > Cristiano Ronaldo > Arda Güler (gol5) > rastgele gol1-4
+      var name = (who === "hat" && clips.hatrick) ? "hatrick" : (who === "cr7" && clips.ronaldo) ? "ronaldo" :
+        (special && clips.gol5) ? "gol5" : (gn.length ? gn[Math.abs(seed | 0) % gn.length] : null);
       if (name && clips[name]) {
         // kendi klibin çalarken diğer sesler kısık kalır ki spiker net duyulsun
         playClip(name, name === "gol5" ? 2.0 : 1.8);
