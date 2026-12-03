@@ -110,9 +110,15 @@
   }
 
   var SFX = {
-    unlock: function () { if (ensure()) { loadClip("basla"); loadClip("gol"); } primeSpeech(); },
+    unlock: function () { if (ensure()) { loadClip("gol"); for (var q = 1; q <= 12; q++) loadClip("giris" + q); } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
+    // maç girişi: yüklenen giris1..giris12 arasından maç sırasına göre seçer (herkes aynı maçta aynı sesi duyar)
+    intro: function (matchIdx) {
+      var names = Object.keys(clips).filter(function (k) { return /^giris\d+$/.test(k); }).sort();
+      if (!names.length) return false;
+      return playClip(names[matchIdx % names.length], 1);
+    },
     running: function () { return !!ctx && ctx.state === "running"; },
     setSound: function (on) {
       soundOn = !!on;
