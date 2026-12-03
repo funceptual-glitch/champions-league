@@ -625,10 +625,11 @@
     tabNow = "table"; drawTabs(); drawPanel(true);
   }
   function stopCelebration() { if (celeb && celeb.el) celeb.el.remove(); celeb = null; }
+  var CUPSVG = '<svg class="cup" viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#ffd43b"/><stop offset="1" stop-color="#c88a00"/></linearGradient></defs><path d="M16 6h32v18c0 11-7 19-16 19S16 35 16 24z" fill="url(#cg)"/><path d="M16 11H6c0 12 4 19 12 21M48 11h10c0 12-4 19-12 21" fill="none" stroke="url(#cg)" stroke-width="4" stroke-linecap="round"/><rect x="28" y="42" width="8" height="12" fill="url(#cg)"/><path d="M20 54h24l3 8H17z" fill="url(#cg)"/><rect x="14" y="62" width="36" height="7" rx="2" fill="#a56f00"/><path d="M23 12c0 8 3 16 9 19" fill="none" stroke="#fff8d0" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/></svg>';
   function startCelebration(now) {
     var w = champion();
     var el = document.createElement("div"); el.className = "over champ";
-    el.innerHTML = '<div class="ctop"><div class="ct1">ŞAMPİYON</div><div class="ct2">' + esc(w.name) + "</div></div>" +
+    el.innerHTML = '<div class="ctop"><div class="ct1">ŞAMPİYON</div><div class="ct2">' + CUPSVG + '<span>' + esc(w.name) + "</span></div></div>" +
       '<video class="cvid" src="/img/champion.mp4" poster="/img/champion-poster.jpg" muted autoplay playsinline webkit-playsinline preload="auto"></video>';
     document.body.appendChild(el);
     var vd = el.querySelector("video"); if (vd) { vd.muted = true; try { var pr = vd.play(); if (pr && pr.catch) pr.catch(function () { /* */ }); } catch (x0) { /* */ } }
