@@ -155,7 +155,7 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("messi"); loadClip("muzik"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("messi"); loadClip("muzik"); loadClip("doktor"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false
