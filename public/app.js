@@ -388,7 +388,7 @@
   setInterval(tickDraft, 250);
 
   // ilk dokunuşta sesleri aç
-  document.addEventListener("pointerdown", function () { window.SFX.unlock(); }, { once: false, passive: true });
+  ["pointerdown", "touchend", "click"].forEach(function (ev) { document.addEventListener(ev, function () { window.SFX.unlock(); }, { passive: true }); });
 
   App.sync = sync;
   /* ---------- başlangıç ---------- */

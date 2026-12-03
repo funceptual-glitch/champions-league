@@ -63,6 +63,29 @@
     o.start(start); l.start(start); o.stop(start + dur + 0.05); l.stop(start + dur + 0.05);
   }
 
+  // Kendi ses dosyaların: public/sounds/ içine konursa çalınır, yoksa sentetik ses kullanılır
+  var clips = {}, clipTried = {};
+  function loadClip(name) {
+    if (clipTried[name] || !ctx) return;
+    clipTried[name] = true;
+    var exts = ["mp3", "m4a", "wav", "ogg"], i = 0;
+    (function next() {
+      if (i >= exts.length) return;
+      fetch("/sounds/" + name + "." + exts[i++], { cache: "force-cache" }).then(function (r) {
+        if (!r.ok) throw 0;
+        return r.arrayBuffer();
+      }).then(function (buf) {
+        return new Promise(function (ok, no) { ctx.decodeAudioData(buf, ok, no); });
+      }).then(function (b) { clips[name] = b; }).catch(next);
+    })();
+  }
+  function playClip(name, vol) {
+    if (!ensure() || !clips[name]) return false;
+    var src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = clips[name]; g.gain.value = vol || 1; src.connect(g); g.connect(master); src.start();
+    return true;
+  }
+
   var voice = null, primed = false;
   function pickVoice() {
     if (voice || !window.speechSynthesis) return;
@@ -87,7 +110,9 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); primeSpeech(); },
+    unlock: function () { if (ensure()) { loadClip("basla"); loadClip("gol"); } primeSpeech(); },
+    clip: function (name, vol) { return playClip(name, vol); },
+    hasClip: function (name) { return !!clips[name]; },
     running: function () { return !!ctx && ctx.state === "running"; },
     setSound: function (on) {
       soundOn = !!on;
@@ -140,7 +165,7 @@
       chord.forEach(function (f, i) { tone(f, t + 0.1 + i * 0.07, 0.9, 0.1, "sawtooth"); });
       tone(130.8, t + 0.1, 1.0, 0.16, "square");
       SFX.cheer();
-      SFX.goalCry();
+      if (!playClip("gol", 1)) SFX.goalCry();
     },
     // taraftar sevinci: kalabalık uğultusu, bağırışlar, alkış
     cheer: function () {

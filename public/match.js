@@ -30,7 +30,7 @@
     app.innerHTML =
       '<div class="topbar"><div class="sp">ODA ' + esc(App.st.code) + '</div><button class="sec sm" id="snd"></button><button class="sec sm" id="spk"></button></div>' +
       '<div style="margin:-4px 0 8px"><button class="sec sm" id="mlv">Odadan çık</button></div>' +
-      '<div id="pre"></div>' +
+      '<div id="unl"></div><div id="pre"></div>' +
       '<div id="mt" style="display:none">' +
       '<div class="sb"><div class="tm"><span id="hn"></span><i id="hc"></i></div><div class="sc" id="sc">0 – 0</div><div class="tm"><span id="an"></span><i id="ac"></i></div></div>' +
       '<div class="clock" id="clk">0\'</div><div class="cvw"><canvas class="pitchcv" id="cv"></canvas></div><div class="next" id="nx"></div></div>' +
@@ -247,7 +247,7 @@
       feedAdd(Math.floor(min), "Maça sonradan katıldın", "m");
     } else {
       feedAdd(0, T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
-      SFX.longWhistle(); SFX.say("Maç başlıyor. " + T[m.h].name + " ile " + T[m.a].name);
+      SFX.longWhistle(); if (!SFX.clip("basla")) SFX.say("Maç başlıyor. " + T[m.h].name + " ile " + T[m.a].name);
     }
     if (tabNow === "match") drawPanel(true);
   }
@@ -318,7 +318,7 @@
         later(230, function () {
           burst(gx, .5, col, 130); V.shake = 16; V.flash = .5;
           banner("GOL!", pname(ti, e[3]) + "  " + Math.floor(e[0]) + "'", col, 2600, true, 3);
-          SFX.goal(); SFX.sayGoal(pname(ti, e[3]));
+          SFX.goal();
           try { if (navigator.vibrate) navigator.vibrate([70, 40, 160]); } catch (x) { /* */ }
         });
       } else if (k === "S") {
@@ -448,11 +448,12 @@
   }
 
   /* ---------- ana döngü ---------- */
-  var preTick = 0;
+  var preTick = 0, soundTick = -1;
   function frame(ts) {
     raf = requestAnimationFrame(frame);
     if (!L || !App.st || !$("#app")) return;
     var now = App.now();
+    if (((ts / 400) | 0) !== soundTick) { soundTick = (ts / 400) | 0; soundBanner(); }
     var last = L.matches.length - 1;
     var slot = L.matchMs + L.gapMs;
 
@@ -505,6 +506,14 @@
     drawPanel(false);
   }
 
+  function soundBanner() {
+    var u = $("#unl"); if (!u) return;
+    var need = SFX.isSound() && !SFX.running();
+    if (need && !u.firstChild) {
+      u.innerHTML = '<button class="wide" id="unb" style="margin:6px 0 10px">🔊 Sesi açmak için dokun</button>';
+      $("#unb").onclick = function () { SFX.unlock(); u.innerHTML = ""; };
+    } else if (!need && u.firstChild) u.innerHTML = "";
+  }
   function drawPre(now) {
     var pre = $("#pre"); if (!pre) return;
     var left = Math.max(0, Math.ceil((L.startAt - now) / 1000));
