@@ -27,7 +27,7 @@
   var FLAG = { ITA: "🇮🇹", GER: "🇩🇪", ESP: "🇪🇸", CZE: "🇨🇿", URU: "🇺🇾", DEN: "🇩🇰", BEL: "🇧🇪", BRA: "🇧🇷", ENG: "🇬🇧",
     CRO: "🇭🇷", CAN: "🇨🇦", POR: "🇵🇹", FRA: "🇫🇷", NED: "🇳🇱", ARG: "🇦🇷", ECU: "🇪🇨", COL: "🇨🇴", MAR: "🇲🇦",
     RUS: "🇷🇺", NIR: "🇬🇧", WAL: "🇬🇧", EGY: "🇪🇬", TUR: "🇹🇷", GEO: "🇬🇪", NOR: "🇳🇴", NGA: "🇳🇬", CMR: "🇨🇲",
-    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪" };
+    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪", SUI: "🇨🇭", KOR: "🇰🇷", GUI: "🇬🇳", SVN: "🇸🇮" };
 
   var TAG = { KL: "GK", STP: "CB", SGB: "RB", SLB: "LB", DOS: "DM", MO: "CM", OOS: "AM", SGK: "RW", SLK: "LW", SF: "ST" };
 
@@ -246,6 +246,58 @@
   P("Peter Crouch", "ENG", 201, "SF", 66, 52, 70, 66, 64, 38, 84);
   P("Andy Carroll", "ENG", 191, "SF", 64, 56, 70, 52, 56, 36, 88);
   P("Troy Deeney", "ENG", 183, "SF", 62, 60, 66, 52, 56, 36, 80);
+
+  // ---- Orta seviye güncel oyuncular (açık artırma ve kadro kurma için, mevki başına 5)
+  G("Diogo Costa", "POR", 188, 83, 84, 72, 52, 80);
+  G("Gregor Kobel", "SUI", 194, 84, 85, 68, 50, 82);
+  G("David Raya", "ESP", 183, 83, 84, 80, 52, 74);
+  G("Yassine Bounou", "MAR", 192, 82, 83, 66, 50, 80);
+  G("Jordan Pickford", "ENG", 185, 80, 81, 76, 50, 74);
+  P("Andrew Robertson", "SCO", 178, "SLB", 83, 80, 62, 82, 78, 78, 74);
+  P("Alejandro Grimaldo", "ESP", 171, "SLB", 84, 80, 74, 86, 82, 72, 66);
+  P("Ferland Mendy", "FRA", 180, "SLB", 81, 86, 50, 66, 70, 80, 78);
+  P("Destiny Udogie", "ITA", 188, "SLB", 80, 82, 56, 68, 72, 74, 76);
+  P("Lucas Digne", "FRA", 178, "SLB", 79, 74, 66, 80, 72, 74, 70);
+  P("Ibrahima Konaté", "FRA", 194, "STP", 83, 78, 40, 62, 60, 86, 88);
+  P("Dayot Upamecano", "FRA", 186, "STP", 82, 82, 40, 66, 64, 82, 86);
+  P("Nico Schlotterbeck", "GER", 191, "STP", 82, 70, 44, 70, 64, 82, 82);
+  P("Kim Min-jae", "KOR", 190, "STP", 81, 74, 40, 60, 58, 84, 86);
+  P("Micky van de Ven", "NED", 193, "STP", 81, 92, 42, 60, 62, 80, 82);
+  P("Jeremie Frimpong", "NED", 171, "SGB", 82, 92, 72, 70, 80, 66, 64);
+  P("Pedro Porro", "ESP", 176, "SGB", 82, 82, 68, 76, 78, 72, 72);
+  P("Denzel Dumfries", "NED", 188, "SGB", 81, 84, 70, 64, 70, 70, 84);
+  P("Noussair Mazraoui", "MAR", 183, "SGB", 80, 78, 56, 72, 76, 74, 70);
+  P("Kyle Walker", "ENG", 183, "SGB", 79, 86, 50, 64, 66, 76, 82);
+  P("Martín Zubimendi", "ESP", 181, "DOS", 83, 68, 60, 80, 78, 82, 76);
+  P("Sandro Tonali", "ITA", 181, "DOS", 83, 74, 70, 82, 78, 78, 78);
+  P("Casemiro", "BRA", 185, "DOS", 81, 54, 66, 72, 68, 84, 86);
+  P("Manuel Locatelli", "ITA", 187, "DOS", 80, 60, 64, 80, 72, 76, 74);
+  P("João Palhinha", "POR", 190, "DOS", 80, 66, 60, 66, 62, 84, 86);
+  P("Alexis Mac Allister", "ARG", 174, "MO", 84, 72, 74, 84, 82, 74, 72);
+  P("Ryan Gravenberch", "NED", 190, "MO", 83, 78, 66, 76, 82, 72, 78);
+  P("Enzo Fernández", "ARG", 178, "MO", 82, 70, 70, 84, 78, 72, 72);
+  P("Mateo Kovačić", "CRO", 178, "MO", 82, 70, 66, 80, 86, 70, 68);
+  P("Youri Tielemans", "BEL", 176, "MO", 80, 66, 74, 80, 74, 64, 66);
+  P("Dani Olmo", "ESP", 179, "OOS", 83, 76, 78, 80, 84, 52, 64);
+  P("Hakan Çalhanoğlu", "TUR", 178, "OOS,MO", 83, 62, 80, 86, 74, 72, 76);
+  P("Lucas Paquetá", "BRA", 180, "OOS", 82, 74, 72, 80, 84, 64, 70);
+  P("James Maddison", "ENG", 175, "OOS", 80, 70, 76, 82, 80, 50, 56);
+  P("Morgan Gibbs-White", "ENG", 178, "OOS", 79, 74, 70, 76, 80, 56, 64);
+  P("Rodrygo", "BRA", 174, "SGK", 83, 86, 76, 74, 84, 42, 62);
+  P("Bryan Mbeumo", "CMR", 171, "SGK", 81, 82, 76, 70, 78, 48, 66);
+  P("Serge Gnabry", "GER", 176, "SGK", 81, 84, 78, 72, 80, 44, 70);
+  P("Pedro Neto", "POR", 172, "SGK", 80, 88, 66, 70, 82, 40, 58);
+  P("Federico Chiesa", "ITA", 175, "SGK", 79, 84, 74, 68, 80, 42, 70);
+  P("Son Heung-min", "KOR", 183, "SLK", 84, 86, 84, 76, 80, 40, 70);
+  P("Kingsley Coman", "FRA", 180, "SLK", 83, 90, 72, 74, 86, 40, 66);
+  P("Cody Gakpo", "NED", 189, "SLK", 82, 78, 80, 72, 78, 42, 76);
+  P("Gabriel Martinelli", "BRA", 178, "SLK", 82, 86, 72, 66, 84, 40, 62);
+  P("Marcus Rashford", "ENG", 185, "SLK", 81, 88, 80, 70, 78, 40, 70);
+  P("Ollie Watkins", "ENG", 180, "SF", 82, 84, 80, 70, 76, 40, 78);
+  P("Dušan Vlahović", "SRB", 190, "SF", 82, 76, 86, 60, 70, 38, 84);
+  P("Marcus Thuram", "FRA", 192, "SF", 82, 82, 78, 72, 76, 44, 82);
+  P("Serhou Guirassy", "GUI", 187, "SF", 81, 78, 84, 60, 70, 38, 82);
+  P("Benjamin Šeško", "SVN", 195, "SF", 80, 82, 78, 62, 70, 40, 86);
 
 
   var PLAYERS = list.map(function (p, i) {
