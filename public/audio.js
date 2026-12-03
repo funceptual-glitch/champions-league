@@ -11,6 +11,7 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       try { ctx = new AC(); } catch (e) { return null; }
+      try { ctx.onstatechange = function () { /* durum değişince banner kendiliğinden güncellenir */ }; } catch (e) { /* */ }
       master = ctx.createGain(); master.gain.value = 0.85; var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.2; master.connect(comp); comp.connect(ctx.destination);
       var len = ctx.sampleRate * 2;
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -18,7 +19,7 @@
       for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       startCrowd();
     }
-    if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) { /* */ } }
+    if (ctx.state !== "running") { try { ctx.resume(); } catch (e) { /* */ } }
     return ctx;
   }
   function noise() { var s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true; return s; }
@@ -86,6 +87,14 @@
     return true;
   }
 
+  // iPhone: ses motoru ancak dokunuş sırasında gerçekten bir ses çalınırsa açılır
+  function silentKick() {
+    try {
+      var b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+      src.buffer = b; src.connect(ctx.destination); src.start(0);
+      if (ctx.state !== "running") ctx.resume();
+    } catch (e) { /* */ }
+  }
   var voice = null, primed = false;
   function pickVoice() {
     if (voice || !window.speechSynthesis) return;
@@ -110,7 +119,7 @@
   }
 
   var SFX = {
-    unlock: function () { if (ensure()) { loadClip("gol"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { if (ensure()) { silentKick(); loadClip("gol"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     hasClip: function (name) { return !!clips[name]; },
     // maç girişi: yüklenen giris1..giris12 arasından maç sırasına göre seçer (herkes aynı maçta aynı sesi duyar)

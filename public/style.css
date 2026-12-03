@@ -166,3 +166,8 @@ body.home .card { background: rgba(10, 18, 52, .78); backdrop-filter: blur(6px);
 .rost-h { width: 100%; display: flex; justify-content: space-between; align-items: center; }
 .pc.ro { cursor: default; }
 .pc .pw { font: 700 11px var(--fb); color: var(--mut); text-transform: uppercase; letter-spacing: .5px; text-align: right; }
+
+.evl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 4px 0; font-size: 14px; min-height: 0; }
+.evl > div:last-child { text-align: right; }
+.evl b { color: var(--acc); font-weight: 600; }
+.evl div > div { padding: 1px 0; }

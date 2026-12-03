@@ -37,7 +37,7 @@ function checkPick(sq, idx, pid) {
 }
 function checkCoach(sq, cid) {
   const c = D.COACHES[cid];
-  if (!c) return "Geçersiz hoca";
+  if (!c) return "Geçersiz T.D";
   const base = cost(sq) - (sq.coach != null ? D.COACHES[sq.coach].price : 0);
   let rsv = 0;
   D.FORMATIONS[sq.formation].slots.forEach((s, i) => { if (sq.slots[i] == null) rsv += roleMin[s.role]; });
@@ -62,6 +62,26 @@ function changeFormation(sq, name) {
     if (idx >= 0) slots[idx] = pl.id;
   });
   sq.formation = name; sq.slots = slots;
+}
+
+// Tamamen rastgele kadro: rastgele diziliş, rastgele T.D, dizilişe uygun rastgele oyuncular, bütçe 250$ içinde
+function randomSquad(r) {
+  const names = D.FORM_NAMES;
+  const sq = emptySquad(names[Math.floor(r() * names.length)]);
+  const F = D.FORMATIONS[sq.formation];
+  const order = F.slots.map((s, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = order[i]; order[i] = order[j]; order[j] = t; }
+  const used = new Set();
+  order.forEach(idx => {
+    const left = D.BUDGET - cost(sq) - reserve(sq, idx);
+    const c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(F.slots[idx].role, p) && p.price <= left);
+    if (c.length) { const p = c[Math.floor(r() * c.length)]; sq.slots[idx] = p.id; used.add(p.id); }
+  });
+  const room = D.BUDGET - cost(sq) - F.slots.reduce((s, sl, i) => s + (sq.slots[i] == null ? roleMin[sl.role] : 0), 0);
+  const cs = D.COACHES.filter(c => c.price <= room);
+  if (cs.length) sq.coach = cs[Math.floor(r() * cs.length)].id;
+  fillSquad(sq, r, 3.5, .9); // olası boşluk kalırsa tamamla
+  return sq;
 }
 
 function gauss(r) { return (r() + r() + r() - 1.5) * 2; }
@@ -103,4 +123,4 @@ function botSquad(r, noise) {
   return fillSquad(sq, r, noise == null ? 3.5 : noise, .9);
 }
 
-module.exports = { emptySquad, cost, reserve, checkPick, checkCoach, changeFormation, fillSquad, botSquad, roleMin };
+module.exports = { emptySquad, cost, reserve, checkPick, checkCoach, changeFormation, fillSquad, botSquad, randomSquad, roleMin };

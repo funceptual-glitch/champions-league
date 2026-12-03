@@ -128,17 +128,17 @@
   var Ro = { open: false, tab: "ST" };
   function rosterHTML() {
     var tabs = TABS.map(function (t) { return '<button class="' + (Ro.tab === t ? "on" : "") + '" data-rt="' + t + '">' + D.LABEL[t] + "</button>"; }).join("") +
-      '<button class="' + (Ro.tab === "COACH" ? "on" : "") + '" data-rt="COACH">HOCA</button>';
+      '<button class="' + (Ro.tab === "COACH" ? "on" : "") + '" data-rt="COACH">T.D</button>';
     var out;
     if (Ro.tab === "COACH") {
       out = D.COACHES.slice().sort(function (a, b) { return b.price - a.price; }).map(function (c) {
         return '<div class="pc ro"><div class="nm">' + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
-          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "<br><span class=\"pw\">para</span></div></div>";
+          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "$</div></div>";
       }).join("");
     } else {
       out = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Ro.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; }).map(function (p) {
         return '<div class="pc ro"><div class="nm">' + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
-          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + p.price + "<br><span class=\"pw\">para</span></div></div>";
+          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + p.price + "$</div></div>";
       }).join("");
     }
     return '<div class="tabs" id="rtabs">' + tabs + "</div>" + out;
@@ -148,13 +148,13 @@
     var code = new URLSearchParams(location.search).get("oda") || "";
     app.innerHTML =
       '<div class="hero"><div class="stars">★ ★ ★ ★ ★ ★ ★ ★</div><h1>Champions<em>League</em></h1>' +
-      '<p>Arkadaş ligi. ' + D.BUDGET + ' para, 11 oyuncu, bir hoca.</p></div>' +
+      '<p>Arkadaş ligi. ' + D.BUDGET + '$, 11 oyuncu, bir T.D.</p></div>' +
       '<div class="card"><label for="nick">Takma adın</label><input id="nick" maxlength="14" autocomplete="off" value="' + esc(loadNick()) + '">' +
       '<button class="wide" id="mk" style="margin-top:14px">Oda kur</button></div>' +
       '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
       '<button class="wide sec" id="jn" style="margin-top:14px">Odaya katıl</button></div>' +
       '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>' +
-      '<div class="card"><button class="sec wide rost-h" id="rtog"><span>Oyuncular ve hocalar</span><span>' + (Ro.open ? "−" : "+") + '</span></button>' +
+      '<div class="card"><button class="sec wide rost-h" id="rtog"><span>Oyuncular ve T.D listesi</span><span>' + (Ro.open ? "−" : "+") + '</span></button>' +
       '<div id="rbody"' + (Ro.open ? "" : ' style="display:none"') + ">" + (Ro.open ? rosterHTML() : "") + "</div></div>";
     $("#rtog").onclick = function () {
       Ro.open = !Ro.open;
@@ -196,12 +196,16 @@
       return '<li><span class="dot ' + (p.on ? "on" : "") + '"></span><span class="sp">' + esc(p.name) + (p.id === s.you ? " (sen)" : "") + '</span>' +
         (p.id === s.host ? '<span class="tag host">Kurucu</span>' : "") + (p.bot ? '<span class="tag">Bot</span>' : "") + kick + '</li>';
     }).join("");
+    var modeTxt = s.mode === "random" ? "Rastgele kadro" : "Kendi kadronu kur";
+    var durTxt = { 600: "10 dakika", 120: "2 dakika", 30: "30 saniye (deneme)" }[s.draftSec] || "";
     var hostUI = host ?
       '<div class="row" style="margin-top:12px"><button class="sec sm sp" id="addbot">+ Bot ekle</button></div>' +
-      '<label for="dur">Kadro kurma süresi</label><select id="dur"><option value="600">10 dakika</option><option value="120">2 dakika</option><option value="30">30 saniye (deneme)</option></select>' +
-      '<button class="wide" id="go" style="margin-top:14px"' + (s.players.length < 2 ? " disabled" : "") + '>Kadro kurmayı başlat</button>' +
+      '<label for="mode">Kadro türü</label><select id="mode"><option value="normal">Kendi kadronu kur</option><option value="random">Rastgele kadro (rastgele diziliş, T.D ve oyuncular, ' + D.BUDGET + '$)</option></select>' +
+      (s.mode === "random" ? "" : '<label for="dur">Kadro kurma süresi</label><select id="dur"><option value="600">10 dakika</option><option value="120">2 dakika</option><option value="30">30 saniye (deneme)</option></select>') +
+      '<button class="wide" id="go" style="margin-top:14px"' + (s.players.length < 2 ? " disabled" : "") + '>' + (s.mode === "random" ? "Rastgele kadrolarla başlat" : "Kadro kurmayı başlat") + '</button>' +
       (s.players.length < 2 ? '<p class="mut">En az 2 menajer gerekir, bot ekleyebilirsin.</p>' : "") :
-      '<p class="mut" style="margin-top:12px">Odayı kuran kişinin başlatması bekleniyor…</p>';
+      '<p class="mut" style="margin-top:12px">Kadro türü: <b>' + modeTxt + '</b>' + (s.mode === "random" ? "" : " · Süre: <b>" + durTxt + "</b>") + '</p>' +
+      '<p class="mut">Odayı kuran kişinin başlatması bekleniyor…</p>';
     app.innerHTML =
       '<div class="topbar"><div class="sp">ODA</div><button class="sec sm" id="lv">Çık</button></div>' +
       '<div class="card"><div class="mut" style="text-align:center">Oda numarası</div><div class="code">' + esc(s.code) + '</div>' +
@@ -209,7 +213,7 @@
       (navigator.share ? '<button class="sec sm sp" id="sh">Paylaş</button>' : "") + '</div>' +
       '<p class="mut" style="word-break:break-all;margin:10px 0 0;text-align:center">' + esc(link) + '</p></div>' +
       '<h2>Menajerler (' + s.players.length + '/10)</h2><div class="card"><ul class="plist">' + list + '</ul>' + hostUI + '</div>';
-    if (host) $("#dur").value = String(s.draftSec);
+    if (host) { $("#mode").value = s.mode || "normal"; if ($("#dur")) $("#dur").value = String(s.draftSec); }
     $("#cp").onclick = function () {
       var ok = function () { toast("Link kopyalandı"); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok).catch(function () { toast("Linki elle kopyala"); });
@@ -219,7 +223,8 @@
     $("#lv").onclick = function () { act({ type: "leave" }).then(function () { leave(); }); };
     if (host) {
       $("#addbot").onclick = function () { act({ type: "bot" }); };
-      $("#dur").onchange = function (e) { act({ type: "cfg", draftSec: Number(e.target.value) }); };
+      $("#mode").onchange = function (e) { act({ type: "cfg", mode: e.target.value }); };
+      if ($("#dur")) $("#dur").onchange = function (e) { act({ type: "cfg", draftSec: Number(e.target.value) }); };
       $("#go").onclick = function () { window.SFX.unlock(); act({ type: "start" }); };
     }
     document.querySelectorAll("[data-kick]").forEach(function (b) { b.onclick = function () { act({ type: "kick", pid: b.dataset.kick }); }; });
@@ -267,7 +272,7 @@
     document.body.classList.remove("home");
     app.innerHTML =
       '<div class="sticky"><div class="row"><div class="stat"><small>Süre</small><b id="tm">--:--</b></div><div class="sp"></div>' +
-      '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
+      '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '$</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
       '<div class="stat"><small>Ort. güç</small><b id="av">–</b></div></div><div class="forms" id="forms"></div></div>' +
       '<div class="chips" id="others" style="margin-top:8px"></div>' +
       '<div class="pitch" id="pitch"></div><div class="bar" id="sbar"></div>' +
@@ -352,7 +357,7 @@
     var s = App.st, m = me(), sq = m.squad, F = D.FORMATIONS[sq.formation];
     var filled = sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0);
     var left = D.BUDGET - sqCost(sq);
-    $("#bd").textContent = left; $("#bd").className = left < 0 ? "warn" : "";
+    $("#bd").textContent = left + "$"; $("#bd").className = left < 0 ? "warn" : "";
     $("#ct").textContent = filled + "/12";
     var ps = sq.slots.filter(function (x) { return x != null; });
     $("#av").textContent = ps.length ? Math.round(ps.reduce(function (a, id) { return a + D.PLAYERS[id].ovr; }, 0) / ps.length) : "–";
@@ -382,7 +387,7 @@
 
     // sekmeler
     $("#tabs").innerHTML = TABS.map(function (t) { return '<button class="' + (Dr.tab === t ? "on" : "") + '" data-t="' + t + '">' + D.LABEL[t] + "</button>"; }).join("") +
-      '<button class="' + (Dr.tab === "COACH" ? "on" : "") + '" data-t="COACH">HOCA' + (sq.coach == null ? " •" : "") + "</button>";
+      '<button class="' + (Dr.tab === "COACH" ? "on" : "") + '" data-t="COACH">T.D' + (sq.coach == null ? " •" : "") + "</button>";
 
     // liste
     var out = "";
@@ -393,7 +398,7 @@
         F.slots.forEach(function (s2, i) { if (sq.slots[i] == null) rsv += roleMin[s2.role]; });
         var ok = sel || base + c.price + rsv <= D.BUDGET;
         return '<div class="pc ' + (sel ? "in " : "") + (ok ? "" : "dis") + '" data-c="' + c.id + '"><div class="nm">' + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
-          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "</div></div>";
+          '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "$</div></div>";
       }).join("");
     } else {
       var list = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Dr.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; });
@@ -401,7 +406,7 @@
         var inSq = sq.slots.indexOf(p.id) >= 0, idx = inSq ? -2 : targetSlot(sq, p);
         var ok = inSq || (idx >= 0 && !pickError(sq, idx, p));
         return '<div class="pc ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
-          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + "</div></div>";
+          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + "$</div></div>";
       }).join("");
     }
     $("#plist").innerHTML = out;

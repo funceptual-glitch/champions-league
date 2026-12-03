@@ -54,7 +54,7 @@ function createRoom(hostName, draftSec) {
   if (!code) return null;
   const room = {
     code, players: [], hostId: null, phase: "lobby", draftSec: draftSec || 600,
-    draftEndsAt: 0, league: null, doneAt: 0, touched: Date.now(), created: Date.now()
+    draftEndsAt: 0, mode: "normal", league: null, doneAt: 0, touched: Date.now(), created: Date.now()
   };
   const host = addPlayer(room, hostName, false);
   room.hostId = host.id;
@@ -67,7 +67,7 @@ function view(room, me) {
   const reveal = room.phase !== "lobby" && room.phase !== "draft";
   const o = {
     now: Date.now(), code: room.code, phase: room.phase, you: me.id, host: room.hostId,
-    draftSec: room.draftSec, draftEndsAt: room.draftEndsAt, budget: D.BUDGET,
+    draftSec: room.draftSec, mode: room.mode, draftEndsAt: room.draftEndsAt, budget: D.BUDGET,
     players: room.players.map(p => {
       const filled = p.squad.slots.filter(x => x != null).length;
       const info = { id: p.id, name: p.name, bot: p.bot, on: p.bot || p.conn > 0, ready: p.ready, filled, coach: p.squad.coach != null };
@@ -177,11 +177,18 @@ function act(room, me, body) {
       if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
       const s = Number(body.draftSec);
       if ([600, 120, 30].includes(s)) room.draftSec = s;
+      if (body.mode === "random" || body.mode === "normal") room.mode = body.mode;
       return null;
     }
     case "start": {
       if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
       if (room.players.length < 2) return "En az 2 menajer gerekir. Bot ekleyebilirsin";
+      if (room.mode === "random") {
+        // herkese rastgele diziliş, T.D ve oyuncular verilir, kadro kurma aşaması atlanır
+        room.players.forEach(p => { p.squad = B.randomSquad(rand); p.ready = true; });
+        startLeague(room);
+        return null;
+      }
       room.phase = "draft";
       room.draftEndsAt = Date.now() + (TEST_FAST ? 8000 : room.draftSec * 1000);
       room.players.forEach(p => {
@@ -222,7 +229,7 @@ function act(room, me, body) {
     case "ready": {
       if (!inDraft) return "Şu an değiştirilemez";
       if (body.v) {
-        if (me.squad.slots.some(x => x == null) || me.squad.coach == null) return "Önce 11 oyuncu ve hocayı seç";
+        if (me.squad.slots.some(x => x == null) || me.squad.coach == null) return "Önce 11 oyuncu ve T.D'yi seç";
         me.ready = true;
         if (humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 4000);
       } else me.ready = false;
