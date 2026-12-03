@@ -156,6 +156,14 @@
   }
   function ratingCls(x) { return x >= 9 ? "mx" : x >= 7.5 ? "hi" : x >= 6.3 ? "md" : "lo"; }
 
+  // kişi başı maç sayacı: herkes herkesle iç saha + dış saha oynar, yani kişi başı 2 x (N-1) maç
+  function mineTxt(idx) {
+    var me = App.st.you, ti = -1; T.forEach(function (t, i) { if (t.id === me) ti = i; });
+    var tot = 2 * (T.length - 1), k = 0;
+    if (ti >= 0) for (var i = 0; i <= idx; i++) { var m = L.matches[i]; if (m.h === ti || m.a === ti) k++; }
+    return "Maç " + (idx + 1) + "/" + L.matches.length + (ti >= 0 ? " · senin maçların " + k + "/" + tot : "");
+  }
+
   /* ---------- paneller ---------- */
   function drawPanel(force) {
     var now = App.now(), el = $("#panel"); if (!el) return;
@@ -543,8 +551,8 @@
       if (over && idx < last) {
         var nm = L.matches[idx + 1];
         nx.textContent = "Sıradaki: " + T[nm.h].name + " – " + T[nm.a].name + " (" + Math.max(0, Math.ceil((nm.s - now) / 1000)) + " sn)";
-      } else if (!over && idx < last) nx.textContent = "Maç " + (idx + 1) + "/" + L.matches.length;
-      else if (idx === last) nx.textContent = over ? "Son maç bitti, şampiyon açıklanıyor…" : "Son maç " + (idx + 1) + "/" + L.matches.length;
+      } else if (!over && idx < last) nx.textContent = mineTxt(idx);
+      else if (idx === last) nx.textContent = over ? "Son maç bitti, şampiyon açıklanıyor…" : "Son maç · " + mineTxt(idx);
       // maçlar arası 10 saniye: simülasyon yerine sıradaki maç bilgisi
       if (over && idx < last) {
         var nm2 = L.matches[idx + 1], secs = Math.max(0, Math.ceil((nm2.s - now) / 1000)), gp = $("#gap");
@@ -594,7 +602,7 @@
       var first = L.matches[0];
       pre.innerHTML = '<div class="card draw"><div class="mut">Fikstür çekiliyor</div><div class="nm">' + (left <= 3 && first ? esc(T[first.h].name) + " – " + esc(T[first.a].name) : esc(show)) + '</div>' +
         '<div class="mut" style="margin-top:8px">' + (left <= 3 ? "İlk maç" : "Maçlar") + " " + left + " saniye sonra başlıyor</div>" +
-        '<div class="mut" style="margin-top:10px">' + T.length + " menajer, herkes herkesle bir kez, " + L.matches.length + " maç</div></div>";
+        '<div class="mut" style="margin-top:10px">' + T.length + " menajer, herkes herkesle iç saha ve dış saha: kişi başı " + 2 * (T.length - 1) + " maç, toplam " + L.matches.length + " maç</div></div>";
     }
     $("#mt").style.display = "none";
     drawPanel(false);
