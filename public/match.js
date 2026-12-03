@@ -247,11 +247,22 @@
       var sc = [0, 0]; m.ev.forEach(function (e) { if (e[1] === "G" && e[0] <= min) sc[e[2]]++; });
       $("#sc").textContent = sc[0] + " – " + sc[1];
       feedAdd(Math.floor(min), "Maça sonradan katıldın", "m");
+      V.introDone = el >= 6000;      // girişe 6 saniyeden az kaldıysa giriş sesi yine de çalınır
+      tryIntro();
     } else {
       feedAdd(0, T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
-      SFX.longWhistle(); if (!SFX.intro(idx, App.st.code)) SFX.say("Maç başlıyor. " + T[m.h].name + " ile " + T[m.a].name);
+      SFX.longWhistle(); tryIntro();
     }
     if (tabNow === "match") drawPanel(true);
+  }
+
+  // Maç girişi sesi: başlangıçta çalamazsa (ses motoru uyanmadı, klip yeni yüklendi, kare gecikti) ilk saniyelerde tekrar dener
+  function tryIntro() {
+    if (!V || V.introDone || !V.m) return;
+    var el = App.now() - V.m.s;
+    if (el > 7000) { V.introDone = true; return; }
+    if (SFX.intro(curIdx, App.st.code)) { V.introDone = true; return; }
+    if (el > 3000 && SFX.running() && !SFX.hasIntro()) { V.introDone = true; SFX.say("Maç başlıyor. " + T[V.m.h].name + " ile " + T[V.m.a].name); }
   }
 
   /* ---------- olaylar ---------- */
@@ -469,7 +480,7 @@
     raf = requestAnimationFrame(frame);
     if (!L || !App.st || !$("#app")) return;
     var now = App.now();
-    if (((ts / 400) | 0) !== soundTick) { soundTick = (ts / 400) | 0; soundBanner(); }
+    if (((ts / 400) | 0) !== soundTick) { soundTick = (ts / 400) | 0; soundBanner(); tryIntro(); }
     var last = L.matches.length - 1;
     var slot = L.matchMs + L.gapMs;
 

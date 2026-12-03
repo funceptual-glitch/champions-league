@@ -88,7 +88,7 @@ function randomSquad(r) {
       let rsv = COACH_MIN;
       F.slots.forEach((sl, i) => { if (i !== idx && sq.slots[i] == null) rsv += strictMin[sl.role]; });
       const left = D.BUDGET - spent - rsv;
-      const c = D.PLAYERS.filter(p => !used.has(p.id) && strictOk(F.slots[idx].role, p) && p.price <= left);
+      const c = D.PLAYERS.filter(p => !p.low && !used.has(p.id) && strictOk(F.slots[idx].role, p) && p.price <= left);
       if (!c.length) { ok = false; break; }
       const p = c[Math.floor(r() * c.length)];
       sq.slots[idx] = p.id; used.add(p.id); spent += p.price;
@@ -126,7 +126,7 @@ function fillSquad(sq, r, noise, spendVar) {
     const left = D.BUDGET - cost(sq);
     const maxPrice = left - rsv;
     const share = (left / (remaining.length + 1)) * (1 - spendVar / 2 + r() * spendVar);
-    let cands = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(role, p) && p.price <= maxPrice);
+    let cands = D.PLAYERS.filter(p => !p.low && !used.has(p.id) && D.eligible(role, p) && p.price <= maxPrice);
     let pool = cands.filter(p => p.price <= Math.max(share, roleMin[role]));
     if (!pool.length) pool = cands;
     pool.sort((a, b) => (b.ovr + gauss(r) * noise) - (a.ovr + gauss(r) * noise));

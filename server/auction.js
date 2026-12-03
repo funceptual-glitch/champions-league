@@ -25,8 +25,8 @@ function buildOrder(F, rand) {
   for (let r = F.rows.length - 1; r >= 0; r--) {
     F.slots.forEach((s, i) => { if (s.row === r) o.push({ kind: "slot", idx: i, role: s.role, lab: s.lab, type: "std" }); });
   }
-  // 11 oyuncu turundan 7'si standart, 2'si kapalı teklif, 2'si tek teklif (yerleri rastgele)
-  const idx = shuffle(o.slice(1).map((_, i) => i + 1), rand);
+  // 12 turun 8'i standart, 2'si kapalı teklif, 2'si tek teklif: yerleri tamamen rastgele (T.D turu da olabilir)
+  const idx = shuffle(o.map((_, i) => i), rand);
   idx.slice(0, 2).forEach(i => { o[i].type = "sealed"; });
   idx.slice(2, 4).forEach(i => { o[i].type = "single"; });
   return o;
@@ -65,10 +65,18 @@ function pickOffer(a, rd, n, rand) {
   }
   pool.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   if (pool.length <= n) return pool;
-  // güç seviyelerine göre dilimle: her dilimden bir oyuncu, böylece aralarında belirgin fark olur
+  // ilk oyuncu havuzun en iyilerinden, son oyuncu en düşüklerinden, aradakiler eşit aralıklı dilimlerden gelir.
+  // Böylece en yüksek ile en düşük oyuncu arasındaki fark her zaman belirgin olur.
+  const len = pool.length, edge = Math.min(3, Math.max(1, Math.floor(len / (n + 2))));
   const out = [];
   for (let k = 0; k < n; k++) {
-    const lo = Math.floor(k * pool.length / n), hi = Math.max(lo, Math.floor((k + 1) * pool.length / n) - 1);
+    let lo, hi;
+    if (k === 0) { lo = 0; hi = edge - 1; }
+    else if (k === n - 1) { lo = len - edge; hi = len - 1; }
+    else {
+      const a0 = edge, b0 = len - edge;     // orta bölge
+      lo = a0 + Math.floor((k - 1) * (b0 - a0) / (n - 2)); hi = Math.max(lo, a0 + Math.floor(k * (b0 - a0) / (n - 2)) - 1);
+    }
     out.push(pool[lo + Math.floor(rand() * (hi - lo + 1))]);
   }
   return out;
@@ -88,8 +96,9 @@ function startRound(room, now, rand) {
   const ids = room.players.map(p => p.id), n = ids.length;
   const offered = pickOffer(a, rd, n, rand).map(o => ({ id: o.id, ovr: o.ovr, by: null, paid: 0 }));
   const bids = {}; ids.forEach(id => { bids[id] = rd.type === "single" ? null : 0; });
-  a.round = { type: rd.type, offered, active: ids.slice(), bids, high: 0, highBy: null, turn: null, turnEnds: 0, botAt: 0, botMax: {},
-    sealed: {}, sealedAt: {}, endsAt: 0, seq: [], pos: 0 };
+  const order = shuffle(ids, rand);   // bu turun teklif sırası (ekranda soldan sağa)
+  a.round = { type: rd.type, offered, order, active: order.slice(), bids, high: 0, highBy: null, turn: null, turnEnds: 0, botAt: 0, botMax: {},
+    sealed: {}, sealedAt: {}, endsAt: 0, seq: order.slice(), pos: 0 };
   a.phase = "intro"; a.phaseEnds = now + T.intro;
 }
 
@@ -97,15 +106,14 @@ function beginBid(room, now, rand) {
   const a = room.auction, r = a.round, ids = room.players.map(p => p.id), n = ids.length;
   a.phase = "bid";
   if (r.type === "std") {
-    const s = a.rIdx % n;
-    r.active = ids.slice(s).concat(ids.slice(0, s));
+    r.active = r.order.slice();
     r.turn = r.active[0]; r.turnEnds = now + T.turn;
     setBot(room, now, rand);
   } else if (r.type === "sealed") {
     r.endsAt = now + T.sealed;
     ids.forEach(id => { if (isBot(room, id)) r.sealedAt[id] = now + (FAST ? 80 + rand() * 600 : 3000 + rand() * (T.sealed - 8000)); });
   } else {
-    r.seq = shuffle(ids, rand); r.pos = 0;
+    r.seq = r.order.slice(); r.pos = 0;
     r.turn = r.seq[0]; r.turnEnds = now + T.turn;
     setBot(room, now, rand);
   }
@@ -119,7 +127,7 @@ function assign(room, pid, id) {
 
 function endRound(room, now) {
   const a = room.auction, r = a.round;
-  a.last = { rIdx: a.rIdx, type: r.type, items: r.offered.map(o => Object.assign({}, o)), bids: Object.assign({}, r.bids) };
+  a.last = { rIdx: a.rIdx, type: r.type, order: r.order.slice(), items: r.offered.map(o => Object.assign({}, o)), bids: Object.assign({}, r.bids) };
   a.phase = "result"; a.phaseEnds = now + T.result;
 }
 
@@ -256,7 +264,7 @@ function tick(room, now, rand, onDone) {
         }
       });
       const all = room.players.every(p => p.id in r.sealed);
-      if (all || now >= r.endsAt) { resolveRanked(room, now, r.sealed, room.players.map(p => p.id)); return true; }
+      if (all || now >= r.endsAt) { resolveRanked(room, now, r.sealed, r.order); return true; }
       return changed;
     }
     if (now >= r.turnEnds) {
@@ -280,7 +288,7 @@ function view(room, meId) {
   const r = a.round;
   let round = null;
   if (r) {
-    round = { type: r.type, offered: a.phase === "intro" ? [] : r.offered, active: r.active, bids: r.bids, high: r.high, highBy: r.highBy, turn: r.turn, turnEnds: r.turnEnds, seq: r.seq, pos: r.pos, endsAt: r.endsAt };
+    round = { type: r.type, offered: a.phase === "intro" ? [] : r.offered, order: r.order, active: r.active, bids: r.bids, high: r.high, highBy: r.highBy, turn: r.turn, turnEnds: r.turnEnds, seq: r.seq, pos: r.pos, endsAt: r.endsAt };
     if (r.type === "sealed" && a.phase === "bid") {
       // kapalı teklif: başkalarının teklifleri gizli, sadece kimin verdiği görünür
       const sub = {}; room.players.forEach(p => { sub[p.id] = p.id in r.sealed; });
@@ -288,8 +296,10 @@ function view(room, meId) {
     }
   }
   return {
-    budgetStart: BUDGET, formation: a.formation, order: a.order.map(o => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: o.type })),
-    rIdx: a.rIdx, phase: a.phase, phaseEnds: a.phaseEnds, budget: a.budget, turnMs: T.turn, drawMs: T.draw,
+    budgetStart: BUDGET, formation: a.formation,
+    // ihale türü yalnızca sırası gelen turda (giriş ekranıyla birlikte) açıklanır
+    order: a.order.map((o, i) => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: i <= a.rIdx ? o.type : null })),
+    rIdx: a.rIdx, phase: a.phase, phaseEnds: a.phaseEnds, budget: { [meId]: a.budget[meId] },   // herkes yalnızca kendi bütçesini görür turnMs: T.turn, drawMs: T.draw,
     round, last: a.last
   };
 }

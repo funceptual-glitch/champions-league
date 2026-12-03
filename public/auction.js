@@ -46,14 +46,14 @@
     var rd = a.order[Math.max(0, a.rIdx)], budget = a.budget[me()];
     var chips = a.order.map(function (o, i) {
       var cls = i < a.rIdx || (i === a.rIdx && a.phase === "result") ? "done" : i === a.rIdx ? "cur" : "";
-      return '<span class="rc ' + cls + " ty-" + o.type + '">' + esc(o.lab) + "</span>";
+      return '<span class="rc ' + cls + '">' + esc(o.lab) + "</span>";
     }).join("");
     return '<div class="card au-hd"><div class="row">' +
       '<div class="stat"><small>Tur</small><b>' + (Math.max(0, a.rIdx) + 1) + " / " + a.order.length + "</b></div>" +
       '<span class="chip rl">' + esc(a.phase === "draw" ? a.formation : roleName(a, rd)) + "</span>" +
-      (a.phase === "draw" ? "" : '<span class="chip ty ty-' + rd.type + '">' + TYPE[rd.type] + "</span>") +
+      (a.phase === "draw" || !rd.type ? "" : '<span class="chip ty ty-' + rd.type + '">' + TYPE[rd.type] + "</span>") +
       '<div class="sp"></div><div class="stat"><small>Bütçen</small><b>' + budget + "$</b></div></div>" +
-      '<div class="rcs">' + chips + '</div><div class="rleg"><span class="ty-sealed">▮ Kapalı teklif</span><span class="ty-single">▮ Tek teklif</span></div></div>';
+      '<div class="rcs">' + chips + "</div></div>";
   }
 
   var RULES = {
@@ -68,7 +68,7 @@
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function rulesHTML() {
     return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3>' +
-      '<p class="mut" style="margin:0 0 8px">Bütçen 100$. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir.</p>' + rulesList("std") + "</div>";
+      '<p class="mut" style="margin:0 0 8px">Bütçen 100$. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Hangi turda hangisinin geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
   }
 
   function offeredHTML(a, kind, list) {
@@ -82,8 +82,10 @@
   // her katılımcının kutusu
   function peopleHTML(a, list) {
     var r = a.round, res = a.phase === "result";
-    return '<div class="au-ppl">' + App.st.players.map(function (p) {
-      var turn = a.phase === "bid" && r.turn === p.id, st = '<span class="mut">—</span>', small = a.budget[p.id] + "$", out = false;
+    var ids = res && a.last && a.last.order ? a.last.order : r.order;
+    return '<div class="au-ord mut">Teklif sırası soldan sağa</div><div class="au-ppl">' + ids.map(function (pid, ix) {
+      var p = pl(pid); if (!p) return "";
+      var turn = a.phase === "bid" && r.turn === p.id, st = '<span class="mut">—</span>', small = p.id === me() ? a.budget[p.id] + "$" : "", out = false;
       var got = list.filter(function (o) { return o.by === p.id; })[0];
       if (res) {
         var b = a.last.bids[p.id];
@@ -99,8 +101,8 @@
         var bb = r.bids[p.id];
         st = bb === null || bb === undefined ? '<span class="mut">' + (turn ? "Teklif veriyor" : "Bekliyor") + "</span>" : '<b class="bd">' + bb + "$</b>";
       }
-      if (turn) small += ' · <span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn";
-      return '<div class="pt ' + (turn ? "turn " : "") + (p.id === me() ? "me " : "") + (out ? "out" : "") + '"><div class="pn">' + esc(p.id === me() ? "Sen" : p.name) + "</div><div>" + st + "</div><small>" + small + "</small></div>";
+      if (turn) small += (small ? " · " : "") + '<span class="tmr">' + secs(r.turnEnds - App.now()) + "</span> sn";
+      return '<div class="pt ' + (turn ? "turn " : "") + (p.id === me() ? "me " : "") + (out ? "out" : "") + '"><i class="no">' + (ix + 1) + '</i><div class="pn">' + esc(p.id === me() ? "Sen" : p.name) + "</div><div>" + st + "</div><small>" + (small || "&nbsp;") + "</small></div>";
     }).join("") + "</div>";
   }
 
@@ -124,7 +126,7 @@
     var mine = r.turn === you;
     if (r.type === "single") {
       var pos = r.seq.indexOf(you), placed = r.bids[you] !== null && r.bids[you] !== undefined;
-      var seqTxt = '<div class="seq">' + r.seq.map(function (id, i) { return '<span class="' + (i === r.pos ? "cur" : i < r.pos ? "dn" : "") + '">' + (i + 1) + ". " + esc(id === you ? "Sen" : pname(id)) + "</span>"; }).join("") + "</div>";
+      var seqTxt = "";
       if (!mine) {
         return '<div class="card au-act">' + seqTxt + (placed ? "<b>Teklifin: " + r.bids[you] + "$.</b> " : "") + '<span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde. Senin sıran ' + (pos + 1) + ".</span>" +
           (r.highBy ? " En yüksek: <b>" + r.high + "$</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : "") + "</div>";

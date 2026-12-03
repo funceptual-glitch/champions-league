@@ -66,18 +66,22 @@
 
   // Kendi ses dosyaların: public/sounds/ içine konursa çalınır, yoksa sentetik ses kullanılır
   var clips = {}, clipTried = {};
-  function loadClip(name) {
+  function loadClip(name, tries) {
     if (clipTried[name] || !ctx) return;
     clipTried[name] = true;
-    var exts = ["mp3", "m4a", "wav", "ogg"], i = 0;
+    var exts = ["mp3", "m4a", "wav", "ogg"], i = 0, netFail = false;
     (function next() {
-      if (i >= exts.length) return;
+      if (i >= exts.length) {
+        // ağ hatası olduysa (dosya yok değil) birkaç kez tekrar dene, böylece ses kalıcı olarak eksik kalmaz
+        if (netFail && (tries || 0) < 4) setTimeout(function () { clipTried[name] = false; loadClip(name, (tries || 0) + 1); }, 3000);
+        return;
+      }
       fetch("/sounds/" + name + "." + exts[i++], { cache: "force-cache" }).then(function (r) {
         if (!r.ok) throw 0;
         return r.arrayBuffer();
       }).then(function (buf) {
         return new Promise(function (ok, no) { ctx.decodeAudioData(buf, ok, no); });
-      }).then(function (b) { clips[name] = b; }).catch(next);
+      }).then(function (b) { clips[name] = b; }).catch(function (e) { if (e !== 0) netFail = true; next(); });
     })();
   }
   function playClip(name, vol) {
@@ -147,6 +151,7 @@
       return playClip(names[k], 1);
     },
 
+    hasIntro: function () { return Object.keys(clips).some(function (k) { return /^giris\d+$/.test(k); }); },
     running: function () { return !!ctx && ctx.state === "running"; },
     setSound: function (on) {
       soundOn = !!on;
