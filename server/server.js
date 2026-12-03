@@ -114,7 +114,7 @@ function makeFixtures(n, r) {
     arr = [arr[0], arr[m - 1]].concat(arr.slice(1, m - 1));
   }
   const leg = swap => shuffle(rounds.slice(), r).map(rd => shuffle(rd.slice(), r).map(pr => swap ? [pr[1], pr[0]] : [pr[0], pr[1]]));
-  const flat = leg(false).concat(leg(true)).reduce((a, b) => a.concat(b), []);
+  const flat = leg(false).reduce((a, b) => a.concat(b), []);
   // üst üste aynı takımın oynamaması için basit düzeltme
   for (let i = 1; i < flat.length; i++) {
     const prev = flat[i - 1];

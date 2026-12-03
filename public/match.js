@@ -167,9 +167,9 @@
     }
     if (tabNow === "table") {
       var rows = standings(now);
-      h = '<div class="card"><table><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>P</th></tr>' +
+      h = '<div class="card"><table><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>Av</th><th>P</th></tr>' +
         rows.map(function (r, i) {
-          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar(D.COACHES[T[r.i].squad.coach]) + esc(r.name) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + '</td><td class="pt">' + r.p + "</td></tr>";
+          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar(D.COACHES[T[r.i].squad.coach]) + esc(r.name) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
         }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu biten maçlara göre güncellenir.</p></div>' +
         kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok");
     } else if (tabNow === "stats") {
@@ -594,7 +594,7 @@
       var first = L.matches[0];
       pre.innerHTML = '<div class="card draw"><div class="mut">Fikstür çekiliyor</div><div class="nm">' + (left <= 3 && first ? esc(T[first.h].name) + " – " + esc(T[first.a].name) : esc(show)) + '</div>' +
         '<div class="mut" style="margin-top:8px">' + (left <= 3 ? "İlk maç" : "Maçlar") + " " + left + " saniye sonra başlıyor</div>" +
-        '<div class="mut" style="margin-top:10px">' + T.length + " menajer, çift devre, " + L.matches.length + " maç</div></div>";
+        '<div class="mut" style="margin-top:10px">' + T.length + " menajer, herkes herkesle bir kez, " + L.matches.length + " maç</div></div>";
     }
     $("#mt").style.display = "none";
     drawPanel(false);
