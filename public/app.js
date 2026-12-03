@@ -132,7 +132,7 @@
     var out;
     if (Ro.tab === "COACH") {
       out = D.COACHES.slice().sort(function (a, b) { return b.price - a.price; }).map(function (c) {
-        return '<div class="pc ro"><div class="nm">' + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
+        return '<div class="pc ro"><div class="nm">' + avatar(c) + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
           '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "$</div></div>";
       }).join("");
     } else {
@@ -404,7 +404,7 @@
         var base = sqCost(sq) - (sq.coach != null ? D.COACHES[sq.coach].price : 0), rsv = 0;
         F.slots.forEach(function (s2, i) { if (sq.slots[i] == null) rsv += roleMin[s2.role]; });
         var ok = sel || base + c.price + rsv <= D.BUDGET;
-        return '<div class="pc ' + (sel ? "in " : "") + (ok ? "" : "dis") + '" data-c="' + c.id + '"><div class="nm">' + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
+        return '<div class="pc ' + (sel ? "in " : "") + (ok ? "" : "dis") + '" data-c="' + c.id + '"><div class="nm">' + avatar(c) + c.flag + " " + esc(c.name) + "<small>" + esc(c.note) + '</small></div><div class="ov">' + Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7) + "</div>" +
           '<div class="st">HÜC <b>' + c.atk + "</b> SAV <b>" + c.def + "</b> ORT <b>" + c.mid + "</b> PRES <b>" + c.pres + "</b> TAKTİK <b>" + c.tact + "</b> MOTİV <b>" + c.mot + "</b> DİSİPLİN <b>" + c.disc + '</b></div><div class="pr">' + c.price + "$</div></div>";
       }).join("");
     } else {

@@ -166,7 +166,7 @@
     } else if (tabNow === "squads") {
       var tm = T[lineupTeam] || T[0], sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
       h = '<div class="tabs">' + T.map(function (t, i) { return '<button class="' + (i === lineupTeam ? "on" : "") + '" data-team="' + i + '">' + esc(t.name) + "</button>"; }).join("") + "</div>" +
-        '<div class="card"><div class="row"><b style="font:800 24px var(--fd)">' + sq.formation + '</b><span class="sp mut">T.D: ' + co.flag + " " + esc(co.name) + "</span></div>" +
+        '<div class="card"><div class="row"><b style="font:800 24px var(--fd)">' + sq.formation + '</b><span class="sp mut">T.D: ' + App.avatar(co) + co.flag + " " + esc(co.name) + "</span></div>" +
         F.slots.map(function (s, i) {
           var p = D.PLAYERS[sq.slots[i]];
           return '<div class="lu"><span class="rl">' + s.lab + "</span><span>" + App.avatar(p) + p.flag + " " + esc(p.name) + '</span><b>' + p.ovr + "</b></div>";
