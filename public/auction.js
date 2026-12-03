@@ -177,17 +177,11 @@
     var tabs = App.st.players.map(function (p) {
       return '<button class="' + (teamSel === p.id ? "on" : "") + '" data-tm="' + p.id + '">' + esc(p.id === me() ? "Sen" : p.name) + "</button>";
     }).join("");
-    var pp = pl(teamSel) || pl(me()), sq = pp && pp.squad, rows = "";
-    if (sq) {
-      a.order.forEach(function (o, i) {
-        var e = null, ov = "";
-        if (o.kind === "coach") { if (sq.coach != null) { e = D.COACHES[sq.coach]; ov = ovrCoach(e); } }
-        else if (sq.slots[o.idx] != null) { e = D.PLAYERS[sq.slots[o.idx]]; ov = e.ovr; }
-        rows += '<div class="lu ' + (i === a.rIdx && a.phase !== "draw" ? "curr" : "") + '"><span class="rl">' + esc(o.lab) + "</span><span>" + (e ? App.avatar(e) + e.flag + " " + esc(e.name) : '<span class="mut">—</span>') + "</span><b>" + ov + "</b></div>";
-      });
-    }
+    var pp = pl(teamSel) || pl(me()), sq = pp && pp.squad, cur = null;
+    var ro = a.order[a.rIdx];
+    if (ro && ro.kind !== "coach" && a.phase !== "draw") cur = ro.idx;
     return '<h2>Kadrolar <span class="mut" style="font-size:16px">' + (sq ? sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0) : 0) + "/" + a.order.length + "</span></h2>" +
-      '<div class="tabs" id="atabs">' + tabs + '</div><div class="card" style="margin-top:0">' + rows + "</div>";
+      '<div class="tabs" id="atabs">' + tabs + '</div><div class="card" style="margin-top:0">' + (sq ? App.squadPitch(sq, { cur: cur }) : "") + "</div>";
   }
 
   /* ---------- çizim ---------- */

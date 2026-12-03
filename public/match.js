@@ -168,7 +168,7 @@
       var rows = standings(now);
       h = '<div class="card"><table><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>P</th></tr>' +
         rows.map(function (r, i) {
-          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + esc(r.name) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + '</td><td class="pt">' + r.p + "</td></tr>";
+          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar(D.COACHES[T[r.i].squad.coach]) + esc(r.name) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + '</td><td class="pt">' + r.p + "</td></tr>";
         }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu biten maçlara göre güncellenir.</p></div>' +
         kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok");
     } else if (tabNow === "stats") {
@@ -198,12 +198,8 @@
     } else if (tabNow === "squads") {
       var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
       h = '<div class="tabs">' + T.map(function (t, i) { return '<button class="' + (i === lineupTeam ? "on" : "") + '" data-team="' + i + '">' + esc(t.name) + "</button>"; }).join("") + "</div>" +
-        '<div class="card"><div class="row"><b style="font:800 24px var(--fd)">' + sq.formation + '</b><span class="sp mut">T.D: ' + App.avatar(co) + co.flag + " " + esc(co.name) + "</span></div>" +
-        (rt ? '<p class="mut" style="margin:6px 0 2px">Maç içi reyting · ' + (rt.mi + 1) + ". maç vs " + esc(rt.opp) + (rt.live ? " · canlı " + Math.floor(rt.t) + "'" : " · bitti") + "</p>" : "") +
-        F.slots.map(function (s, i) {
-          var p = D.PLAYERS[sq.slots[i]], rb = rt ? '<span class="rt ' + ratingCls(rt.r[i]) + '">' + rt.r[i].toFixed(1) + "</span>" : "";
-          return '<div class="lu"><span class="rl">' + s.lab + "</span><span>" + App.avatar(p) + p.flag + " " + esc(p.name) + '</span><span class="rr">' + rb + "<b>" + p.ovr + "</b></span></div>";
-        }).join("") + "</div>";
+        '<div class="card">' + (rt ? '<p class="mut" style="margin:0 0 4px">Maç içi reyting · ' + (rt.mi + 1) + ". maç vs " + esc(rt.opp) + (rt.live ? " · canlı " + Math.floor(rt.t) + "'" : " · bitti") + "</p>" : "") +
+        App.squadPitch(sq, { ratings: rt ? rt.r : null }) + "</div>";
     }
     el.innerHTML = h;
   }
@@ -518,7 +514,7 @@
     var slot = L.matchMs + L.gapMs;
 
     if (now < L.startAt) { drawPre(now); return; }
-    if (!preDone) { preDone = true; $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
+    if (!preDone) { preDone = true; if (window.SFX) window.SFX.music(false); $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
 
     var idx = Math.floor((now - L.startAt) / slot);
     if (idx > last || now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon

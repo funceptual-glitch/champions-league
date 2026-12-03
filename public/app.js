@@ -357,6 +357,21 @@
     var hue = (p.id * 47) % 360;
     return '<span class="av" style="background:hsl(' + hue + ',45%,32%)"><i>' + esc(ini) + '</i><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" loading="lazy" onerror="this.remove()"></span>';
   }
+  /* salt okunur saha dizilişi (kadro kurma ekranındaki gibi): fotoğraflı oyuncular + altında T.D */
+  App.squadPitch = function (sq, o) {
+    o = o || {};
+    var F = D.FORMATIONS[sq.formation], html = "";
+    F.slots.forEach(function (sl, i) {
+      var pos = slotPos(F, i), pid = sq.slots[i], p = pid != null ? D.PLAYERS[pid] : null;
+      var rt = p && o.ratings ? o.ratings[i] : null;
+      html += '<div class="slot ' + (p ? "f " : "") + (o.cur === i ? "cur" : "") + '" style="left:' + pos.x + "%;top:" + pos.y + '%">' +
+        '<div class="c">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span>" +
+        (rt != null ? '<span class="rt ' + (rt >= 9 ? "mx" : rt >= 7.5 ? "hi" : rt >= 6.3 ? "md" : "lo") + '">' + rt.toFixed(1) + "</span>" : "") + "</div>";
+    });
+    var co = sq.coach != null ? D.COACHES[sq.coach] : null, cov = co ? Math.round((co.atk + co.def + co.mid + co.pres + co.tact + co.mot + co.disc) / 7) : "";
+    return '<div class="row" style="margin:4px 0"><b style="font:800 24px var(--fd)">' + esc(sq.formation) + '</b><span class="sp mut" style="margin-left:8px">T.D: ' + (co ? avatar(co) + co.flag + " " + esc(co.name) + ' <b style="color:var(--acc)">' + cov + "</b>" : "—") + "</span></div>" +
+      '<div class="pitch">' + html + "</div>";
+  };
   App.avatar = avatar;
   function tagsOf(p) { return p.pos.map(function (t) { return D.LABEL[t]; }).join("/"); }
   App.tagsOf = tagsOf;
