@@ -171,3 +171,6 @@ body.home .card { background: rgba(10, 18, 52, .78); backdrop-filter: blur(6px);
 .evl > div:last-child { text-align: right; }
 .evl b { color: var(--acc); font-weight: 600; }
 .evl div > div { padding: 1px 0; }
+
+.gno { font: 700 22px var(--fd); color: var(--mut); letter-spacing: 2px; margin-top: 4px; }
+.gcd { font: 800 84px/1 var(--fd); color: var(--acc); margin-top: 10px; text-shadow: 0 0 26px #ffd23f55; }

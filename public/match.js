@@ -34,7 +34,7 @@
       '<div id="unl"></div><div id="pre"></div>' +
       '<div id="mt" style="display:none">' +
       '<div class="sb"><div class="tm"><span id="hn"></span><i id="hc"></i></div><div class="sc" id="sc">0 – 0</div><div class="tm"><span id="an"></span><i id="ac"></i></div></div>' +
-      '<div class="evl"><div id="evh"></div><div id="eva"></div></div><div class="clock" id="clk">0\'</div><div class="cvw"><canvas class="pitchcv" id="cv"></canvas></div><div class="next" id="nx"></div></div>' +
+      '<div class="evl"><div id="evh"></div><div id="eva"></div></div><div class="clock" id="clk">0\'</div><div class="cvw"><canvas class="pitchcv" id="cv"></canvas></div><div class="next" id="nx"></div></div><div id="gap" style="display:none"></div>' +
       '<div id="fin"></div>' +
       '<div class="tabs" id="ltabs" style="margin-top:10px"></div><div id="panel"></div>';
     function sndBtn() {
@@ -462,7 +462,7 @@
   }
 
   /* ---------- ana döngü ---------- */
-  var preTick = 0, soundTick = -1;
+  var preTick = 0, soundTick = -1, gapKey = -1;
   function frame(ts) {
     raf = requestAnimationFrame(frame);
     if (!L || !App.st || !$("#app")) return;
@@ -475,10 +475,10 @@
     if (!preDone) { preDone = true; $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
 
     var idx = Math.floor((now - L.startAt) / slot);
-    if (idx > last) idx = last + 1;
+    if (idx > last || now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
 
     if (idx <= last) {
-      if (idx !== curIdx) { curIdx = idx; setMatch(idx, now); }
+      if (idx !== curIdx) { curIdx = idx; $("#mt").style.display = ""; $("#gap").style.display = "none"; gapKey = -1; setMatch(idx, now); }
       var m = L.matches[idx], el = now - m.s, over = el >= L.matchMs, min = clamp(el / L.matchMs * 90, 0, 90);
       var dt = Math.min(50, V.last ? ts - V.last : 16); V.last = ts;
       // olayları ateşle
@@ -502,6 +502,19 @@
         nx.textContent = "Sıradaki: " + T[nm.h].name + " – " + T[nm.a].name + " (" + Math.max(0, Math.ceil((nm.s - now) / 1000)) + " sn)";
       } else if (!over && idx < last) nx.textContent = "Maç " + (idx + 1) + "/" + L.matches.length;
       else if (idx === last) nx.textContent = over ? "Son maç bitti, şampiyon açıklanıyor…" : "Son maç " + (idx + 1) + "/" + L.matches.length;
+      // maçlar arası 10 saniye: simülasyon yerine sıradaki maç bilgisi
+      if (over && idx < last) {
+        var nm2 = L.matches[idx + 1], secs = Math.max(0, Math.ceil((nm2.s - now) / 1000)), gp = $("#gap");
+        if (gp.style.display === "none") { $("#mt").style.display = "none"; gp.style.display = ""; }
+        if (gapKey !== secs + ":" + idx) {
+          gapKey = secs + ":" + idx;
+          gp.innerHTML = '<div class="card draw"><div class="mut">Sıradaki maç</div><div class="gno">' + (idx + 2) + " / " + L.matches.length + '</div>' +
+            '<div class="nm"><span style="color:' + T[nm2.h].color + '">' + esc(T[nm2.h].name) + '</span> – <span style="color:' + T[nm2.a].color + '">' + esc(T[nm2.a].name) + '</span></div>' +
+            '<div class="gcd">' + secs + '</div><div class="mut" style="margin-top:6px">Önceki maç: ' + esc(T[m.h].name) + " " + m.sc[0] + " – " + m.sc[1] + " " + esc(T[m.a].name) + "</div></div>";
+        }
+        drawPanel(false);
+        return;
+      }
       updateV(dt, now); drawV();
       drawPanel(false);
       return;
@@ -563,7 +576,7 @@
     var el = document.createElement("div"); el.className = "over"; el.innerHTML = '<canvas></canvas>'; document.body.appendChild(el);
     var cv = el.firstChild, dpr = window.devicePixelRatio || 1, W = window.innerWidth, H = window.innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; var c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
-    celeb = { el: el, c: c, W: W, H: H, w: w, t0: now, fw: [], conf: [], cannon: [], nextFw: 0, flashes: [], crowd: [], shots: {} };
+    celeb = { el: el, c: c, W: W, H: H, w: w, t0: L.champAt, fw: [], conf: [], cannon: [], nextFw: 0, flashes: [], crowd: [], shots: {} };
     // tribün: koyu seyirci noktaları, bazıları fotoğraf flaşı gibi yanıp söner
     var rows = 9, top = H * .04, bot = H * .46;
     for (var r = 0; r < rows; r++) {
