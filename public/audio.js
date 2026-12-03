@@ -11,7 +11,7 @@
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       try { ctx = new AC(); } catch (e) { return null; }
-      master = ctx.createGain(); master.gain.value = 0.85; master.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = 0.85; var comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 10; comp.attack.value = 0.003; comp.release.value = 0.2; master.connect(comp); comp.connect(ctx.destination);
       var len = ctx.sampleRate * 2;
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       var d = noiseBuf.getChannelData(0);
@@ -174,26 +174,34 @@
     goal: function (seed, special) {
       if (!ensure()) return;
       var t = ctx.currentTime;
+      // gol5 yalnızca özel oyuncu (Arda Güler) gol atınca çalar, diğer goller gol1-gol4 arasından seçilir
+      var gn = Object.keys(clips).filter(function (k) { return /^gol\d*$/.test(k) && k !== "gol5"; }).sort();
+      var name = (special && clips.gol5) ? "gol5" : (gn.length ? gn[Math.abs(seed | 0) % gn.length] : null);
+      if (name && clips[name]) {
+        // kendi klibin çalarken diğer sesler kısık kalır ki spiker net duyulsun
+        playClip(name, name === "gol5" ? 2.0 : 1.8);
+        crowd(0.35, 0.3, 4);
+        SFX.cheer(0.25);
+        return;
+      }
       crowd(1.0, 0.3, 4.5);
       burst(900, 0.5, 2.2, 0.28, "bandpass", t + 0.05);
       var chord = [261.6, 329.6, 392, 523.3];
       chord.forEach(function (f, i) { tone(f, t + 0.1 + i * 0.07, 0.9, 0.1, "sawtooth"); });
       tone(130.8, t + 0.1, 1.0, 0.16, "square");
       SFX.cheer();
-      // gol5 yalnızca özel oyuncu (Arda Güler) gol atınca çalar, diğer goller gol1-gol4 arasından seçilir
-      var gn = Object.keys(clips).filter(function (k) { return /^gol\d*$/.test(k) && k !== "gol5"; }).sort();
-      if (special && clips.gol5 && playClip("gol5", 1)) return;
-      if (!gn.length || !playClip(gn[Math.abs(seed | 0) % gn.length], 1)) SFX.goalCry();
+      SFX.goalCry();
     },
     // taraftar sevinci: kalabalık uğultusu, bağırışlar, alkış
-    cheer: function () {
+    cheer: function (sc) {
       if (!ensure()) return;
+      sc = sc == null ? 1 : sc;
       var t = ctx.currentTime, i;
       // büyüyen kalabalık gürültüsü
       var n = noise(), f = ctx.createBiquadFilter(), g = ctx.createGain();
       f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 0.5;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.55, t + 0.5);
-      g.gain.setValueAtTime(0.55, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 5);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.55 * sc, t + 0.5);
+      g.gain.setValueAtTime(0.55 * sc, t + 1.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 5);
       n.connect(f); f.connect(g); g.connect(master); n.start(t); n.stop(t + 5.2);
       // "aaa" diyen seyirciler: bir sürü hafif detune edilmiş ses
       for (i = 0; i < 9; i++) {
@@ -202,11 +210,11 @@
         o.type = "sawtooth"; o.frequency.setValueAtTime(base, st); o.frequency.linearRampToValueAtTime(base * 1.25, st + 1.2);
         o.frequency.linearRampToValueAtTime(base * 1.1, st + 3);
         bp.type = "bandpass"; bp.frequency.value = 700 + Math.random() * 300; bp.Q.value = 2.2;
-        og.gain.setValueAtTime(0.0001, st); og.gain.linearRampToValueAtTime(0.05, st + 0.4); og.gain.exponentialRampToValueAtTime(0.0001, st + 3.2);
+        og.gain.setValueAtTime(0.0001, st); og.gain.linearRampToValueAtTime(0.05 * sc, st + 0.4); og.gain.exponentialRampToValueAtTime(0.0001, st + 3.2);
         o.connect(bp); bp.connect(og); og.connect(master); o.start(st); o.stop(st + 3.3);
       }
       // alkış
-      for (i = 0; i < 26; i++) burst(1800 + Math.random() * 2500, 1.5, 0.05, 0.1 + Math.random() * 0.08, "bandpass", t + 0.6 + i * 0.09 + Math.random() * 0.05);
+      for (i = 0; i < 26; i++) burst(1800 + Math.random() * 2500, 1.5, 0.05, (0.1 + Math.random() * 0.08) * sc, "bandpass", t + 0.6 + i * 0.09 + Math.random() * 0.05);
     },
     // sentetik "gooool" bağırışı (ses sentezi, kayıt değil)
     goalCry: function () {
