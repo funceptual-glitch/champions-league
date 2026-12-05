@@ -27,7 +27,7 @@
   var FLAG = { ITA: "🇮🇹", GER: "🇩🇪", ESP: "🇪🇸", CZE: "🇨🇿", URU: "🇺🇾", DEN: "🇩🇰", BEL: "🇧🇪", BRA: "🇧🇷", ENG: "🇬🇧",
     CRO: "🇭🇷", CAN: "🇨🇦", POR: "🇵🇹", FRA: "🇫🇷", NED: "🇳🇱", ARG: "🇦🇷", ECU: "🇪🇨", COL: "🇨🇴", MAR: "🇲🇦",
     RUS: "🇷🇺", NIR: "🇬🇧", WAL: "🇬🇧", EGY: "🇪🇬", TUR: "🇹🇷", GEO: "🇬🇪", NOR: "🇳🇴", NGA: "🇳🇬", CMR: "🇨🇲",
-    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪", SUI: "🇨🇭", KOR: "🇰🇷", GUI: "🇬🇳", SVN: "🇸🇮" };
+    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪", SUI: "🇨🇭", KOR: "🇰🇷", GUI: "🇬🇳", SVN: "🇸🇮", ROU: "🇷🇴" };
 
   var TAG = { KL: "GK", STP: "CB", SGB: "RB", SLB: "LB", DOS: "DM", MO: "CM", OOS: "AM", SGK: "RW", SLK: "LW", SF: "ST" };
 
@@ -72,7 +72,7 @@
   P("Joško Gvardiol", "CRO", 185, "SLB,STP", 86, 80, 52, 70, 72, 86, 82);
 
   // ---- Stoperler (Maldini yukarıda, bir kez)
-  P("Franz Beckenbauer", "GER", 181, "STP,DOS,MO", 97, 76, 70, 92, 85, 92, 82);
+  P("Franz Beckenbauer", "GER", 181, "DOS,MO", 97, 76, 70, 92, 85, 92, 82);
   P("Franco Baresi", "ITA", 176, "STP,DOS", 94, 72, 55, 80, 72, 95, 80);
   P("Sergio Ramos", "ESP", 184, "STP,SGB", 93, 77, 66, 74, 66, 92, 90);
   P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
@@ -91,7 +91,7 @@
   P("Cafu", "BRA", 176, "SGB,SGK", 93, 85, 65, 76, 78, 84, 90);
   P("Dani Alves", "BRA", 172, "SGB,SGK,MO", 92, 82, 70, 86, 86, 78, 76);
   P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 78, 60, 88, 80, 88, 72);
-  P("Javier Zanetti", "ARG", 177, "SGB,DOS,STP,MO", 90, 76, 55, 76, 72, 88, 88);
+  P("Javier Zanetti", "ARG", 177, "SGB,DOS,MO", 90, 76, 55, 76, 72, 88, 88);
   P("Lilian Thuram", "FRA", 184, "SGB,STP", 90, 80, 40, 68, 66, 92, 86);
   P("Dani Carvajal", "ESP", 173, "SGB", 87, 82, 52, 74, 72, 84, 78);
   P("Maicon", "BRA", 184, "SGB,SGK", 88, 86, 68, 70, 74, 80, 88);
@@ -100,11 +100,11 @@
   P("Trent Alexander-Arnold", "ENG", 180, "SGB,MO", 87, 76, 70, 93, 76, 72, 68);
 
   // ---- Defansif orta sahalar (6 numara)
-  P("Frank Rijkaard", "NED", 190, "DOS,STP,MO", 91, 68, 62, 80, 74, 88, 90);
+  P("Frank Rijkaard", "NED", 190, "DOS,MO", 91, 68, 62, 80, 74, 88, 90);
   P("Claude Makélélé", "FRA", 174, "DOS", 90, 70, 45, 76, 66, 93, 82);
   P("Sergio Busquets", "ESP", 189, "DOS", 91, 56, 52, 90, 78, 86, 74);
   P("Patrick Vieira", "FRA", 193, "DOS,MO", 92, 72, 66, 82, 76, 88, 94);
-  P("Lothar Matthäus", "GER", 174, "DOS,MO,STP", 93, 74, 84, 88, 80, 86, 90);
+  P("Lothar Matthäus", "GER", 174, "DOS,MO", 93, 74, 84, 88, 80, 86, 90);
   P("N'Golo Kanté", "FRA", 168, "DOS,MO", 90, 80, 52, 74, 76, 92, 90);
   P("Rodri", "ESP", 191, "DOS,MO", 92, 62, 70, 90, 78, 88, 86);
   P("Joshua Kimmich", "GER", 177, "DOS,MO,SGB", 90, 72, 70, 90, 80, 82, 78);
@@ -175,6 +175,10 @@
   P("Samuel Eto'o", "CMR", 180, "SF,SGK,SLK", 91, 90, 90, 74, 86, 40, 78);
   P("Zlatan Ibrahimović", "SWE", 195, "SF,OOS", 92, 76, 90, 82, 90, 40, 90);
   P("Didier Drogba", "CIV", 189, "SF", 90, 80, 88, 70, 80, 42, 94);
+  P("Ibrahim Yattara", "GUI", 178, "SF", 99, 93, 99, 88, 94, 40, 88);
+  P("Gheorghe Hagi", "ROU", 174, "OOS", 99, 84, 96, 99, 98, 50, 74);
+  P("Ricardo Quaresma", "POR", 175, "SGK", 99, 96, 93, 92, 99, 40, 70);
+  P("Alex de Souza", "BRA", 175, "OOS", 99, 78, 94, 99, 96, 50, 72);
 
   // ---- Daha düşük güçlü oyuncular (açık artırmada güçler arasında belirgin fark olsun diye). Yeni oyuncular buraya eklenir.
   var BASE = list.length;
