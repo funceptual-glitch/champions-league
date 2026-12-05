@@ -431,7 +431,7 @@
           var gname = D.PLAYERS[T[ti].squad.slots[e[3]]].name, gcount = 0;
           var upto = m.ev.indexOf(e); m.ev.forEach(function (x, xi) { if (xi <= upto && x[1] === "G" && x[2] === side && x[3] === e[3]) gcount++; });
           goalCard(gname, e, ti, col);
-          V.crowd = V.t + 2800;
+          V.crowd = V.t + 2000; V.crowdCol = col;
           SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler", gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : "");
           try { if (navigator.vibrate) navigator.vibrate([70, 40, 160]); } catch (x) { /* */ }
         });
@@ -519,9 +519,15 @@
     for (var i = 0; i < 2; i++) V.push[i] += ((V.poss === i ? 1 : 0) - V.push[i]) * .03;
     V.parts.forEach(function (p) { p.vy += .22; p.x += p.vx; p.y += p.vy; p.life -= p.dec; });
     V.parts = V.parts.filter(function (p) { return p.life > 0 && p.y < V.h + 20; });
-    if (V.t < V.crowd) { for (var sq = 0; sq < 2; sq++) V.sparks.push({ x: Math.random() * V.w, y: Math.random() < .5 ? 4 + Math.random() * V.h * .12 : V.h - 4 - Math.random() * V.h * .12, s: 2 + Math.random() * 3, life: 1, dec: .05 + Math.random() * .05 }); }
-    V.sparks.forEach(function (q) { q.life -= q.dec; });
-    V.sparks = V.sparks.filter(function (q) { return q.life > 0; });
+    if (V.t < V.crowd) {
+      var fp = ["#ff3b1f", "#ff7a1c", "#ffb81c", "#ffd23f", "#ffffff", V.crowdCol || "#ff7a1c"];
+      for (var sq = 0; sq < 5; sq++) {
+        var top = sq % 2 === 0;
+        V.sparks.push({ x: Math.random() * V.w, y: top ? 2 : V.h - 2, vx: (Math.random() - .5) * 2.2, vy: top ? 1.2 + Math.random() * 2.6 : -(2 + Math.random() * 3.6), s: 3 + Math.random() * 3, life: 1, dec: .012 + Math.random() * .012, c: fp[Math.floor(Math.random() * fp.length)], r: Math.random() * 6.28, vr: (Math.random() - .5) * .5, up: !top });
+      }
+    }
+    V.sparks.forEach(function (q) { q.x += q.vx + Math.sin(q.life * 14 + q.r) * .6; q.y += q.vy; if (q.up) q.vy += .06; else q.vy += .03; q.r += q.vr; q.life -= q.dec; });
+    V.sparks = V.sparks.filter(function (q) { return q.life > 0 && q.y > -10 && q.y < V.h + 10; });
     V.shake *= .9; V.flash *= .92;
     V.dots.forEach(function (ds) { ds.forEach(function (d) { d.hl *= .96; }); });
     moveDots();
@@ -564,7 +570,11 @@
       if (eg >= 1) V.edge = null;
       else { c.save(); c.globalAlpha = (1 - eg) * .8; c.strokeStyle = V.edge.c; c.lineWidth = 10; c.shadowColor = V.edge.c; c.shadowBlur = 24; c.strokeRect(3, 3, w - 6, h - 6); c.restore(); }
     }
-    V.sparks.forEach(function (q) { c.globalAlpha = Math.max(0, q.life); c.fillStyle = "#fff"; c.beginPath(); c.arc(q.x, q.y, q.s * q.life + .5, 0, 6.283); c.fill(); });
+    V.sparks.forEach(function (q) {
+      c.save(); c.globalAlpha = Math.min(1, q.life * 1.6); c.translate(q.x, q.y); c.rotate(q.r); c.fillStyle = q.c;
+      if (q.up) { c.shadowColor = q.c; c.shadowBlur = 8; c.beginPath(); c.arc(0, 0, q.s * .45, 0, 6.283); c.fill(); } else c.fillRect(-q.s / 2, -q.s / 4, q.s, q.s / 2);
+      c.restore();
+    });
     c.globalAlpha = 1;
     if (V.flash > .02) { c.fillStyle = "rgba(255,255,255," + V.flash + ")"; c.fillRect(0, 0, w, h); }
     if (V.card) {
