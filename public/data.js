@@ -90,7 +90,7 @@
   // ---- Sağ bekler
   P("Cafu", "BRA", 176, "SGB,SGK", 93, 85, 65, 76, 78, 84, 90);
   P("Dani Alves", "BRA", 172, "SGB,SGK,MO", 92, 82, 70, 86, 86, 78, 76);
-  P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 79, 61, 84, 86, 88, 68);
+  P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 86, 61, 84, 86, 88, 68);
   P("Javier Zanetti", "ARG", 177, "SGB,DOS,STP", 90, 76, 55, 76, 72, 88, 88);
   P("Lilian Thuram", "FRA", 184, "SGB,STP", 90, 80, 40, 68, 66, 92, 86);
   P("Dani Carvajal", "ESP", 173, "SGB", 87, 81, 55, 79, 81, 83, 81);
