@@ -409,8 +409,8 @@
         later(200, function () { SFX.miss(); });
       }
       var tc = k === "G" ? "#3ecf8e" : k === "S" ? "#9fb3ff" : k === "P" ? "#ffd23f" : k === "B" ? "#ffffff" : "#ff7a7a";
-      V.shots.push({ x0: V.ball.x, y0: V.ball.y, x1: V.ball.tx, y1: V.ball.ty, c: tc, t0: V.t, w: k === "G" ? 4 : 2.5 });
-      if (V.shots.length > 6) V.shots.shift();
+      if (k !== "B") V.shots.push({ x0: sx, y0: sy, x1: V.ball.tx, y1: V.ball.ty, c: tc, t0: V.t, w: k === "G" ? 3 : 2 });
+      if (V.shots.length > 4) V.shots.shift();
       if (k === "S" || k === "P") V.edge = { c: tc, t0: V.t };
       if (k === "S") V.shake = Math.max(V.shake, 4);
     });
@@ -496,9 +496,9 @@
     c.fillStyle = "rgba(255,255,255,.92)"; c.fillRect(0, h * .43, 6, h * .14); c.fillRect(w - 6, h * .43, 6, h * .14);
     var r = Math.max(5, w * .016);
     V.shots.forEach(function (sh) {
-      var ag = (V.t - sh.t0) / 2200; if (ag >= 1) return;
+      var ag = (V.t - sh.t0) / 1100; if (ag >= 1) return;
       c.save(); c.globalAlpha = (1 - ag) * .9; c.strokeStyle = sh.c; c.lineWidth = sh.w; c.lineCap = "round"; c.shadowColor = sh.c; c.shadowBlur = 10;
-      c.beginPath(); c.moveTo(sh.x0 * w, sh.y0 * h); c.lineTo(sh.x0 * w + (sh.x1 - sh.x0) * w * Math.min(1, ag * 6 + .15), sh.y0 * h + (sh.y1 - sh.y0) * h * Math.min(1, ag * 6 + .15)); c.stroke(); c.restore();
+      c.beginPath(); c.moveTo(sh.x0 * w, sh.y0 * h); c.lineTo(sh.x0 * w + (sh.x1 - sh.x0) * w * Math.min(1, ag * 10 + .1), sh.y0 * h + (sh.y1 - sh.y0) * h * Math.min(1, ag * 10 + .1)); c.stroke(); c.restore();
     });
     for (var i = 0; i < 2; i++) {
       var ti = i === 0 ? V.m.h : V.m.a, col = T[ti].color;
