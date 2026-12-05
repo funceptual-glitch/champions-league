@@ -320,7 +320,7 @@
       log: [[], []], ball: { x: .5, y: .5, tx: .5, ty: .5, k: .05 }, trail: [], shots: [], crowd: 0, sparks: [], edge: null, act: false, actUntil: 0, dots: [buildDots(m.h, 0), buildDots(m.a, 1)], nextPass: 0, flipAt: 0, t: 0, last: 0,
       pa: m.bl.length ? m.bl[0][0] : .5, goalSay: 0
     };
-    [m.h, m.a].forEach(function (ti2) { T[ti2].squad.slots.forEach(function (pid) { var pl = pid != null && D.PLAYERS[pid]; if (pl && GOAL_VID[pl.name]) { try { fetch(GOAL_VID[pl.name], { cache: "force-cache" }).catch(function () { /* */ }); } catch (xv) { /* */ } } }); });
+    [m.h, m.a].forEach(function (ti2) { T[ti2].squad.slots.forEach(function (pid) { var pl = pid != null && D.PLAYERS[pid]; if (pl && GOAL_VID[pl.name]) prefetchVideo(GOAL_VID[pl.name]); }); });
     $("#hn").textContent = T[m.h].name; $("#an").textContent = T[m.a].name;
     $("#hc").style.background = T[m.h].color; $("#ac").style.background = T[m.a].color;
     $("#sc").textContent = "0 – 0";
@@ -375,14 +375,19 @@
   }
   // Özel gol videoları: oyuncu gol atınca saha kutusunun üstünde oynar
   var GOAL_VID = { "Cristiano Ronaldo": "/img/ronaldo-goal.mp4" };
+  var VIDBLOB = {};
+  function prefetchVideo(src) {
+    if (VIDBLOB[src] != null) return; VIDBLOB[src] = "";
+    try { fetch(src).then(function (r) { return r.blob(); }).then(function (b) { VIDBLOB[src] = URL.createObjectURL(b); }).catch(function () { VIDBLOB[src] = null; }); } catch (x) { VIDBLOB[src] = null; }
+  }
   function playGoalVideo(src) {
     var host = $(".cvw"); if (!host || host.querySelector(".gvid")) return;
-    var v = document.createElement("video"); v.className = "gvid"; v.src = src; v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.preload = "auto";
+    var v = document.createElement("video"); v.className = "gvid"; v.src = VIDBLOB[src] || src; v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.preload = "auto";
     var done = function () { v.classList.add("out"); setTimeout(function () { v.remove(); }, 300); };
     v.onended = done; v.onerror = done;
     host.appendChild(v);
     var pr = v.play(); if (pr && pr.catch) pr.catch(done);
-    setTimeout(function () { if (v.parentNode) done(); }, 6500);
+    setTimeout(function () { if (v.parentNode) done(); }, 9000);
   }
   function later(ms, fn) { setTimeout(function () { if (V) fn(); }, ms); }
   function banner(t, sub, c, d, big, prio) {
@@ -443,7 +448,7 @@
           var gname = D.PLAYERS[T[ti].squad.slots[e[3]]].name, gcount = 0;
           var upto = m.ev.indexOf(e); m.ev.forEach(function (x, xi) { if (xi <= upto && x[1] === "G" && x[2] === side && x[3] === e[3]) gcount++; });
           goalCard(gname, e, ti, col);
-          if (GOAL_VID[gname]) later(900, function () { playGoalVideo(GOAL_VID[gname]); });
+          if (GOAL_VID[gname]) playGoalVideo(GOAL_VID[gname]);
           V.crowd = V.t + 2000; V.crowdCol = col;
           SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler", gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : "");
           try { if (navigator.vibrate) navigator.vibrate([70, 40, 160]); } catch (x) { /* */ }
