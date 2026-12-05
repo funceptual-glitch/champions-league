@@ -287,6 +287,9 @@
       log: [[], []], ball: { x: .5, y: .5, tx: .5, ty: .5, k: .05 }, trail: [], shots: [], crowd: 0, sparks: [], edge: null, act: false, actUntil: 0, dots: [buildDots(m.h, 0), buildDots(m.a, 1)], nextPass: 0, flipAt: 0, t: 0, last: 0,
       pa: m.bl.length ? m.bl[0][0] : .5, goalSay: 0
     };
+    var wh = 2166136261, ws = String(App.st.code) + ":" + idx;
+    for (var wi = 0; wi < ws.length; wi++) { wh ^= ws.charCodeAt(wi); wh = Math.imul(wh, 16777619); }
+    V.wx = WX[((wh >>> 0) % 100) < 30 ? 0 : (((wh >>> 8) % 4) + 1)];   // %30 açık, kalanı eşit dağılımlı
     $("#hn").textContent = T[m.h].name; $("#an").textContent = T[m.a].name;
     $("#hc").style.background = T[m.h].color; $("#ac").style.background = T[m.a].color;
     $("#sc").textContent = "0 – 0";
@@ -302,7 +305,7 @@
       V.introDone = el >= 6000;      // girişe 6 saniyeden az kaldıysa giriş sesi yine de çalınır
       tryIntro();
     } else {
-      feedAdd(0, T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
+      feedAdd(0, T[m.h].name + " - " + T[m.a].name + " maçı başladı · " + V.wx.t, "m");
       SFX.longWhistle(); tryIntro();
     }
     if (tabNow === "match") drawPanel(true);
@@ -338,6 +341,38 @@
       $("#sc").textContent = sc[0] + " – " + sc[1];
     }
     if (!silent) animEvent(e);
+  }
+  var WX = [{ k: "clear", t: "Açık hava" }, { k: "rain", t: "Yağmurlu hava" }, { k: "snow", t: "Karlı hava" }, { k: "night", t: "Gece maçı, projektör ışıkları" }, { k: "fog", t: "Sisli hava" }];
+  function wxHash(i, a) { var x = Math.sin(i * 12.9898 + a * 78.233) * 43758.5453; return x - Math.floor(x); }
+  function drawWeather(c, w, h) {
+    var k = V.wx && V.wx.k; if (!k || k === "clear") return;
+    var t = V.t;
+    if (k === "night") {
+      c.fillStyle = "rgba(4,10,40,.38)"; c.fillRect(0, 0, w, h);
+      [[0, 0], [w, 0], [0, h], [w, h]].forEach(function (p, q) {
+        var g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], w * .5); var fl = .5 + .08 * Math.sin(t / 900 + q);
+        g.addColorStop(0, "rgba(255,244,200," + fl + ")"); g.addColorStop(1, "rgba(255,244,200,0)");
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+      });
+    } else if (k === "rain") {
+      c.fillStyle = "rgba(10,25,50,.2)"; c.fillRect(0, 0, w, h);
+      c.strokeStyle = "rgba(200,220,255,.5)"; c.lineWidth = 1; c.beginPath();
+      for (var i = 0; i < 90; i++) {
+        var x = wxHash(i, 1) * (w + 40) - 20 + ((t * .08 + i * 7) % 30), y = (wxHash(i, 2) * h + t * (.5 + wxHash(i, 3) * .3)) % (h + 20) - 10;
+        c.moveTo(x, y); c.lineTo(x - 4, y + 12);
+      }
+      c.stroke();
+    } else if (k === "snow") {
+      c.fillStyle = "rgba(235,245,255,.14)"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "rgba(255,255,255,.9)";
+      for (var j = 0; j < 70; j++) {
+        var sx = (wxHash(j, 4) * w + Math.sin(t / 700 + j) * 14 + w) % w, sy = (wxHash(j, 5) * h + t * (.05 + wxHash(j, 6) * .06)) % h;
+        c.beginPath(); c.arc(sx, sy, 1.2 + wxHash(j, 7) * 2, 0, 6.283); c.fill();
+      }
+    } else if (k === "fog") {
+      var gf = c.createLinearGradient(0, 0, 0, h); gf.addColorStop(0, "rgba(220,230,235,.32)"); gf.addColorStop(.5, "rgba(220,230,235,.14)"); gf.addColorStop(1, "rgba(220,230,235,.32)");
+      c.fillStyle = gf; c.fillRect(0, 0, w, h);
+    }
   }
   function later(ms, fn) { setTimeout(function () { if (V) fn(); }, ms); }
   function banner(t, sub, c, d, big, prio) {
@@ -521,6 +556,7 @@
     V.trail.forEach(function (t, q) { c.beginPath(); c.arc(t.x * w, t.y * h, r * .5 * (q / V.trail.length), 0, 6.283); c.fillStyle = "rgba(255,255,255," + (q / V.trail.length * .5) + ")"; c.fill(); });
     c.beginPath(); c.arc(b.x * w + 1, b.y * h + 2, r * .7, 0, 6.283); c.fillStyle = "rgba(0,0,0,.35)"; c.fill();
     c.beginPath(); c.arc(b.x * w, b.y * h, r * .7, 0, 6.283); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#111"; c.stroke();
+    drawWeather(c, w, h);
     V.parts.forEach(function (p) { c.globalAlpha = Math.max(0, p.life); c.fillStyle = p.c; c.fillRect(p.x, p.y, p.s, p.s); });
     c.globalAlpha = 1;
     if (V.edge) {
