@@ -277,7 +277,7 @@
     var m = L.matches[idx];
     V = {
       idx: idx, m: m, ei: 0, feed: [], half: false, full: false, shake: 0, flash: 0, parts: [], banner: null, card: null, poss: 0, push: [0, 0],
-      log: [[], []], ball: { x: .5, y: .5, tx: .5, ty: .5, k: .05 }, trail: [], act: false, actUntil: 0, dots: [buildDots(m.h, 0), buildDots(m.a, 1)], nextPass: 0, flipAt: 0, t: 0, last: 0,
+      log: [[], []], ball: { x: .5, y: .5, tx: .5, ty: .5, k: .05 }, trail: [], shots: [], crowd: 0, sparks: [], edge: null, act: false, actUntil: 0, dots: [buildDots(m.h, 0), buildDots(m.a, 1)], nextPass: 0, flipAt: 0, t: 0, last: 0,
       pa: m.bl.length ? m.bl[0][0] : .5, goalSay: 0
     };
     $("#hn").textContent = T[m.h].name; $("#an").textContent = T[m.a].name;
@@ -390,6 +390,8 @@
           banner("GOL!", pname(ti, e[3]) + "  " + Math.floor(e[0]) + "'", col, 2600, true, 3);
           var gname = D.PLAYERS[T[ti].squad.slots[e[3]]].name, gcount = 0;
           var upto = m.ev.indexOf(e); m.ev.forEach(function (x, xi) { if (xi <= upto && x[1] === "G" && x[2] === side && x[3] === e[3]) gcount++; });
+          goalCard(gname, e, ti, col);
+          V.crowd = V.t + 2800;
           SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler", gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : "");
           try { if (navigator.vibrate) navigator.vibrate([70, 40, 160]); } catch (x) { /* */ }
         });
@@ -406,7 +408,22 @@
         V.ball.tx = gx; V.ball.ty = Math.random() < .5 ? .15 : .85;
         later(200, function () { SFX.miss(); });
       }
+      var tc = k === "G" ? "#3ecf8e" : k === "S" ? "#9fb3ff" : k === "P" ? "#ffd23f" : k === "B" ? "#ffffff" : "#ff7a7a";
+      V.shots.push({ x0: V.ball.x, y0: V.ball.y, x1: V.ball.tx, y1: V.ball.ty, c: tc, t0: V.t, w: k === "G" ? 4 : 2.5 });
+      if (V.shots.length > 6) V.shots.shift();
+      if (k === "S" || k === "P") V.edge = { c: tc, t0: V.t };
+      if (k === "S") V.shake = Math.max(V.shake, 4);
     });
+  }
+  // gol kartı: golü atanın fotoğrafı, adı ve dakikası
+  function goalCard(name, e, ti, col) {
+    var host = $(".cvw"); if (!host) return;
+    var old = host.querySelector(".gcard"); if (old) old.remove();
+    var d = document.createElement("div"); d.className = "gcard"; d.style.borderColor = col;
+    d.innerHTML = '<span class="gp" style="background:' + col + '"><img src="/photos/' + D.slug(name) + '.jpg" alt="" onerror="this.remove()"></span>' +
+      '<span class="gt"><b>' + esc(name) + "</b><i>" + esc(T[ti].name) + " · " + Math.floor(e[0]) + "'</i></span>";
+    host.appendChild(d);
+    setTimeout(function () { d.classList.add("out"); setTimeout(function () { d.remove(); }, 400); }, 2900);
   }
 
   /* ---------- kanvas ---------- */
@@ -459,6 +476,9 @@
     for (var i = 0; i < 2; i++) V.push[i] += ((V.poss === i ? 1 : 0) - V.push[i]) * .03;
     V.parts.forEach(function (p) { p.vy += .22; p.x += p.vx; p.y += p.vy; p.life -= p.dec; });
     V.parts = V.parts.filter(function (p) { return p.life > 0 && p.y < V.h + 20; });
+    if (V.t < V.crowd) { for (var sq = 0; sq < 2; sq++) V.sparks.push({ x: Math.random() * V.w, y: Math.random() < .5 ? 4 + Math.random() * V.h * .12 : V.h - 4 - Math.random() * V.h * .12, s: 2 + Math.random() * 3, life: 1, dec: .05 + Math.random() * .05 }); }
+    V.sparks.forEach(function (q) { q.life -= q.dec; });
+    V.sparks = V.sparks.filter(function (q) { return q.life > 0; });
     V.shake *= .9; V.flash *= .92;
     V.dots.forEach(function (ds) { ds.forEach(function (d) { d.hl *= .96; }); });
     moveDots();
@@ -475,6 +495,11 @@
     c.strokeRect(6, h * .25, w * .13, h * .5); c.strokeRect(w - 6 - w * .13, h * .25, w * .13, h * .5);
     c.fillStyle = "rgba(255,255,255,.92)"; c.fillRect(0, h * .43, 6, h * .14); c.fillRect(w - 6, h * .43, 6, h * .14);
     var r = Math.max(5, w * .016);
+    V.shots.forEach(function (sh) {
+      var ag = (V.t - sh.t0) / 2200; if (ag >= 1) return;
+      c.save(); c.globalAlpha = (1 - ag) * .9; c.strokeStyle = sh.c; c.lineWidth = sh.w; c.lineCap = "round"; c.shadowColor = sh.c; c.shadowBlur = 10;
+      c.beginPath(); c.moveTo(sh.x0 * w, sh.y0 * h); c.lineTo(sh.x0 * w + (sh.x1 - sh.x0) * w * Math.min(1, ag * 6 + .15), sh.y0 * h + (sh.y1 - sh.y0) * h * Math.min(1, ag * 6 + .15)); c.stroke(); c.restore();
+    });
     for (var i = 0; i < 2; i++) {
       var ti = i === 0 ? V.m.h : V.m.a, col = T[ti].color;
       V.dots[i].forEach(function (d, j) {
@@ -490,6 +515,13 @@
     c.beginPath(); c.arc(b.x * w + 1, b.y * h + 2, r * .7, 0, 6.283); c.fillStyle = "rgba(0,0,0,.35)"; c.fill();
     c.beginPath(); c.arc(b.x * w, b.y * h, r * .7, 0, 6.283); c.fillStyle = "#fff"; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#111"; c.stroke();
     V.parts.forEach(function (p) { c.globalAlpha = Math.max(0, p.life); c.fillStyle = p.c; c.fillRect(p.x, p.y, p.s, p.s); });
+    c.globalAlpha = 1;
+    if (V.edge) {
+      var eg = (V.t - V.edge.t0) / 900;
+      if (eg >= 1) V.edge = null;
+      else { c.save(); c.globalAlpha = (1 - eg) * .8; c.strokeStyle = V.edge.c; c.lineWidth = 10; c.shadowColor = V.edge.c; c.shadowBlur = 24; c.strokeRect(3, 3, w - 6, h - 6); c.restore(); }
+    }
+    V.sparks.forEach(function (q) { c.globalAlpha = Math.max(0, q.life); c.fillStyle = "#fff"; c.beginPath(); c.arc(q.x, q.y, q.s * q.life + .5, 0, 6.283); c.fill(); });
     c.globalAlpha = 1;
     if (V.flash > .02) { c.fillStyle = "rgba(255,255,255," + V.flash + ")"; c.fillRect(0, 0, w, h); }
     if (V.card) {
