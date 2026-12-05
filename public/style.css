@@ -342,3 +342,8 @@ table td .av i { font-size: 10px; }
 .rfl span { font-size: 34px; }
 .rfl i { font-style: normal; font-size: 10px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 6px; border-radius: 8px; }
 @keyframes rflUp { 0% { transform: translateY(0) scale(.5); opacity: 0; } 12% { opacity: 1; transform: translateY(-14px) scale(1.15); } 100% { transform: translateY(-190px) scale(1); opacity: 0; } }
+
+/* özel gol videosu */
+.gvid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; background: #000; z-index: 6; animation: gvIn .25s ease-out; }
+.gvid.out { opacity: 0; transition: opacity .3s; }
+@keyframes gvIn { from { opacity: 0; } to { opacity: 1; } }
