@@ -179,6 +179,19 @@
   P("Gheorghe Hagi", "ROU", 174, "OOS", 99, 84, 96, 99, 98, 50, 74);
   P("Ricardo Quaresma", "POR", 175, "SGK", 99, 96, 93, 92, 99, 40, 70);
   P("Alex de Souza", "BRA", 175, "OOS", 99, 78, 94, 99, 96, 50, 72);
+  P("Ousmane Dembélé", "FRA", 178, "SGK,SF", 90, 94, 79, 83, 88, 43, 62);
+  P("Alexander Isak", "SWE", 192, "SF", 87, 86, 84, 72, 81, 38, 73);
+  P("Jamal Musiala", "GER", 184, "OOS,SLK", 88, 86, 77, 77, 92, 65, 63);
+  P("Bukayo Saka", "ENG", 178, "SGK", 88, 86, 82, 80, 88, 63, 72);
+  P("Declan Rice", "ENG", 185, "DOS,MO", 88, 74, 68, 77, 79, 85, 85);
+  P("Rúben Dias", "POR", 187, "STP", 87, 61, 38, 65, 68, 88, 88);
+  P("Tijjani Reijnders", "NED", 185, "MO,OOS", 85, 82, 79, 80, 84, 77, 79);
+  P("Lautaro Martínez", "ARG", 174, "SF", 88, 81, 86, 72, 85, 50, 85);
+  P("Marquinhos", "BRA", 183, "STP", 86, 74, 41, 73, 70, 86, 77);
+  G("Alisson", "BRA", 193, 89, 88, 85, 56, 84);
+  G("Mike Maignan", "FRA", 191, 88, 86, 88, 52, 82);
+  P("Cole Palmer", "ENG", 189, "OOS,SGK", 86, 84, 79, 76, 81, 67, 73);
+  P("Phil Foden", "ENG", 171, "OOS,SLK,SGK", 87, 82, 80, 83, 89, 60, 62);
 
   // ---- Daha düşük güçlü oyuncular (açık artırmada güçler arasında belirgin fark olsun diye). Yeni oyuncular buraya eklenir.
   var BASE = list.length;
