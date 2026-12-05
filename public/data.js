@@ -72,7 +72,7 @@
   P("Joško Gvardiol", "CRO", 185, "SLB,STP", 86, 80, 52, 70, 72, 86, 82);
 
   // ---- Stoperler (Maldini yukarıda, bir kez)
-  P("Franz Beckenbauer", "GER", 181, "DOS,MO", 97, 76, 70, 92, 85, 92, 82);
+  P("Franz Beckenbauer", "GER", 181, "STP,DOS,MO", 97, 76, 70, 92, 85, 92, 82);
   P("Franco Baresi", "ITA", 176, "STP,DOS", 94, 72, 55, 80, 72, 95, 80);
   P("Sergio Ramos", "ESP", 184, "STP,SGB", 93, 77, 66, 74, 66, 92, 90);
   P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
@@ -91,7 +91,7 @@
   P("Cafu", "BRA", 176, "SGB,SGK", 93, 85, 65, 76, 78, 84, 90);
   P("Dani Alves", "BRA", 172, "SGB,SGK,MO", 92, 82, 70, 86, 86, 78, 76);
   P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 78, 60, 88, 80, 88, 72);
-  P("Javier Zanetti", "ARG", 177, "SGB,DOS,MO", 90, 76, 55, 76, 72, 88, 88);
+  P("Javier Zanetti", "ARG", 177, "SGB,DOS,STP", 90, 76, 55, 76, 72, 88, 88);
   P("Lilian Thuram", "FRA", 184, "SGB,STP", 90, 80, 40, 68, 66, 92, 86);
   P("Dani Carvajal", "ESP", 173, "SGB", 87, 82, 52, 74, 72, 84, 78);
   P("Maicon", "BRA", 184, "SGB,SGK", 88, 86, 68, 70, 74, 80, 88);
@@ -100,7 +100,7 @@
   P("Trent Alexander-Arnold", "ENG", 180, "SGB,MO", 87, 76, 70, 93, 76, 72, 68);
 
   // ---- Defansif orta sahalar (6 numara)
-  P("Frank Rijkaard", "NED", 190, "DOS,MO", 91, 68, 62, 80, 74, 88, 90);
+  P("Frank Rijkaard", "NED", 190, "DOS,STP,MO", 91, 68, 62, 80, 74, 88, 90);
   P("Claude Makélélé", "FRA", 174, "DOS", 90, 70, 45, 76, 66, 93, 82);
   P("Sergio Busquets", "ESP", 189, "DOS", 91, 56, 52, 90, 78, 86, 74);
   P("Patrick Vieira", "FRA", 193, "DOS,MO", 92, 72, 66, 82, 76, 88, 94);
