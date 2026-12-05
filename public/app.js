@@ -55,6 +55,8 @@
       if (samples.length > 7) samples.shift();
       var s = samples.slice().sort(function (a, b) { return a - b; });
       App.offset = s[Math.floor(s.length / 2)];
+      // sunucu yeniden başlatılıp yeni sürüm yüklendiyse sayfa eski kodla kalmasın: kendini yeniler
+      if (j.v) { if (App.ver && App.ver !== j.v) { try { location.reload(); } catch (e) { /* */ } } App.ver = j.v; }
     }).catch(function () { /* */ });
   }
   setInterval(sync, 20000);   // aynı zamanda sunucuyu uyanık tutar

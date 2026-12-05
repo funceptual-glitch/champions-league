@@ -84,6 +84,7 @@ function push(room, p) {
   const data = "data: " + JSON.stringify(view(room, p)) + "\n\n";
   p.res.forEach(res => { try { res.write(data); } catch (e) { /* kopmuş bağlantı */ } });
 }
+const BOOT = String(Date.now());
 const REACTS = ["🔥", "😱", "👏", "😂", "🤬", "😭"];
 function broadcast(room) {
   room.touched = Date.now();
@@ -300,7 +301,7 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://x");
   const pathname = url.pathname;
 
-  if (pathname === "/api/ping") return send(res, 200, { t: Date.now() });
+  if (pathname === "/api/ping") return send(res, 200, { t: Date.now(), v: BOOT });
 
   if (pathname === "/api/create" && req.method === "POST") {
     return readBody(req, (e, b) => {
