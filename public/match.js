@@ -285,18 +285,13 @@
     if (!im) { im = IMG[slug] = new Image(); im.onerror = function () { im.bad = true; }; im.src = "/photos/" + slug + ".jpg"; }
     return im.complete && im.naturalWidth && !im.bad ? im : null;
   }
-  // çim: bir kez çizilen arka plan (şeritler, hafif doku, kenar kararması, tribün, kale ağı)
+  // çim: bir kez çizilen arka plan (şeritler, hafif doku, kenar kararması, kale ağı)
   function buildBg(w, h, dpr) {
     var o = document.createElement("canvas"); o.width = Math.round(w * dpr); o.height = Math.round(h * dpr);
     var c = o.getContext("2d"); c.scale(dpr, dpr);
     for (var k = 0; k < 12; k++) { c.fillStyle = k % 2 ? "#1d7a3b" : "#1a7036"; c.fillRect(k * w / 12, 0, w / 12 + 1, h); }
     for (var q = 0; q < Math.round(w * h / 18); q++) { c.fillStyle = Math.random() < .5 ? "rgba(255,255,255,.035)" : "rgba(0,0,0,.05)"; c.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5 + Math.random() * 2.5); }
     var g = c.createRadialGradient(w / 2, h / 2, h * .25, w / 2, h / 2, w * .62); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.28)"); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    // tribün: alt ve üstte küçük seyirci noktaları
-    for (var sd = 0; sd < 2; sd++) {
-      c.fillStyle = "rgba(10,14,22,.85)"; c.fillRect(0, sd ? h - 6 : 0, w, 6);
-      for (var x = 2; x < w; x += 4) { c.fillStyle = "hsl(" + Math.floor(Math.random() * 360) + ",55%," + (45 + Math.random() * 25) + "%)"; c.fillRect(x, (sd ? h - 5 : 1) + (x % 8 ? 0 : 2), 2.5, 2.5); }
-    }
     c.strokeStyle = "rgba(255,255,255,.65)"; c.lineWidth = 2;
     c.strokeRect(6, 8, w - 12, h - 16);
     c.beginPath(); c.moveTo(w / 2, 8); c.lineTo(w / 2, h - 8); c.stroke();
@@ -305,7 +300,6 @@
     c.strokeRect(6, h * .25, w * .13, h * .5); c.strokeRect(w - 6 - w * .13, h * .25, w * .13, h * .5);
     c.strokeRect(6, h * .38, w * .05, h * .24); c.strokeRect(w - 6 - w * .05, h * .38, w * .05, h * .24);
     c.beginPath(); c.arc(6 + w * .09, h / 2, 2, 0, 6.283); c.arc(w - 6 - w * .09, h / 2, 2, 0, 6.283); c.fill();
-    c.beginPath(); c.arc(6 + w * .13, h / 2, h * .1, -1.0, 1.0); c.stroke(); c.beginPath(); c.arc(w - 6 - w * .13, h / 2, h * .1, Math.PI - 1.0, Math.PI + 1.0); c.stroke();
     [[6, 8, 0], [w - 6, 8, 1.571], [w - 6, h - 8, 3.142], [6, h - 8, 4.712]].forEach(function (q2) { c.beginPath(); c.arc(q2[0], q2[1], 7, q2[2], q2[2] + 1.571); c.stroke(); });
     // kale ağları
     [0, 1].forEach(function (sd) {
