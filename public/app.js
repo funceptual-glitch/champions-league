@@ -68,6 +68,7 @@
     if (!s) return;
     es = new EventSource("/api/stream?code=" + encodeURIComponent(s.code) + "&id=" + encodeURIComponent(s.id) + "&token=" + encodeURIComponent(s.token));
     es.onmessage = function (ev) { try { onState(JSON.parse(ev.data)); } catch (e) { /* */ } };
+    es.addEventListener("react", function (ev) { try { if (App.onReact) App.onReact(JSON.parse(ev.data)); } catch (e) { /* */ } });
     es.addEventListener("kicked", function () { leave("Odadan çıkarıldın"); });
     es.onerror = function () {
       if (Date.now() - deadCheck < 4000) return;

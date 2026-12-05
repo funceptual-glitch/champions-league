@@ -34,7 +34,7 @@
       '<div id="unl"></div><div id="pre"></div>' +
       '<div id="mt" style="display:none">' +
       '<div class="sb"><div class="tm"><span id="hn"></span><i id="hc"></i></div><div class="sc" id="sc">0 – 0</div><div class="tm"><span id="an"></span><i id="ac"></i></div></div>' +
-      '<div class="evl"><div id="evh"></div><div id="eva"></div></div><div class="clock" id="clk">0\'</div><div class="cvw"><canvas class="pitchcv" id="cv"></canvas></div><div class="next" id="nx"></div></div><div id="gap" style="display:none"></div>' +
+      '<div class="evl"><div id="evh"></div><div id="eva"></div></div><div class="clock" id="clk">0\'</div><div class="cvw"><canvas class="pitchcv" id="cv"></canvas></div><div class="rbar" id="rbar">' + ["🔥", "😱", "👏", "😂", "🤬", "😭"].map(function (x) { return '<button data-e="' + x + '">' + x + "</button>"; }).join("") + '</div><div class="next" id="nx"></div></div><div id="gap" style="display:none"></div>' +
       '<div id="fin"></div>' +
       '<div class="tabs" id="ltabs" style="margin-top:10px"></div><div id="panel"></div>';
     function sndBtn() {
@@ -50,6 +50,13 @@
     $("#spk").onclick = function () {
       SFX.setSpeech(!SFX.isSpeech()); sndBtn();
       if (SFX.isSpeech()) { SFX.unlock(); if (!SFX.hasSpeech()) App.toast("Bu tarayıcı spiker sesini desteklemiyor"); else SFX.say("Spiker hazır. Gol!"); }
+    };
+    $("#rbar").onclick = function (e) { var b = e.target.closest("button[data-e]"); if (b) App.act({ type: "react", e: b.dataset.e }); };
+    App.onReact = function (r) {
+      var host = $(".cvw"); if (!host) return;
+      var el = document.createElement("div"); el.className = "rfl"; el.style.left = (8 + Math.random() * 78) + "%";
+      el.innerHTML = "<span>" + r.e + "</span><i>" + esc(String(r.n || "").slice(0, 10)) + "</i>";
+      host.appendChild(el); setTimeout(function () { el.remove(); }, 2600);
     };
     $("#ltabs").onclick = function (e) { var b = e.target.closest("button[data-t]"); if (b) { tabNow = b.dataset.t; panelAt = 0; drawTabs(); drawPanel(true); } };
     $("#panel").onchange = function (e) { if (e.target.id === "ssel") { statSel = Number(e.target.value); drawPanel(true); } };

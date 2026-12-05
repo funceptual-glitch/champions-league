@@ -84,6 +84,7 @@ function push(room, p) {
   const data = "data: " + JSON.stringify(view(room, p)) + "\n\n";
   p.res.forEach(res => { try { res.write(data); } catch (e) { /* kopmuş bağlantı */ } });
 }
+const REACTS = ["🔥", "😱", "👏", "😂", "🤬", "😭"];
 function broadcast(room) {
   room.touched = Date.now();
   room.players.forEach(p => { if (!p.bot && p.res.size) push(room, p); });
@@ -346,6 +347,17 @@ const server = http.createServer((req, res) => {
       const { room, p } = auth(b.code, b.id, b.token);
       if (!room) return send(res, 404, { error: "Oda bulunamadı" });
       if (!p) return send(res, 403, { error: "Giriş geçersiz" });
+      if (b.type === "react") {   // emoji tepkisi: durum yayınlamadan sadece olay olarak iletilir
+        if (room.phase !== "league") return send(res, 400, { error: "Şu an gönderilemez" });
+        const em = String(b.e || "");
+        if (!REACTS.includes(em)) return send(res, 400, { error: "Geçersiz tepki" });
+        const t = Date.now();
+        if (p.lastReact && t - p.lastReact < 600) return send(res, 200, { ok: true });
+        p.lastReact = t;
+        const data = "event: react\ndata: " + JSON.stringify({ e: em, n: p.name, id: p.id }) + "\n\n";
+        room.players.forEach(q => q.res.forEach(r => { try { r.write(data); } catch (x) { /* */ } }));
+        return send(res, 200, { ok: true });
+      }
       const err = act(room, p, b);
       if (err) return send(res, 400, { error: err });
       broadcast(room);

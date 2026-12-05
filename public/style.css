@@ -333,3 +333,12 @@ table td .av i { font-size: 10px; }
 .gcard .gt b { font: 800 15px var(--fd, 'Barlow Condensed', sans-serif); color: #fff; }
 .gcard .gt i { font-style: normal; font-size: 10px; color: #aab4c6; }
 @keyframes gcIn { from { transform: translate(-50%, 40px) scale(.6); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+
+/* emoji tepkileri */
+.rbar { display: flex; justify-content: space-between; gap: 6px; margin: 8px 0 0; }
+.rbar button { flex: 1; padding: 6px 0; font-size: 22px; line-height: 1; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 12px; }
+.rbar button:active { transform: scale(.88); }
+.rfl { position: absolute; bottom: 4px; z-index: 4; display: flex; flex-direction: column; align-items: center; pointer-events: none; animation: rflUp 2.5s ease-out forwards; }
+.rfl span { font-size: 34px; }
+.rfl i { font-style: normal; font-size: 10px; color: #fff; background: rgba(0,0,0,.55); padding: 1px 6px; border-radius: 8px; }
+@keyframes rflUp { 0% { transform: translateY(0) scale(.5); opacity: 0; } 12% { opacity: 1; transform: translateY(-14px) scale(1.15); } 100% { transform: translateY(-190px) scale(1); opacity: 0; } }
