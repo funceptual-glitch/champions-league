@@ -374,20 +374,28 @@
     if (!silent) animEvent(e);
   }
   // Özel gol videoları: oyuncu gol atınca saha kutusunun üstünde oynar
-  var GOAL_VID = { "Cristiano Ronaldo": "/img/ronaldo-goal.mp4" };
+  var GOAL_VID = { "Cristiano Ronaldo": "/img/ronaldo-goal.mp4", "Ricardo Quaresma": "/img/quaresma-goal.mp4" };
+  var vidQueue = [];
   var VIDBLOB = {};
   function prefetchVideo(src) {
     if (VIDBLOB[src] != null) return; VIDBLOB[src] = "";
     try { fetch(src).then(function (r) { return r.blob(); }).then(function (b) { VIDBLOB[src] = URL.createObjectURL(b); }).catch(function () { VIDBLOB[src] = null; }); } catch (x) { VIDBLOB[src] = null; }
   }
   function playGoalVideo(src) {
-    var host = $(".cvw"); if (!host || host.querySelector(".gvid")) return;
+    var host = $(".cvw"); if (!host) return;
+    if (host.querySelector(".gvid")) { if (vidQueue.length < 2) vidQueue.push(src); return; }   // oynayan video kesilmez, yeni gol sırada bekler
     var v = document.createElement("video"); v.className = "gvid"; v.src = VIDBLOB[src] || src; v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.preload = "auto";
-    var done = function () { v.classList.add("out"); setTimeout(function () { v.remove(); }, 300); };
+    var fin = false;
+    var done = function () {
+      if (fin) return; fin = true;
+      var nx = vidQueue.shift();
+      if (nx) { v.remove(); playGoalVideo(nx); return; }
+      v.classList.add("out"); setTimeout(function () { v.remove(); }, 300);
+    };
     v.onended = done; v.onerror = done;
     host.appendChild(v);
     var pr = v.play(); if (pr && pr.catch) pr.catch(done);
-    setTimeout(function () { if (v.parentNode) done(); }, 9000);
+    setTimeout(function () { if (v.parentNode && !fin) done(); }, 9000);
   }
   function later(ms, fn) { setTimeout(function () { if (V) fn(); }, ms); }
   function banner(t, sub, c, d, big, prio) {
