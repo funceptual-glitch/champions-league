@@ -74,7 +74,7 @@
   // ---- Stoperler (Maldini yukarıda, bir kez)
   P("Franz Beckenbauer", "GER", 181, "STP,DOS,MO", 97, 76, 70, 92, 85, 92, 82);
   P("Franco Baresi", "ITA", 176, "STP,DOS", 94, 72, 55, 80, 72, 95, 80);
-  P("Sergio Ramos", "ESP", 184, "STP,SGB", 93, 77, 66, 74, 66, 92, 90);
+  P("Sergio Ramos", "ESP", 184, "STP", 93, 77, 66, 74, 66, 92, 90);
   P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
   P("Fabio Cannavaro", "ITA", 176, "STP", 92, 75, 42, 62, 62, 93, 82);
   P("Carles Puyol", "ESP", 178, "STP,SGB", 91, 70, 40, 62, 55, 93, 88);
@@ -113,7 +113,7 @@
 
   // ---- Merkez orta sahalar (8 numara)
   P("Luka Modrić", "CRO", 172, "MO,OOS", 93, 72, 74, 92, 92, 70, 72);
-  P("Andrés Iniesta", "ESP", 171, "MO,OOS,SLK", 94, 70, 72, 92, 93, 62, 62);
+  P("Andrés Iniesta", "ESP", 171, "MO,OOS", 94, 70, 72, 92, 93, 62, 62);
   P("Federico Valverde", "URU", 182, "MO,SGK,SGB", 89, 90, 80, 82, 82, 80, 86);
   P("Jude Bellingham", "ENG", 186, "MO,OOS", 90, 78, 82, 82, 86, 74, 84);
   P("Steven Gerrard", "ENG", 183, "MO,DOS", 92, 76, 86, 88, 80, 80, 88);
@@ -126,11 +126,11 @@
   // ---- Forvet arkaları (10 numara)
   P("Diego Maradona", "ARG", 165, "OOS,SF", 98, 84, 88, 90, 99, 50, 74);
   P("Zinedine Zidane", "FRA", 185, "OOS,MO", 96, 70, 82, 92, 94, 66, 82);
-  P("Michel Platini", "FRA", 178, "OOS,MO,SF", 93, 72, 86, 92, 86, 60, 72);
+  P("Michel Platini", "FRA", 178, "OOS,MO", 93, 72, 86, 92, 86, 60, 72);
   P("Zico", "BRA", 172, "OOS,SF", 92, 76, 88, 88, 88, 54, 70);
   P("Ronaldinho", "BRA", 181, "OOS,SLK,SF", 94, 82, 86, 90, 97, 48, 74);
   P("Lionel Messi", "ARG", 170, "OOS,SGK,SF", 99, 87, 94, 94, 99, 40, 66);
-  P("Kevin De Bruyne", "BEL", 181, "OOS,MO,SGK", 94, 76, 86, 96, 86, 62, 80);
+  P("Kevin De Bruyne", "BEL", 181, "OOS,MO", 94, 76, 86, 96, 86, 62, 80);
   P("Arda Güler", "TUR", 176, "OOS,SGK,MO", 85, 74, 76, 84, 88, 44, 60);
   P("Florian Wirtz", "GER", 177, "OOS,SLK,MO", 88, 78, 78, 86, 90, 50, 66);
   P("Dries Mertens", "BEL", 169, "OOS,SF,SLK", 85, 76, 80, 82, 87, 44, 66);
@@ -160,20 +160,20 @@
   P("Bradley Barcola", "FRA", 182, "SLK,SF", 85, 93, 76, 70, 86, 40, 70);
 
   // ---- Forvetler
-  P("Cristiano Ronaldo", "POR", 187, "SF,SLK", 97, 92, 96, 80, 90, 40, 92);
+  P("Cristiano Ronaldo", "POR", 187, "SF", 99, 93, 98, 82, 92, 40, 92);
   P("Ronaldo Nazário", "BRA", 183, "SF", 98, 94, 96, 76, 96, 38, 84);
   P("Gerd Müller", "GER", 176, "SF", 95, 80, 98, 66, 82, 30, 86);
-  P("Pelé", "BRA", 173, "SF,OOS", 98, 90, 94, 88, 96, 50, 82);
+  P("Pelé", "BRA", 173, "SF,OOS", 99, 91, 95, 90, 97, 50, 82);
   P("Luis Suárez", "URU", 182, "SF", 92, 78, 92, 82, 88, 42, 82);
   P("Robert Lewandowski", "POL", 185, "SF", 93, 76, 95, 80, 85, 44, 86);
   P("Thierry Henry", "FRA", 188, "SF,SLK", 94, 92, 92, 82, 92, 44, 80);
-  P("Karim Benzema", "FRA", 185, "SF,OOS", 92, 76, 90, 86, 90, 46, 80);
+  P("Karim Benzema", "FRA", 185, "SF", 92, 76, 90, 86, 90, 46, 80);
   P("Erling Haaland", "NOR", 195, "SF", 93, 91, 94, 66, 80, 40, 94);
   P("Harry Kane", "ENG", 188, "SF,OOS", 92, 70, 94, 86, 82, 44, 84);
   P("Victor Osimhen", "NGA", 186, "SF", 88, 90, 86, 62, 82, 38, 86);
   P("Kylian Mbappé", "FRA", 178, "SF,SLK", 94, 98, 90, 80, 92, 38, 78);
   P("Samuel Eto'o", "CMR", 180, "SF,SGK,SLK", 91, 90, 90, 74, 86, 40, 78);
-  P("Zlatan Ibrahimović", "SWE", 195, "SF,OOS", 92, 76, 90, 82, 90, 40, 90);
+  P("Zlatan Ibrahimović", "SWE", 195, "SF", 92, 76, 90, 82, 90, 40, 90);
   P("Didier Drogba", "CIV", 189, "SF", 90, 80, 88, 70, 80, 42, 94);
   P("Ibrahim Yattara", "GUI", 178, "SF", 99, 93, 99, 88, 94, 40, 88);
   P("Gheorghe Hagi", "ROU", 174, "OOS", 99, 84, 96, 99, 98, 50, 74);
