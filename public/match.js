@@ -376,25 +376,30 @@
   // Özel gol videoları: oyuncu gol atınca saha kutusunun üstünde oynar
   var GOAL_VID = { "Cristiano Ronaldo": "/img/ronaldo-goal.mp4", "Ricardo Quaresma": "/img/quaresma-goal.mp4" };
   var vidQueue = [];
+  var GOAL_SND = { "/img/quaresma-goal.mp4": true };   // bu videolarda klibin kendi sesi gol sesi olarak kullanılır
   var VIDBLOB = {};
   function prefetchVideo(src) {
     if (VIDBLOB[src] != null) return; VIDBLOB[src] = "";
     try { fetch(src).then(function (r) { return r.blob(); }).then(function (b) { VIDBLOB[src] = URL.createObjectURL(b); }).catch(function () { VIDBLOB[src] = null; }); } catch (x) { VIDBLOB[src] = null; }
   }
-  function playGoalVideo(src) {
+  function playGoalVideo(src, sfx) {
     var host = $(".cvw"); if (!host) return;
-    if (host.querySelector(".gvid")) { if (vidQueue.length < 2) vidQueue.push(src); return; }   // oynayan video kesilmez, yeni gol sırada bekler
-    var v = document.createElement("video"); v.className = "gvid"; v.src = VIDBLOB[src] || src; v.muted = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.preload = "auto";
+    if (host.querySelector(".gvid")) { if (vidQueue.length < 2) vidQueue.push({ src: src, sfx: sfx }); return; }   // oynayan video kesilmez, yeni gol sırada bekler
+    var v = document.createElement("video"); v.className = "gvid"; v.src = VIDBLOB[src] || src; var snd = !!GOAL_SND[src]; v.muted = !snd; v.playsInline = true; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.preload = "auto";
     var fin = false;
     var done = function () {
       if (fin) return; fin = true;
       var nx = vidQueue.shift();
-      if (nx) { v.remove(); playGoalVideo(nx); return; }
+      if (nx) { v.remove(); playGoalVideo(nx.src, nx.sfx); return; }
       v.classList.add("out"); setTimeout(function () { v.remove(); }, 300);
     };
     v.onended = done; v.onerror = done;
     host.appendChild(v);
-    var pr = v.play(); if (pr && pr.catch) pr.catch(done);
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function () {
+      if (snd) { v.muted = true; var p2 = v.play(); if (p2 && p2.catch) p2.catch(done); if (sfx) sfx(); }   // sesli oynatma engellenirse sessiz oynar, normal gol sesi çalar
+      else done();
+    });
     setTimeout(function () { if (v.parentNode && !fin) done(); }, 9000);
   }
   function later(ms, fn) { setTimeout(function () { if (V) fn(); }, ms); }
@@ -456,9 +461,11 @@
           var gname = D.PLAYERS[T[ti].squad.slots[e[3]]].name, gcount = 0;
           var upto = m.ev.indexOf(e); m.ev.forEach(function (x, xi) { if (xi <= upto && x[1] === "G" && x[2] === side && x[3] === e[3]) gcount++; });
           goalCard(gname, e, ti, col);
-          if (GOAL_VID[gname]) playGoalVideo(GOAL_VID[gname]);
           V.crowd = V.t + 2000; V.crowdCol = col;
-          SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler", gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : "");
+          var goalSfx = function () { SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler", gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : ""); };
+          var gv = GOAL_VID[gname];
+          if (gv && GOAL_SND[gv]) playGoalVideo(gv, goalSfx);    // videonun kendi sesi gol sesi olur
+          else { if (gv) playGoalVideo(gv); goalSfx(); }
           try { if (navigator.vibrate) navigator.vibrate([70, 40, 160]); } catch (x) { /* */ }
         });
       } else if (k === "S") {
