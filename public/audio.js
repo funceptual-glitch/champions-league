@@ -167,7 +167,7 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("quaresma"); loadClip("messi"); loadClip("muzik"); loadClip("doktor"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("sampiyon2"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("quaresma"); loadClip("messi"); loadClip("muzik"); loadClip("doktor"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     // gol sesini ve spikeri hemen sustur (özel klip girmeden önce)
     hush: function () {
@@ -177,10 +177,11 @@
     },
     hasClip: function (name) { return !!clips[name]; },
     // şampiyon müziği: sampiyon.mp3 varsa çalar (son saniyede kısılır), yoksa false
-    champMusic: function (sec) {
-      if (!ensure() || !clips.sampiyon) return false;
+    champMusic: function (sec, nm) {
+      nm = nm || "sampiyon";
+      if (!ensure() || !clips[nm]) return false;
       var t = ctx.currentTime, src = ctx.createBufferSource(), g = ctx.createGain();
-      src.buffer = clips.sampiyon;
+      src.buffer = clips[nm];
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.6, t + 0.15);
       g.gain.setValueAtTime(1.6, t + sec - 1.2); g.gain.exponentialRampToValueAtTime(0.0001, t + sec);
       src.connect(g); g.connect(master); src.start(t); src.stop(t + sec + 0.05);
