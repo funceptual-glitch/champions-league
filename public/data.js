@@ -252,6 +252,7 @@
   P("Lincoln", "BRA", 175, "OOS", 85, 81, 82, 87, 85, 38, 66);
   P("Mario Gómez", "GER", 189, "SF", 86, 75, 88, 63, 74, 34, 79);
   P("Ariel Ortega", "ARG", 170, "OOS", 93, 84, 84, 88, 96, 38, 62);
+  P("Nicolas Anelka", "FRA", 185, "SF", 90, 90, 89, 76, 86, 35, 80);
   var BASE = list.length;
   P("Süleyman Seba", "TUR", 175, "SF", 78, 76, 78, 66, 74, 35, 70);
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
