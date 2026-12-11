@@ -248,6 +248,8 @@
   P("Atiba Hutchinson", "CAN", 187, "DOS", 82, 68, 67, 79, 76, 83, 82);
   G("Şenol Güneş", "TUR", 180, 81, 81, 68, 60, 78);
   P("Fatih Tekke", "TUR", 182, "SF", 80, 74, 82, 66, 74, 33, 78);
+  P("Mário Jardel", "BRA", 188, "SF", 87, 74, 92, 62, 74, 30, 85);
+  P("Lincoln", "BRA", 175, "OOS", 83, 72, 82, 86, 85, 38, 66);
   var BASE = list.length;
   P("Süleyman Seba", "TUR", 175, "SF", 78, 76, 78, 66, 74, 35, 70);
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
@@ -445,7 +447,7 @@
   // MO boşluğuna giremeyenler (OOS/DOS olsalar da)
   // DOS boşluğuna giremeyenler (MO olsalar da)
   var DM_NO = ["Granit Xhaka"];
-  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala", "Patrick Vieira", "Moisés Caicedo", "Wesley Sneijder", "Sergen Yalçın", "Atiba Hutchinson"];
+  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala", "Patrick Vieira", "Moisés Caicedo", "Wesley Sneijder", "Sergen Yalçın", "Atiba Hutchinson", "Lincoln"];
   function eligible(role, p) {
     if (role === "CM" && CM_NO.indexOf(p.name) >= 0) return false;
     if (role === "DM" && DM_NO.indexOf(p.name) >= 0) return false;
