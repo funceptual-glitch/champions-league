@@ -66,22 +66,31 @@ function pickOffer(a, rd, n, rand) {
   }
   pool.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   if (pool.length <= n) return pool;
-  // Güç değerine göre eşit aralıklı seçim: en iyi oyuncu havuzun tepesinden, en zayıf oyuncu dibinden,
-  // aradakiler bu iki uç arasındaki hedef güçlere en yakın oyuncular olur. Böylece aralarında belirgin fark kalır.
-  const len = pool.length, edge = Math.min(3, Math.max(1, Math.floor(len / (n + 2))));
-  const top = pool[len - 1 - Math.floor(rand() * edge)], bot = pool[Math.floor(rand() * edge)];
-  const out = [bot], used = new Set([top.id, bot.id]);
-  for (let k = 1; k < n - 1; k++) {
-    const target = bot.ovr + (top.ovr - bot.ovr) * k / (n - 1);
-    let best = null, bd = 1e9;
-    for (const c of pool) {
-      if (used.has(c.id)) continue;
-      const d = Math.abs(c.ovr - target) + rand() * 0.6;
-      if (d < bd) { bd = d; best = c; }
-    }
-    out.push(best); used.add(best.id);
+  // Basamaklı rastgele seçim: oyuncular arasında belirgin güç farkı (en az minGap) olur,
+  // ama her basamaktaki oyuncu o güç aralığından rastgele seçilir; böylece hep aynı isimler gelmez.
+  const len = pool.length, hi = pool[len - 1].ovr, lo = pool[0].ovr;
+  const step = Math.max(3, Math.min(9, (hi - lo) / (n - 1)));
+  const minGap = n >= 8 ? 2 : Math.max(3, Math.round(step * 0.6));
+  const pickIn = (c) => c.length ? c[Math.floor(rand() * c.length)] : null;
+  const used = new Set(), out = [];
+  // c seçilirse altına kalan oyuncular minGap farkla dizilebilir mi?
+  const fits = (c, left) => {
+    let need = left, lim = c.ovr - minGap;
+    for (let i = len - 1; i >= 0 && need > 0; i--) { const x = pool[i]; if (used.has(x.id) || x.id === c.id || x.ovr > lim) continue; need--; lim = x.ovr - minGap; }
+    return need === 0;
+  };
+  let prev = Infinity;
+  for (let k = 0; k < n; k++) {
+    const left = n - 1 - k;
+    const free = pool.filter(c => !used.has(c.id) && c.ovr <= prev - minGap);
+    const okF = free.filter(c => fits(c, left));
+    const base = okF.length ? okF : free.length ? free : pool.filter(c => !used.has(c.id));
+    const mx = base.reduce((m, c) => Math.max(m, c.ovr), -1);
+    // en güçlü basamak: tepeden bir basamak genişliği; sonrakiler bir önceki oyuncunun bir basamak altı
+    const band = base.filter(c => c.ovr >= (k === 0 ? mx - step : Math.min(mx, prev - minGap) - step));
+    const c = pickIn(band.length ? band : base);
+    out.push(c); used.add(c.id); prev = c.ovr;
   }
-  out.push(top);
   out.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   return out;
 }
