@@ -33,19 +33,8 @@ function buildOrder(F, rand) {
   return o;
 }
 
-// Diziliş torbası: 10 diziliş karıştırılır, her açık artırma sıradakini alır; torba bitince yeniden karıştırılır.
-// Böylece her diziliş eşit sıklıkta gelir, aynı birkaç diziliş sürekli tekrar etmez (son gelen hemen tekrar gelmez).
-let formBag = [], lastForm = null;
-function nextFormation(rand) {
-  if (!formBag.length) {
-    formBag = shuffle(D.FORM_NAMES.slice(), rand);
-    if (formBag.length > 1 && formBag[formBag.length - 1] === lastForm) { const t = formBag[0]; formBag[0] = formBag[formBag.length - 1]; formBag[formBag.length - 1] = t; }
-  }
-  lastForm = formBag.pop();
-  return lastForm;
-}
 function start(room, rand, now) {
-  const formation = nextFormation(rand);
+  const formation = D.FORM_NAMES[Math.floor(rand() * D.FORM_NAMES.length)];
   const F = D.FORMATIONS[formation];
   const budget = {}, pers = {}, bstart = room.players.length >= 8 ? BUDGET_BIG : BUDGET;
   room.players.forEach(p => {
