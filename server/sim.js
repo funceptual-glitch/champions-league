@@ -19,7 +19,8 @@ const AMP = 1;
 // takımın ortalama genel gücünün hafif etkisi
 const OVR_E = 0.5;
 // teknik direktör etkisi: küçüldükçe TD daha etkili olur
-const CO_DIV = 140;
+const CO_DIV = 90;
+const CO_STY = 400;
 const CO_MOT = 130;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -70,13 +71,16 @@ function prepTeam(sq) {
   const aer = out.map(x => aerOf(x.p)).sort((a, b) => b - a);
   const defAer = lu.filter(x => ["CB", "DM", "RB", "LB"].includes(x.role)).map(x => aerOf(x.p)).sort((a, b) => b - a);
   const avgPhy = out.reduce((s, x) => s + x.p.phy, 0) / out.length;
+  // TD: asıl etki genel gücünden gelir; tarzı (hücum/defans/orta saha ağırlığı) küçük bir ek olarak kadronun ilgili bölümünü güçlendirir
+  const cOvr = (coach.atk + coach.def + coach.mid + coach.pres + coach.tact + coach.mot + coach.disc) / 7;
+  const cMean = (coach.atk + coach.def + coach.mid) / 3, cBase = 1 + (cOvr - 86) / CO_DIV;
   const ovrQ = Math.pow(lu.reduce((s, x) => s + x.p.ovr, 0) / lu.length / 85, OVR_E);
   return {
     lu, coach, gkIdx: gk.i, gkRating: gk.p.gk,
     nA: raw.A.map((v, l) => Math.pow(v / REF.A[l], AMP)), nD: raw.D.map((v, l) => Math.pow(v / REF.D[l], AMP)), nM: Math.pow(raw.M / REF.M, AMP),
     aerO: (aer[0] + aer[1] + aer[2] + aer[3]) / 4, aerD: (defAer[0] + defAer[1] + defAer[2] + defAer[3]) / 4,
     avgPhy,
-    cA: (1 + (coach.atk - 85) / CO_DIV) * ovrQ, cD: (1 + (coach.def - 85) / CO_DIV) * ovrQ, cM: (1 + (coach.mid - 85) / CO_DIV + (coach.pres - 85) / (CO_DIV * 2.2)) * ovrQ,
+    cA: (cBase + (coach.atk - cMean) / CO_STY) * ovrQ, cD: (cBase + (coach.def - cMean) / CO_STY) * ovrQ, cM: (cBase + (coach.mid - cMean) / CO_STY + (coach.pres - 85) / (CO_STY * 2)) * ovrQ,
     discF: 1.5 - coach.disc / 100
   };
 }
