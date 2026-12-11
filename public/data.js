@@ -227,6 +227,14 @@
   P("David Beckham", "ENG", 180, "SGK", 89, 78, 82, 94, 84, 62, 76);
   P("Riyad Mahrez", "ALG", 179, "SGK", 84, 85, 78, 79, 89, 38, 59);
   P("Mohammed Kudus", "GHA", 177, "SGK", 81, 91, 76, 73, 85, 62, 77);
+  P("Sergio Agüero", "ARG", 173, "SF", 89, 89, 90, 77, 88, 33, 73);
+  P("Wayne Rooney", "ENG", 176, "SF", 88, 77, 87, 82, 82, 50, 88);
+  P("Fernando Torres", "ESP", 186, "SF", 87, 89, 86, 72, 84, 30, 76);
+  P("Julián Álvarez", "ARG", 170, "SF", 86, 84, 84, 80, 86, 63, 80);
+  P("Viktor Gyökeres", "SWE", 187, "SF", 85, 85, 79, 72, 82, 48, 88);
+  G("Edwin van der Sar", "NED", 197, 89, 89, 80, 50, 82);
+  G("Jan Oblak", "SVN", 188, 88, 87, 78, 46, 82);
+  G("Marc-André ter Stegen", "GER", 187, 87, 86, 86, 46, 82);
   var BASE = list.length;
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
   P("Warren Zaïre-Emery", "FRA", 178, "MO", 79, 78, 66, 75, 78, 75, 74);
