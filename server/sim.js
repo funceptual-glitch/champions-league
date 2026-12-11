@@ -14,6 +14,10 @@ function rng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+// güç farkının sonuca etkisi (1 = eski hâl, büyüdükçe güçlü takım daha sık kazanır)
+const AMP = 1;
+// takımın ortalama genel gücünün hafif etkisi
+const OVR_E = 0.5;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // rol: [hücum, orta saha, savunma] ağırlığı
@@ -63,12 +67,13 @@ function prepTeam(sq) {
   const aer = out.map(x => aerOf(x.p)).sort((a, b) => b - a);
   const defAer = lu.filter(x => ["CB", "DM", "RB", "LB"].includes(x.role)).map(x => aerOf(x.p)).sort((a, b) => b - a);
   const avgPhy = out.reduce((s, x) => s + x.p.phy, 0) / out.length;
+  const ovrQ = Math.pow(lu.reduce((s, x) => s + x.p.ovr, 0) / lu.length / 85, OVR_E);
   return {
     lu, coach, gkIdx: gk.i, gkRating: gk.p.gk,
-    nA: raw.A.map((v, l) => v / REF.A[l]), nD: raw.D.map((v, l) => v / REF.D[l]), nM: raw.M / REF.M,
+    nA: raw.A.map((v, l) => Math.pow(v / REF.A[l], AMP)), nD: raw.D.map((v, l) => Math.pow(v / REF.D[l], AMP)), nM: Math.pow(raw.M / REF.M, AMP),
     aerO: (aer[0] + aer[1] + aer[2] + aer[3]) / 4, aerD: (defAer[0] + defAer[1] + defAer[2] + defAer[3]) / 4,
     avgPhy,
-    cA: 1 + (coach.atk - 80) / 400, cD: 1 + (coach.def - 80) / 400, cM: 1 + (coach.mid - 80) / 400 + (coach.pres - 80) / 800,
+    cA: (1 + (coach.atk - 80) / 400) * ovrQ, cD: (1 + (coach.def - 80) / 400) * ovrQ, cM: (1 + (coach.mid - 80) / 400 + (coach.pres - 80) / 800) * ovrQ,
     discF: 1.5 - coach.disc / 100
   };
 }
