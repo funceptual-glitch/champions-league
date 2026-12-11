@@ -61,12 +61,12 @@
 
   // ---- Sol bekler
   P("Paolo Maldini", "ITA", 186, "SLB,STP", 96, 82, 51, 80, 70, 96, 86);
-  P("Roberto Carlos", "BRA", 168, "SLB,SLK", 91, 90, 82, 76, 78, 80, 80);
+  P("Roberto Carlos", "BRA", 168, "SLB", 91, 90, 82, 76, 78, 80, 80);
   P("Ashley Cole", "ENG", 176, "SLB", 90, 84, 52, 74, 76, 88, 78);
-  P("Marcelo", "BRA", 174, "SLB,SLK", 90, 83, 73, 84, 91, 83, 83);
+  P("Marcelo", "BRA", 174, "SLB", 90, 83, 73, 84, 91, 83, 83);
   P("Giacinto Facchetti", "ITA", 188, "SLB,STP", 92, 80, 60, 72, 68, 90, 88);
-  P("Jordi Alba", "ESP", 170, "SLB,SLK", 88, 93, 70, 82, 84, 80, 74);
-  P("Alphonso Davies", "CAN", 185, "SLB,SLK", 86, 96, 69, 79, 86, 78, 79);
+  P("Jordi Alba", "ESP", 170, "SLB", 88, 93, 70, 82, 84, 80, 74);
+  P("Alphonso Davies", "CAN", 185, "SLB", 86, 96, 69, 79, 86, 78, 79);
   P("Nuno Mendes", "POR", 176, "SLB,SLK", 87, 91, 65, 79, 83, 81, 80);
   P("Federico Dimarco", "ITA", 175, "SLB,SLK", 86, 82, 75, 82, 82, 77, 75);
   P("Joško Gvardiol", "CRO", 185, "SLB,STP", 86, 83, 59, 73, 77, 84, 85);
@@ -77,38 +77,38 @@
   P("Sergio Ramos", "ESP", 184, "STP", 93, 79, 65, 73, 73, 92, 85);
   P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
   P("Fabio Cannavaro", "ITA", 176, "STP", 92, 75, 42, 62, 62, 93, 82);
-  P("Carles Puyol", "ESP", 178, "STP,SGB", 91, 70, 40, 62, 55, 93, 88);
+  P("Carles Puyol", "ESP", 178, "STP", 91, 70, 40, 62, 55, 93, 88);
   P("Virgil van Dijk", "NED", 193, "STP", 92, 82, 63, 73, 74, 92, 87);
   P("John Terry", "ENG", 187, "STP", 90, 60, 52, 61, 57, 88, 83);
   P("William Saliba", "FRA", 193, "STP", 88, 84, 47, 73, 77, 86, 84);
-  P("Alessandro Bastoni", "ITA", 190, "STP,SLB", 87, 74, 38, 73, 74, 87, 84);
+  P("Alessandro Bastoni", "ITA", 190, "STP", 87, 74, 38, 73, 74, 87, 84);
   P("William Pacho", "ECU", 186, "STP", 85, 87, 48, 66, 68, 79, 84);
   P("Dean Huijsen", "ESP", 197, "STP", 83, 72, 40, 72, 60, 83, 85);
   P("Gabriel Magalhães", "BRA", 190, "STP", 87, 72, 45, 65, 63, 86, 83);
   P("Davinson Sánchez", "COL", 187, "STP", 80, 76, 48, 56, 67, 79, 79);
 
   // ---- Sağ bekler
-  P("Cafu", "BRA", 176, "SGB,SGK", 93, 85, 65, 76, 78, 84, 90);
+  P("Cafu", "BRA", 176, "SGB", 93, 85, 65, 76, 78, 84, 90);
   P("Dani Alves", "BRA", 172, "SGB", 92, 90, 70, 86, 86, 78, 76);
-  P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 86, 61, 84, 86, 88, 68);
-  P("Javier Zanetti", "ARG", 177, "SGB,DOS,STP", 90, 76, 55, 76, 72, 88, 88);
+  P("Philipp Lahm", "GER", 170, "SGB,SLB", 92, 86, 61, 84, 86, 88, 68);
+  P("Javier Zanetti", "ARG", 177, "SGB,STP", 90, 76, 55, 76, 72, 88, 88);
   P("Lilian Thuram", "FRA", 184, "SGB,STP", 90, 80, 40, 68, 66, 92, 86);
   P("Dani Carvajal", "ESP", 173, "SGB", 87, 82, 55, 79, 81, 83, 81);
   P("Maicon", "BRA", 184, "SGB,SGK", 88, 86, 68, 70, 74, 80, 88);
-  P("Achraf Hakimi", "MAR", 181, "SGB,SGK", 89, 96, 75, 81, 86, 80, 81);
+  P("Achraf Hakimi", "MAR", 181, "SGB", 89, 96, 75, 81, 86, 80, 81);
   P("Jules Koundé", "FRA", 180, "SGB,STP", 86, 84, 47, 69, 76, 86, 81);
-  P("Trent Alexander-Arnold", "ENG", 180, "SGB,MO", 87, 82, 69, 89, 80, 80, 73);
+  P("Trent Alexander-Arnold", "ENG", 180, "SGB", 87, 82, 69, 89, 80, 80, 73);
 
   // ---- Defansif orta sahalar (6 numara)
   P("Frank Rijkaard", "NED", 190, "DOS,STP", 91, 68, 62, 80, 74, 88, 90);
   P("Claude Makélélé", "FRA", 174, "DOS", 90, 70, 45, 76, 66, 93, 82);
   P("Sergio Busquets", "ESP", 189, "DOS", 91, 60, 64, 81, 81, 86, 81);
-  P("Patrick Vieira", "FRA", 193, "DOS,MO", 92, 72, 66, 82, 76, 88, 94);
+  P("Patrick Vieira", "FRA", 193, "DOS", 92, 72, 66, 82, 76, 88, 94);
   P("Lothar Matthäus", "GER", 174, "DOS,MO", 93, 74, 84, 88, 80, 86, 90);
   P("N'Golo Kanté", "FRA", 168, "DOS,MO", 90, 81, 66, 75, 82, 87, 83);
   P("Rodri", "ESP", 191, "DOS,MO", 92, 68, 76, 82, 82, 86, 86);
-  P("Joshua Kimmich", "GER", 177, "DOS,MO,SGB", 90, 73, 73, 87, 85, 84, 80);
-  P("Moisés Caicedo", "ECU", 178, "DOS,MO", 86, 78, 69, 77, 81, 81, 78);
+  P("Joshua Kimmich", "GER", 177, "DOS,MO", 90, 73, 73, 87, 85, 84, 80);
+  P("Moisés Caicedo", "ECU", 178, "DOS", 86, 78, 69, 77, 81, 81, 78);
   P("Lucas Torreira", "URU", 166, "DOS,MO", 82, 77, 70, 77, 80, 79, 78);
 
   // ---- Merkez orta sahalar (8 numara)
@@ -117,30 +117,30 @@
   P("Federico Valverde", "URU", 182, "MO,SGK,SGB", 89, 89, 83, 85, 85, 81, 83);
   P("Jude Bellingham", "ENG", 186, "MO,OOS", 90, 80, 81, 83, 87, 81, 85);
   P("Steven Gerrard", "ENG", 183, "MO,DOS", 92, 76, 86, 88, 80, 80, 88);
-  P("Clarence Seedorf", "NED", 177, "MO,OOS", 88, 74, 80, 84, 82, 70, 86);
+  P("Clarence Seedorf", "NED", 177, "MO,OOS", 88, 80, 80, 84, 82, 67, 83);
   P("Toni Kroos", "GER", 183, "MO", 92, 69, 83, 90, 83, 76, 71);
   P("Frank Lampard", "ENG", 184, "MO,OOS", 91, 70, 87, 84, 78, 64, 84);
   P("Vitinha", "POR", 172, "MO", 86, 74, 73, 82, 87, 75, 72);
   P("Pedri", "ESP", 174, "MO,OOS", 88, 80, 71, 83, 89, 72, 76);
 
   // ---- Forvet arkaları (10 numara)
-  P("Diego Maradona", "ARG", 165, "OOS,SF", 98, 84, 88, 90, 99, 50, 74);
-  P("Zinedine Zidane", "FRA", 185, "OOS", 96, 70, 82, 92, 94, 66, 82);
+  P("Diego Maradona", "ARG", 165, "OOS,SF", 99, 88, 88, 90, 99, 50, 74);
+  P("Zinedine Zidane", "FRA", 185, "OOS", 96, 74, 82, 92, 94, 64, 80);
   P("Michel Platini", "FRA", 178, "OOS", 93, 72, 86, 92, 86, 60, 72);
   P("Zico", "BRA", 172, "OOS,SF", 92, 76, 88, 88, 88, 54, 70);
-  P("Ronaldinho", "BRA", 181, "OOS,SLK,SF", 94, 82, 86, 90, 97, 48, 74);
+  P("Ronaldinho", "BRA", 181, "OOS,SLK", 94, 82, 86, 90, 97, 48, 74);
   P("Lionel Messi", "ARG", 169, "OOS,SGK,SF", 99, 93, 93, 93, 97, 50, 72);
   P("Kevin De Bruyne", "BEL", 181, "OOS,MO", 92, 76, 87, 93, 86, 68, 80);
   P("Arda Güler", "TUR", 176, "OOS,SGK,MO", 85, 77, 76, 84, 84, 61, 59);
   P("Florian Wirtz", "GER", 177, "OOS,SLK", 88, 78, 78, 84, 88, 56, 66);
-  P("Dries Mertens", "BEL", 169, "OOS,SF,SLK", 85, 90, 82, 80, 89, 35, 51);
+  P("Dries Mertens", "BEL", 169, "OOS,SF", 85, 90, 82, 80, 89, 35, 51);
 
   // ---- Sağ kanatlar
-  P("George Best", "NIR", 175, "SGK,SLK,OOS", 93, 88, 82, 80, 96, 42, 66);
-  P("Mohamed Salah", "EGY", 175, "SGK,SF", 92, 93, 90, 83, 91, 49, 77);
+  P("George Best", "NIR", 175, "SGK,SLK", 93, 88, 82, 80, 96, 42, 66);
+  P("Mohamed Salah", "EGY", 175, "SGK", 92, 93, 90, 83, 91, 49, 77);
   P("Luís Figo", "POR", 180, "SGK,OOS", 91, 82, 78, 88, 90, 54, 74);
   P("Arjen Robben", "NED", 180, "SGK,SF", 92, 95, 87, 83, 92, 36, 66);
-  P("Gareth Bale", "WAL", 185, "SGK,SF,SLK", 90, 95, 87, 84, 86, 57, 76);
+  P("Gareth Bale", "WAL", 185, "SGK,SF,SLK", 93, 95, 88, 86, 88, 62, 79);
   P("Ángel Di María", "ARG", 180, "SGK,OOS,SLK", 89, 90, 82, 87, 88, 51, 71);
   P("Lamine Yamal", "ESP", 180, "SGK,OOS", 91, 88, 82, 86, 94, 40, 58);
   P("Michael Olise", "FRA", 189, "SGK,OOS", 87, 84, 77, 82, 87, 61, 66);
@@ -156,7 +156,7 @@
   P("Raphinha", "BRA", 176, "SLK,SGK,OOS", 88, 92, 82, 81, 88, 59, 76);
   P("Jérémy Doku", "BEL", 173, "SLK,SGK", 85, 93, 73, 74, 85, 39, 71);
   P("Rafael Leão", "POR", 188, "SLK,SF", 88, 93, 81, 76, 88, 31, 77);
-  P("Kenan Yıldız", "TUR", 185, "SLK,SF,OOS", 85, 82, 72, 77, 80, 55, 74);
+  P("Kenan Yıldız", "TUR", 185, "SLK,SF", 85, 82, 72, 77, 80, 55, 74);
   P("Bradley Barcola", "FRA", 186, "SLK,SF", 85, 87, 78, 77, 82, 45, 70);
 
   // ---- Forvetler
@@ -172,13 +172,13 @@
   P("Harry Kane", "ENG", 188, "SF,OOS", 92, 73, 93, 85, 84, 52, 84);
   P("Victor Osimhen", "NGA", 185, "SF", 88, 90, 86, 66, 83, 42, 82);
   P("Kylian Mbappé", "FRA", 182, "SF,SLK", 94, 97, 91, 82, 93, 43, 80);
-  P("Samuel Eto'o", "CMR", 180, "SF,SGK,SLK", 91, 90, 90, 74, 86, 40, 78);
+  P("Samuel Eto'o", "CMR", 180, "SF,SGK", 91, 90, 90, 74, 86, 40, 78);
   P("Zlatan Ibrahimović", "SWE", 195, "SF", 92, 81, 91, 82, 86, 35, 87);
   P("Didier Drogba", "CIV", 189, "SF", 90, 80, 88, 70, 80, 42, 94);
   P("Ibrahim Yattara", "GUI", 178, "SF", 97, 91, 97, 86, 92, 39, 86);
-  P("Gheorghe Hagi", "ROU", 174, "OOS", 97, 82, 94, 97, 96, 49, 73);
+  P("Gheorghe Hagi", "ROU", 174, "OOS", 97, 85, 94, 97, 96, 47, 72);
   P("Ricardo Quaresma", "POR", 175, "SGK", 97, 94, 91, 90, 97, 39, 69);
-  P("Alex de Souza", "BRA", 175, "OOS", 97, 77, 92, 97, 94, 49, 71);
+  P("Alex de Souza", "BRA", 175, "OOS", 97, 80, 92, 97, 94, 47, 70);
   P("Ousmane Dembélé", "FRA", 178, "SGK,SF", 90, 94, 79, 83, 88, 43, 62);
   P("Alexander Isak", "SWE", 192, "SF", 87, 86, 84, 72, 81, 38, 73);
   P("Jamal Musiala", "GER", 184, "OOS,SLK", 88, 86, 77, 77, 92, 65, 63);
@@ -211,7 +211,7 @@
   P("João Neves", "POR", 174, "MO,DOS", 85, 79, 71, 80, 80, 73, 67);
   P("Dominik Szoboszlai", "HUN", 186, "MO,OOS", 84, 78, 80, 85, 83, 58, 66);
   P("Eduardo Camavinga", "FRA", 182, "MO,DOS", 84, 80, 68, 81, 83, 78, 81);
-  P("Granit Xhaka", "SUI", 185, "MO,DOS", 84, 60, 66, 81, 72, 72, 77);
+  P("Granit Xhaka", "SUI", 185, "MO", 84, 60, 66, 81, 72, 72, 77);
   P("Sergej Milinković-Savić", "SRB", 192, "MO,OOS", 83, 71, 77, 78, 79, 77, 84);
   P("Rodrigo De Paul", "ARG", 180, "MO", 83, 78, 76, 82, 81, 74, 82);
   P("Gavi", "ESP", 173, "MO,OOS", 83, 76, 66, 78, 85, 68, 70);
@@ -224,7 +224,7 @@
   P("Theo Hernández", "FRA", 184, "SLB", 85, 93, 71, 76, 81, 78, 84);
   P("Ferdi Kadıoğlu", "TUR", 174, "SLB,SGB", 82, 88, 69, 76, 85, 74, 75);
   P("Milos Kerkez", "HUN", 176, "SLB", 81, 85, 60, 71, 77, 74, 78);
-  P("David Beckham", "ENG", 180, "SGK", 89, 78, 82, 94, 84, 62, 76);
+  P("David Beckham", "ENG", 180, "SGK", 89, 81, 82, 94, 84, 60, 75);
   P("Riyad Mahrez", "ALG", 179, "SGK", 84, 85, 78, 79, 89, 38, 59);
   P("Mohammed Kudus", "GHA", 177, "SGK", 81, 91, 76, 73, 85, 62, 77);
   P("Sergio Agüero", "ARG", 173, "SF", 89, 89, 90, 77, 88, 33, 73);
@@ -427,11 +427,14 @@
   // Kanat bek slotları: SLB/SLK (SĞB/SĞK) olan oynar, mevkileri arasında SF, STP, DOS ya da OOS bulunan oynayamaz
   var WB_BAN = ["ST", "CB", "DM", "AM"];
   // kanat oyuncuları: kendi mevkilerinde kalır, SLKB/SĞKB oynamaz
-  var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto", "David Beckham", "Riyad Mahrez", "Mohammed Kudus"];
+  var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto", "David Beckham", "Riyad Mahrez", "Mohammed Kudus", "George Best", "Mohamed Salah"];
   // MO boşluğuna giremeyenler (OOS/DOS olsalar da)
-  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala"];
+  // DOS boşluğuna giremeyenler (MO olsalar da)
+  var DM_NO = ["Granit Xhaka"];
+  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala", "Patrick Vieira", "Moisés Caicedo"];
   function eligible(role, p) {
     if (role === "CM" && CM_NO.indexOf(p.name) >= 0) return false;
+    if (role === "DM" && DM_NO.indexOf(p.name) >= 0) return false;
     var acc = ACCEPT[role], ok = false, i;
     for (i = 0; i < p.pos.length; i++) if (acc.indexOf(p.pos[i]) >= 0) { ok = true; break; }
     if (ok && (role === "LWB" || role === "RWB") && WB_NO.indexOf(p.name) >= 0) return false;
