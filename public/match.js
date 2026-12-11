@@ -88,7 +88,7 @@
   function standings(now, all) {
     var rows = T.map(function (t, i) { return { i: i, name: t.name, o: 0, g: 0, b: 0, m: 0, a: 0, y: 0, p: 0 }; });
     L.matches.forEach(function (m) {
-      if (m.final) return;   // final puan tablosuna sayılmaz
+      if (m.final || m.sf) return;   // yarı final ve final puan tablosuna sayılmaz
       var x = m.sc[0], y = m.sc[1], live = false;
       if (!all && now < m.s + L.matchMs) {
         if (now < m.s) return;
@@ -176,8 +176,9 @@
     var me = App.st.you, ti = -1; T.forEach(function (t, i) { if (t.id === me) ti = i; });
     var tot = 2 * (T.length - 1), k = 0;
     if (ti >= 0) for (var i = 0; i <= idx; i++) { var m = L.matches[i]; if (m.h === ti || m.a === ti) k++; }
-    if (L.matches[idx].final) return "FİNAL · eşit puan, kazanan şampiyon";
-    var lg = L.matches.filter(function (x) { return !x.final; }).length;
+    if (L.matches[idx].final) return L.matches.some(function (x) { return x.sf; }) ? "FİNAL · kazanan şampiyon" : "FİNAL · eşit puan, kazanan şampiyon";
+    if (L.matches[idx].sf) return "YARI FİNAL · kazanan finale çıkar";
+    var lg = L.matches.filter(function (x) { return !x.final && !x.sf; }).length;
     return "Maç " + (idx + 1) + "/" + lg + (ti >= 0 ? " · senin maçların " + k + "/" + tot : "");
   }
 
@@ -219,8 +220,8 @@
       h = '<div class="card">' + L.matches.map(function (m, i) {
         var done = now >= m.s + L.matchMs, live = now >= m.s && !done;
         var mid = done ? m.sc[0] + " – " + m.sc[1] : live ? "● canlı" : "vs";
-        if (m.final && done && m.pen) mid += " (p " + m.pen[0] + "–" + m.pen[1] + ")";
-        return '<div class="fx ' + (live ? "cur" : "") + '"><span class="mut">' + (m.final ? "F" : i + 1) + "</span><span>" + esc(T[m.h].name) + '</span><span class="s">' + mid + '</span><span class="r">' + esc(T[m.a].name) + "</span></div>";
+        if (done && m.pen) mid += " (p " + m.pen[0] + "–" + m.pen[1] + ")";
+        return '<div class="fx ' + (live ? "cur" : "") + '"><span class="mut">' + (m.final ? "F" : m.sf ? "YF" : i + 1) + "</span><span>" + esc(T[m.h].name) + '</span><span class="s">' + mid + '</span><span class="r">' + esc(T[m.a].name) + "</span></div>";
       }).join("") + "</div>";
     } else if (tabNow === "squads") {
       var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
@@ -340,8 +341,9 @@
       V.introDone = el >= 6000;      // girişe 6 saniyeden az kaldıysa giriş sesi yine de çalınır
       tryIntro();
     } else {
-      feedAdd(0, (m.final ? "FİNAL! " : "") + T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
+      feedAdd(0, (m.final ? "FİNAL! " : m.sf ? "YARI FİNAL! " : "") + T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
       if (m.final) banner("FİNAL", null, "#ffd23f", 2200, false);
+      else if (m.sf) banner("YARI FİNAL", null, "#ffd23f", 2200, false);
       SFX.longWhistle(); tryIntro();
     }
     if (tabNow === "match") drawPanel(true);
@@ -669,11 +671,11 @@
       if (!V.full && min >= 90) {
         V.full = true; var sc = m.sc;
         feedAdd(90, "Maç sona erdi: " + T[m.h].name + " " + sc[0] + " – " + sc[1] + " " + T[m.a].name, "g");
-        if (m.final && m.pen) {
+        if (m.pen) {
           feedAdd(90, "Penaltılar: " + T[m.h].name + " " + m.pen[0] + " – " + m.pen[1] + " " + T[m.a].name, "g");
           banner("PENALTILAR " + m.pen[0] + " – " + m.pen[1], null, "#ffd23f", 2600, false);
           $("#sc").textContent = sc[0] + " – " + sc[1] + " (" + m.pen[0] + "–" + m.pen[1] + ")";
-        } else banner(m.final ? "FİNAL BİTTİ" : "MAÇ SONU", null, "#ffd23f", 1800, false);
+        } else banner(m.final ? "FİNAL BİTTİ" : m.sf ? "YARI FİNAL BİTTİ" : "MAÇ SONU", null, "#ffd23f", 1800, false);
         // 3 ve üzeri farkla yenilen biri varsa, sıradaki maça geçiş arasında özel ses çalar (bitiş düdüğü çalmaz)
         var big = Math.abs(sc[0] - sc[1]) >= 3 && idx < last && el < L.matchMs + 2500;
         if (!big) SFX.longWhistle();
@@ -685,7 +687,7 @@
       var nx = $("#nx");
       if (over && idx < last) {
         var nm = L.matches[idx + 1];
-        nx.textContent = (nm.final ? "FİNAL: " : "Sıradaki: ") + T[nm.h].name + " – " + T[nm.a].name + " (" + Math.max(0, Math.ceil((nm.s - now) / 1000)) + " sn)";
+        nx.textContent = (nm.final ? "FİNAL: " : nm.sf ? "YARI FİNAL: " : "Sıradaki: ") + T[nm.h].name + " – " + T[nm.a].name + " (" + Math.max(0, Math.ceil((nm.s - now) / 1000)) + " sn)";
       } else if (!over && idx < last) nx.textContent = mineTxt(idx);
       else if (idx === last) nx.textContent = over ? "Son maç bitti, şampiyon açıklanıyor…" : "Son maç · " + mineTxt(idx);
       // maçlar arası 10 saniye: simülasyon yerine sıradaki maç bilgisi
@@ -694,7 +696,7 @@
         if (gp.style.display === "none") { $("#mt").style.display = "none"; gp.style.display = ""; }
         if (gapKey !== secs + ":" + idx) {
           gapKey = secs + ":" + idx;
-          gp.innerHTML = '<div class="card draw"><div class="mut">' + (nm2.final ? "1. ve 2. eşit puanda bitirdi" : "Sıradaki maç") + '</div><div class="gno">' + (nm2.final ? "FİNAL" : (idx + 2) + " / " + L.matches.filter(function (x) { return !x.final; }).length) + '</div>' +
+          gp.innerHTML = '<div class="card draw"><div class="mut">' + (nm2.final ? (L.matches.some(function (x) { return x.sf; }) ? "Yarı finallerin kazananları" : "1. ve 2. eşit puanda bitirdi") : nm2.sf ? "Lig bitti, ilk 4 eleme oynar" : "Sıradaki maç") + '</div><div class="gno">' + (nm2.final ? "FİNAL" : nm2.sf ? "YARI FİNAL" : (idx + 2) + " / " + L.matches.filter(function (x) { return !x.final && !x.sf; }).length) + '</div>' +
             '<div class="nm"><span style="color:' + T[nm2.h].color + '">' + esc(T[nm2.h].name) + '</span> – <span style="color:' + T[nm2.a].color + '">' + esc(T[nm2.a].name) + '</span></div>' +
             '<div class="gcd">' + secs + '</div><div class="mut" style="margin-top:6px">Önceki maç: ' + esc(T[m.h].name) + " " + m.sc[0] + " – " + m.sc[1] + " " + esc(T[m.a].name) + "</div></div>";
         }
