@@ -89,7 +89,7 @@
 
   // ---- Sağ bekler
   P("Cafu", "BRA", 176, "SGB,SGK", 93, 85, 65, 76, 78, 84, 90);
-  P("Dani Alves", "BRA", 172, "SGB,SGK,MO", 92, 90, 70, 86, 86, 78, 76);
+  P("Dani Alves", "BRA", 172, "SGB,SGK", 92, 90, 70, 86, 86, 78, 76);
   P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 86, 61, 84, 86, 88, 68);
   P("Javier Zanetti", "ARG", 177, "SGB,DOS,STP", 90, 76, 55, 76, 72, 88, 88);
   P("Lilian Thuram", "FRA", 184, "SGB,STP", 90, 80, 40, 68, 66, 92, 86);
@@ -100,7 +100,7 @@
   P("Trent Alexander-Arnold", "ENG", 180, "SGB,MO", 87, 82, 69, 89, 80, 80, 73);
 
   // ---- Defansif orta sahalar (6 numara)
-  P("Frank Rijkaard", "NED", 190, "DOS,STP,MO", 91, 68, 62, 80, 74, 88, 90);
+  P("Frank Rijkaard", "NED", 190, "DOS,STP", 91, 68, 62, 80, 74, 88, 90);
   P("Claude Makélélé", "FRA", 174, "DOS", 90, 70, 45, 76, 66, 93, 82);
   P("Sergio Busquets", "ESP", 189, "DOS", 91, 56, 64, 81, 81, 86, 81);
   P("Patrick Vieira", "FRA", 193, "DOS,MO", 92, 72, 66, 82, 76, 88, 94);
@@ -125,14 +125,14 @@
 
   // ---- Forvet arkaları (10 numara)
   P("Diego Maradona", "ARG", 165, "OOS,SF", 98, 84, 88, 90, 99, 50, 74);
-  P("Zinedine Zidane", "FRA", 185, "OOS,MO", 96, 70, 82, 92, 94, 66, 82);
-  P("Michel Platini", "FRA", 178, "OOS,MO", 93, 72, 86, 92, 86, 60, 72);
+  P("Zinedine Zidane", "FRA", 185, "OOS", 96, 70, 82, 92, 94, 66, 82);
+  P("Michel Platini", "FRA", 178, "OOS", 93, 72, 86, 92, 86, 60, 72);
   P("Zico", "BRA", 172, "OOS,SF", 92, 76, 88, 88, 88, 54, 70);
   P("Ronaldinho", "BRA", 181, "OOS,SLK,SF", 94, 82, 86, 90, 97, 48, 74);
   P("Lionel Messi", "ARG", 169, "OOS,SGK,SF", 99, 93, 93, 93, 97, 50, 72);
   P("Kevin De Bruyne", "BEL", 181, "OOS,MO", 94, 77, 89, 95, 88, 69, 81);
   P("Arda Güler", "TUR", 176, "OOS,SGK,MO", 85, 77, 76, 84, 84, 61, 59);
-  P("Florian Wirtz", "GER", 177, "OOS,SLK,MO", 88, 78, 78, 84, 88, 56, 66);
+  P("Florian Wirtz", "GER", 177, "OOS,SLK", 88, 78, 78, 84, 88, 56, 66);
   P("Dries Mertens", "BEL", 169, "OOS,SF,SLK", 85, 90, 82, 80, 89, 35, 51);
 
   // ---- Sağ kanatlar
@@ -383,7 +383,10 @@
   var WB_BAN = ["ST", "CB", "DM", "AM"];
   // kanat oyuncuları: kendi mevkilerinde kalır, SLKB/SĞKB oynamaz
   var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto"];
+  // MO boşluğuna giremeyenler (OOS/DOS olsalar da)
+  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti"];
   function eligible(role, p) {
+    if (role === "CM" && CM_NO.indexOf(p.name) >= 0) return false;
     var acc = ACCEPT[role], ok = false, i;
     for (i = 0; i < p.pos.length; i++) if (acc.indexOf(p.pos[i]) >= 0) { ok = true; break; }
     if (ok && (role === "LWB" || role === "RWB") && WB_NO.indexOf(p.name) >= 0) return false;
