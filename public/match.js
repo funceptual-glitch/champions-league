@@ -649,7 +649,7 @@
 
     if (now < L.startAt) { drawPre(now); return; }
     if (!preDone) { preDone = true; if (window.SFX) { window.SFX.music(false); window.SFX.ambience(true); }
-      try { fetch(App.st.mode === "auction" ? "/img/champion-auction.mp4" : "/img/champion.mp4", { cache: "force-cache" }).catch(function () { /* */ }); } catch (xw) { /* */ } $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
+      try { fetch("/img/champion.mp4", { cache: "force-cache" }).catch(function () { /* */ }); } catch (xw) { /* */ } $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
 
     var idx = Math.floor((now - L.startAt) / slot);
     if (idx > last || now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
@@ -768,15 +768,15 @@
   function stopCelebration() { if (celeb && celeb.el) celeb.el.remove(); celeb = null; }
   var CUPSVG = '<svg class="cup" viewBox="0 0 64 72" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".45" stop-color="#ffd43b"/><stop offset="1" stop-color="#c88a00"/></linearGradient></defs><path d="M16 6h32v18c0 11-7 19-16 19S16 35 16 24z" fill="url(#cg)"/><path d="M16 11H6c0 12 4 19 12 21M48 11h10c0 12-4 19-12 21" fill="none" stroke="url(#cg)" stroke-width="4" stroke-linecap="round"/><rect x="28" y="42" width="8" height="12" fill="url(#cg)"/><path d="M20 54h24l3 8H17z" fill="url(#cg)"/><rect x="14" y="62" width="36" height="7" rx="2" fill="#a56f00"/><path d="M23 12c0 8 3 16 9 19" fill="none" stroke="#fff8d0" stroke-opacity=".7" stroke-width="2.5" stroke-linecap="round"/></svg>';
   function startCelebration(now) {
-    var w = champion(), au = App.st.mode === "auction";   // açık artırma odalarında farklı şampiyon videosu
+    var w = champion();
     var el = document.createElement("div"); el.className = "over champ";
     el.innerHTML = '<div class="ctop"><div class="ct1">ŞAMPİYON</div><div class="ct2">' + CUPSVG + '<span>' + esc(w.name) + "</span></div></div>" +
-      '<video class="cvid" src="' + (au ? "/img/champion-auction.mp4" : "/img/champion.mp4") + '"' + (au ? "" : ' poster="/img/champion-poster.jpg"') + ' muted autoplay playsinline webkit-playsinline preload="auto"></video>';
+      '<video class="cvid" src="/img/champion.mp4" poster="/img/champion-poster.jpg" muted autoplay playsinline webkit-playsinline preload="auto"></video>';
     document.body.appendChild(el);
     var vd = el.querySelector("video"); if (vd) { vd.muted = true; try { var pr = vd.play(); if (pr && pr.catch) pr.catch(function () { /* */ }); } catch (x0) { /* */ } }
     celeb = { el: el, t0: L.champAt };
     SFX.ambience(false);
-    if (SFX.champMusic(L.champMs / 1000, au ? "sampiyon2" : undefined)) { SFX.pop(); } else { SFX.fanfare(); SFX.longWhistle(); SFX.say(w.name + " şampiyon oldu!"); }
+    if (SFX.champMusic(L.champMs / 1000)) { SFX.pop(); } else { SFX.fanfare(); SFX.longWhistle(); SFX.say(w.name + " şampiyon oldu!"); }
     try { if (navigator.vibrate) navigator.vibrate([100, 60, 100, 60, 300]); } catch (x) { /* */ }
   }
   function newConf(W, H, init) {

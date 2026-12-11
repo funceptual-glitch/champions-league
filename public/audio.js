@@ -167,7 +167,7 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("sampiyon2"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("quaresma"); loadClip("messi"); loadClip("muzik"); loadClip("doktor"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
+    unlock: function () { ensure(); if (ctx) { silentKick(); loadClip("gol"); loadClip("sampiyon"); loadClip("hatrick"); loadClip("ronaldo"); loadClip("quaresma"); loadClip("messi"); loadClip("muzik"); loadClip("doktor"); loadClip("taraftar"); for (var q = 1; q <= 12; q++) { loadClip("giris" + q); loadClip("gol" + q); } } primeSpeech(); },
     clip: function (name, vol) { return playClip(name, vol); },
     // gol sesini ve spikeri hemen sustur (özel klip girmeden önce)
     hush: function () {
