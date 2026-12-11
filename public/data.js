@@ -18,7 +18,7 @@
   // Hangi slota hangi mevki etiketli oyuncu girebilir
   var ACCEPT = {
     GK: ["GK"], CB: ["CB"], RB: ["RB"], LB: ["LB"],
-    RWB: ["RB", "RW"], LWB: ["LB", "LW"],
+    RWB: ["RB"], LWB: ["LB"],
     DM: ["DM", "CM"], CM: ["DM", "CM", "AM"], AM: ["CM", "AM"],
     RW: ["RW"], LW: ["LW"], ST: ["ST"]
   };
@@ -424,7 +424,7 @@
     FORMATIONS[name] = { name: name, rows: rows, slots: slots };
   });
 
-  // Kanat bek slotları: SLB/SLK (SĞB/SĞK) olan oynar, mevkileri arasında SF, STP, DOS ya da OOS bulunan oynayamaz
+  // Kanat bek slotları: sadece SLB (SĞB) olan oynar, mevkileri arasında SF, STP, DOS ya da OOS bulunan oynayamaz
   var WB_BAN = ["ST", "CB", "DM", "AM"];
   // kanat oyuncuları: kendi mevkilerinde kalır, SLKB/SĞKB oynamaz
   var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto", "David Beckham", "Riyad Mahrez", "Mohammed Kudus", "George Best", "Mohamed Salah"];
