@@ -248,8 +248,8 @@
   P("Atiba Hutchinson", "CAN", 187, "DOS", 82, 68, 67, 79, 76, 83, 82);
   G("Şenol Güneş", "TUR", 180, 81, 81, 68, 60, 78);
   P("Fatih Tekke", "TUR", 182, "SF", 80, 74, 82, 66, 74, 33, 78);
-  P("Mário Jardel", "BRA", 188, "SF", 87, 74, 92, 62, 74, 30, 85);
-  P("Lincoln", "BRA", 175, "OOS", 83, 72, 82, 86, 85, 38, 66);
+  P("Mário Jardel", "BRA", 188, "SF", 87, 82, 92, 59, 72, 29, 83);
+  P("Lincoln", "BRA", 175, "OOS", 85, 81, 82, 87, 85, 38, 66);
   var BASE = list.length;
   P("Süleyman Seba", "TUR", 175, "SF", 78, 76, 78, 66, 74, 35, 70);
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
