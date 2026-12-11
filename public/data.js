@@ -72,7 +72,7 @@
   P("Joško Gvardiol", "CRO", 185, "SLB,STP", 86, 83, 59, 73, 77, 84, 85);
 
   // ---- Stoperler (Maldini yukarıda, bir kez)
-  P("Franz Beckenbauer", "GER", 181, "STP,DOS,MO", 97, 76, 70, 92, 85, 92, 82);
+  P("Franz Beckenbauer", "GER", 181, "STP,DOS", 97, 76, 70, 92, 85, 92, 82);
   P("Franco Baresi", "ITA", 176, "STP,DOS", 94, 72, 55, 80, 72, 95, 80);
   P("Sergio Ramos", "ESP", 184, "STP", 93, 79, 65, 73, 73, 92, 85);
   P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
