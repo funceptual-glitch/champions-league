@@ -27,7 +27,7 @@
   var FLAG = { ITA: "🇮🇹", GER: "🇩🇪", ESP: "🇪🇸", CZE: "🇨🇿", URU: "🇺🇾", DEN: "🇩🇰", BEL: "🇧🇪", BRA: "🇧🇷", ENG: "🇬🇧",
     CRO: "🇭🇷", CAN: "🇨🇦", POR: "🇵🇹", FRA: "🇫🇷", NED: "🇳🇱", ARG: "🇦🇷", ECU: "🇪🇨", COL: "🇨🇴", MAR: "🇲🇦",
     RUS: "🇷🇺", NIR: "🇬🇧", WAL: "🇬🇧", EGY: "🇪🇬", TUR: "🇹🇷", GEO: "🇬🇪", NOR: "🇳🇴", NGA: "🇳🇬", CMR: "🇨🇲",
-    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪", SUI: "🇨🇭", KOR: "🇰🇷", GUI: "🇬🇳", SVN: "🇸🇮", ROU: "🇷🇴" };
+    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪", SUI: "🇨🇭", KOR: "🇰🇷", GUI: "🇬🇳", SVN: "🇸🇮", ROU: "🇷🇴", HUN: "🇭🇺" };
 
   var TAG = { KL: "GK", STP: "CB", SGB: "RB", SLB: "LB", DOS: "DM", MO: "CM", OOS: "AM", SGK: "RW", SLK: "LW", SF: "ST" };
 
@@ -192,9 +192,39 @@
   G("Mike Maignan", "FRA", 191, 88, 86, 88, 52, 82);
   P("Cole Palmer", "ENG", 189, "OOS,SGK", 86, 84, 79, 76, 81, 67, 73);
   P("Phil Foden", "ENG", 171, "OOS,SLK,SGK", 87, 84, 80, 83, 89, 60, 62);
+  P("Xavi", "ESP", 170, "MO", 94, 73, 78, 93, 88, 69, 67);
+  P("Andrea Pirlo", "ITA", 177, "MO,DOS", 93, 60, 75, 94, 83, 61, 66);
+  P("Paul Scholes", "ENG", 170, "MO,OOS", 91, 72, 88, 92, 87, 65, 72);
+  P("Bastian Schweinsteiger", "GER", 183, "MO,DOS", 90, 64, 82, 86, 83, 79, 81);
+  P("Roy Keane", "IRL", 178, "DOS,MO", 90, 75, 72, 84, 78, 90, 90);
+  P("Michael Ballack", "GER", 189, "MO,OOS", 89, 76, 88, 85, 80, 78, 88);
+  P("Xabi Alonso", "ESP", 183, "DOS,MO", 89, 60, 74, 88, 78, 79, 74);
+  P("Edgar Davids", "NED", 169, "MO,DOS", 88, 82, 70, 82, 84, 86, 84);
+  P("Paul Pogba", "FRA", 191, "MO,OOS", 88, 77, 81, 86, 85, 66, 86);
+  P("Nicolò Barella", "ITA", 175, "MO", 87, 79, 79, 83, 86, 79, 81);
+  P("Frenkie de Jong", "NED", 181, "MO,DOS", 87, 82, 69, 86, 87, 77, 78);
+  P("Bruno Fernandes", "POR", 179, "OOS,MO", 87, 79, 83, 88, 85, 68, 75);
+  P("İlkay Gündoğan", "GER", 180, "MO,OOS", 86, 79, 81, 84, 86, 72, 73);
+  P("Marco Verratti", "ITA", 165, "MO,DOS", 86, 70, 60, 85, 90, 79, 67);
+  P("Aurélien Tchouaméni", "FRA", 187, "DOS,MO", 85, 74, 70, 80, 79, 82, 82);
+  P("Bruno Guimarães", "BRA", 182, "MO,DOS", 85, 72, 75, 82, 85, 81, 82);
+  P("João Neves", "POR", 174, "MO,DOS", 85, 79, 71, 80, 80, 73, 67);
+  P("Dominik Szoboszlai", "HUN", 186, "MO,OOS", 84, 78, 80, 85, 83, 58, 66);
+  P("Eduardo Camavinga", "FRA", 182, "MO,DOS", 84, 80, 68, 81, 83, 78, 81);
+  P("Granit Xhaka", "SUI", 185, "MO,DOS", 84, 52, 66, 81, 72, 72, 77);
+  P("Sergej Milinković-Savić", "SRB", 192, "MO,OOS", 83, 71, 77, 78, 79, 77, 84);
+  P("Rodrigo De Paul", "ARG", 180, "MO", 83, 78, 76, 82, 81, 74, 82);
+  P("Gavi", "ESP", 173, "MO,OOS", 83, 76, 66, 78, 85, 68, 70);
+  P("Teun Koopmeiners", "NED", 183, "MO,OOS", 82, 71, 77, 81, 77, 77, 78);
+  P("Leon Goretzka", "GER", 189, "MO,DOS", 82, 84, 73, 79, 80, 77, 76);
+  P("Orkun Kökçü", "TUR", 175, "MO,OOS", 80, 73, 72, 82, 80, 66, 77);
 
   // ---- Daha düşük güçlü oyuncular (açık artırmada güçler arasında belirgin fark olsun diye). Yeni oyuncular buraya eklenir.
   var BASE = list.length;
+  P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
+  P("Warren Zaïre-Emery", "FRA", 178, "MO", 79, 78, 66, 75, 78, 75, 74);
+  P("İsmail Yüksek", "TUR", 183, "DOS,MO", 76, 76, 64, 71, 73, 72, 78);
+  P("Salih Özcan", "TUR", 183, "DOS,MO", 75, 77, 64, 71, 76, 71, 74);
   G("Rui Patrício", "POR", 190, 77, 78, 80, 46, 76);
   G("Kevin Trapp", "GER", 189, 75, 74, 74, 46, 76);
   G("Asmir Begović", "BIH", 199, 72, 72, 72, 30, 80);
