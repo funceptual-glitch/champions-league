@@ -18,6 +18,9 @@ function rng(seed) {
 const AMP = 1;
 // takımın ortalama genel gücünün hafif etkisi
 const OVR_E = 0.5;
+// teknik direktör etkisi: küçüldükçe TD daha etkili olur
+const CO_DIV = 140;
+const CO_MOT = 130;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // rol: [hücum, orta saha, savunma] ağırlığı
@@ -73,7 +76,7 @@ function prepTeam(sq) {
     nA: raw.A.map((v, l) => Math.pow(v / REF.A[l], AMP)), nD: raw.D.map((v, l) => Math.pow(v / REF.D[l], AMP)), nM: Math.pow(raw.M / REF.M, AMP),
     aerO: (aer[0] + aer[1] + aer[2] + aer[3]) / 4, aerD: (defAer[0] + defAer[1] + defAer[2] + defAer[3]) / 4,
     avgPhy,
-    cA: (1 + (coach.atk - 80) / 400) * ovrQ, cD: (1 + (coach.def - 80) / 400) * ovrQ, cM: (1 + (coach.mid - 80) / 400 + (coach.pres - 80) / 800) * ovrQ,
+    cA: (1 + (coach.atk - 85) / CO_DIV) * ovrQ, cD: (1 + (coach.def - 85) / CO_DIV) * ovrQ, cM: (1 + (coach.mid - 85) / CO_DIV + (coach.pres - 85) / (CO_DIV * 2.2)) * ovrQ,
     discF: 1.5 - coach.disc / 100
   };
 }
@@ -158,7 +161,7 @@ function simulate(sqA, sqB, seed) {
       const t = T[i];
       let a = t.cA, d = t.cD, mm = t.cM;
       const diff = sc[i] - sc[1 - i];
-      if (m >= 70 && diff < 0) a *= 1 + (t.coach.mot - 70) / 300;
+      if (m >= 65 && diff < 0) a *= 1 + (t.coach.mot - 70) / CO_MOT;
       if (m >= 75 && diff > 0) { a *= .95; d *= 1.04; }
       const fat = 1 - .12 * (t.coach.pres / 100) * Math.max(0, 1.15 - t.avgPhy / 100) * Math.max(0, (m - 55) / 35);
       const rr = Math.pow(.92, reds[i]);

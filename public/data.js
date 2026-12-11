@@ -372,15 +372,15 @@
 
   // ---- Hocalar: hücum, savunma, orta saha, pres, taktik zekâ, motivasyon, disiplin
   var COACHES = [
-    { id: 0, name: "Alex Ferguson", nat: "SCO", price: 14, atk: 88, def: 82, mid: 82, pres: 80, tact: 88, mot: 99, disc: 85,
+    { id: 0, name: "Alex Ferguson", nat: "SCO", price: 14, atk: 90, def: 86, mid: 86, pres: 84, tact: 90, mot: 99, disc: 88,
       note: "Son dakikalarda geri dönüş ustası" },
-    { id: 1, name: "Pep Guardiola", nat: "ESP", price: 14, atk: 95, def: 80, mid: 99, pres: 92, tact: 96, mot: 82, disc: 80,
+    { id: 1, name: "Pep Guardiola", nat: "ESP", price: 15, atk: 96, def: 84, mid: 99, pres: 93, tact: 97, mot: 85, disc: 84,
       note: "Topa sahip olma ve orta saha hakimiyeti" },
     { id: 2, name: "José Mourinho", nat: "POR", price: 12, atk: 72, def: 98, mid: 78, pres: 74, tact: 92, mot: 92, disc: 82,
       note: "Kapalı savunma, büyük maç adamı" },
     { id: 3, name: "Carlo Ancelotti", nat: "ITA", price: 12, atk: 86, def: 84, mid: 88, pres: 76, tact: 97, mot: 90, disc: 90,
       note: "Dengeli ve her rakibe uyum sağlar" },
-    { id: 4, name: "Arrigo Sacchi", nat: "ITA", price: 11, atk: 86, def: 94, mid: 90, pres: 98, tact: 94, mot: 84, disc: 88,
+    { id: 4, name: "Arrigo Sacchi", nat: "ITA", price: 15, atk: 93, def: 97, mid: 95, pres: 98, tact: 97, mot: 92, disc: 94,
       note: "Yüksek pres, sıkı savunma hattı" },
     { id: 5, name: "Johan Cruyff", nat: "NED", price: 11, atk: 97, def: 70, mid: 94, pres: 88, tact: 92, mot: 80, disc: 60,
       note: "Hücum futbolu, savunma açıkları" },
