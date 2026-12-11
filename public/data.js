@@ -220,6 +220,10 @@
   P("Orkun Kökçü", "TUR", 175, "MO,OOS", 80, 73, 72, 82, 80, 66, 77);
 
   // ---- Daha düşük güçlü oyuncular (açık artırmada güçler arasında belirgin fark olsun diye). Yeni oyuncular buraya eklenir.
+  P("Patrice Evra", "FRA", 174, "SLB", 88, 85, 59, 77, 80, 86, 77);
+  P("Theo Hernández", "FRA", 184, "SLB", 85, 93, 71, 76, 81, 78, 84);
+  P("Ferdi Kadıoğlu", "TUR", 174, "SLB,SGB", 82, 88, 69, 76, 85, 74, 75);
+  P("Milos Kerkez", "HUN", 176, "SLB", 81, 85, 60, 71, 77, 74, 78);
   var BASE = list.length;
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
   P("Warren Zaïre-Emery", "FRA", 178, "MO", 79, 78, 66, 75, 78, 75, 74);
