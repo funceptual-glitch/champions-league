@@ -48,7 +48,7 @@
   }
 
   // ---- Kaleciler
-  G("Lev Yashin", "RUS", 189, 94, 96, 70, 55, 80);
+  G("Lev Yashin", "RUS", 189, 96, 98, 71, 56, 80);
   G("Gianluigi Buffon", "ITA", 192, 95, 94, 77, 49, 84);
   G("Manuel Neuer", "GER", 193, 95, 93, 96, 62, 84);
   G("Iker Casillas", "ESP", 185, 93, 92, 72, 68, 76);
@@ -56,7 +56,7 @@
   G("Fernando Muslera", "URU", 190, 85, 83, 76, 63, 80);
   G("Peter Schmeichel", "DEN", 193, 92, 93, 68, 58, 90);
   G("Oliver Kahn", "GER", 188, 93, 94, 62, 55, 90);
-  G("Thibaut Courtois", "BEL", 199, 94, 93, 78, 48, 86);
+  G("Thibaut Courtois", "BEL", 199, 90, 89, 76, 46, 86);
   G("Gianluigi Donnarumma", "ITA", 196, 91, 89, 80, 53, 83);
 
   // ---- Sol bekler
@@ -72,7 +72,7 @@
   P("Joško Gvardiol", "CRO", 185, "SLB,STP", 86, 83, 59, 73, 77, 84, 85);
 
   // ---- Stoperler (Maldini yukarıda, bir kez)
-  P("Franz Beckenbauer", "GER", 181, "STP,DOS", 97, 76, 70, 92, 85, 92, 82);
+  P("Franz Beckenbauer", "GER", 181, "STP,DOS", 95, 75, 69, 90, 83, 90, 81);
   P("Franco Baresi", "ITA", 176, "STP", 94, 72, 55, 80, 72, 95, 80);
   P("Sergio Ramos", "ESP", 184, "STP", 93, 79, 65, 73, 73, 92, 85);
   P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
@@ -130,7 +130,7 @@
   P("Zico", "BRA", 172, "OOS,SF", 92, 76, 88, 88, 88, 54, 70);
   P("Ronaldinho", "BRA", 181, "OOS,SLK,SF", 94, 82, 86, 90, 97, 48, 74);
   P("Lionel Messi", "ARG", 169, "OOS,SGK,SF", 99, 93, 93, 93, 97, 50, 72);
-  P("Kevin De Bruyne", "BEL", 181, "OOS,MO", 94, 77, 89, 95, 88, 69, 81);
+  P("Kevin De Bruyne", "BEL", 181, "OOS,MO", 92, 76, 87, 93, 86, 68, 80);
   P("Arda Güler", "TUR", 176, "OOS,SGK,MO", 85, 77, 76, 84, 84, 61, 59);
   P("Florian Wirtz", "GER", 177, "OOS,SLK", 88, 78, 78, 84, 88, 56, 66);
   P("Dries Mertens", "BEL", 169, "OOS,SF,SLK", 85, 90, 82, 80, 89, 35, 51);
@@ -175,10 +175,10 @@
   P("Samuel Eto'o", "CMR", 180, "SF,SGK,SLK", 91, 90, 90, 74, 86, 40, 78);
   P("Zlatan Ibrahimović", "SWE", 195, "SF", 92, 81, 91, 82, 86, 35, 87);
   P("Didier Drogba", "CIV", 189, "SF", 90, 80, 88, 70, 80, 42, 94);
-  P("Ibrahim Yattara", "GUI", 178, "SF", 99, 93, 99, 88, 94, 40, 88);
-  P("Gheorghe Hagi", "ROU", 174, "OOS", 99, 84, 96, 99, 98, 50, 74);
-  P("Ricardo Quaresma", "POR", 175, "SGK", 99, 96, 93, 92, 99, 40, 70);
-  P("Alex de Souza", "BRA", 175, "OOS", 99, 78, 94, 99, 96, 50, 72);
+  P("Ibrahim Yattara", "GUI", 178, "SF", 97, 91, 97, 86, 92, 39, 86);
+  P("Gheorghe Hagi", "ROU", 174, "OOS", 97, 82, 94, 97, 96, 49, 73);
+  P("Ricardo Quaresma", "POR", 175, "SGK", 97, 94, 91, 90, 97, 39, 69);
+  P("Alex de Souza", "BRA", 175, "OOS", 97, 77, 92, 97, 94, 49, 71);
   P("Ousmane Dembélé", "FRA", 178, "SGK,SF", 90, 94, 79, 83, 88, 43, 62);
   P("Alexander Isak", "SWE", 192, "SF", 87, 86, 84, 72, 81, 38, 73);
   P("Jamal Musiala", "GER", 184, "OOS,SLK", 88, 86, 77, 77, 92, 65, 63);
