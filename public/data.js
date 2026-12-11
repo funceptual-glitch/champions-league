@@ -250,6 +250,7 @@
   P("Fatih Tekke", "TUR", 182, "SF", 80, 74, 82, 66, 74, 33, 78);
   P("Mário Jardel", "BRA", 188, "SF", 87, 82, 92, 59, 72, 29, 83);
   P("Lincoln", "BRA", 175, "OOS", 85, 81, 82, 87, 85, 38, 66);
+  P("Mario Gómez", "GER", 189, "SF", 86, 75, 88, 63, 74, 34, 79);
   var BASE = list.length;
   P("Süleyman Seba", "TUR", 175, "SF", 78, 76, 78, 66, 74, 35, 70);
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
