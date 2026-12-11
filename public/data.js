@@ -27,7 +27,7 @@
   var FLAG = { ITA: "🇮🇹", GER: "🇩🇪", ESP: "🇪🇸", CZE: "🇨🇿", URU: "🇺🇾", DEN: "🇩🇰", BEL: "🇧🇪", BRA: "🇧🇷", ENG: "🇬🇧",
     CRO: "🇭🇷", CAN: "🇨🇦", POR: "🇵🇹", FRA: "🇫🇷", NED: "🇳🇱", ARG: "🇦🇷", ECU: "🇪🇨", COL: "🇨🇴", MAR: "🇲🇦",
     RUS: "🇷🇺", NIR: "🇬🇧", WAL: "🇬🇧", EGY: "🇪🇬", TUR: "🇹🇷", GEO: "🇬🇪", NOR: "🇳🇴", NGA: "🇳🇬", CMR: "🇨🇲",
-    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪", SUI: "🇨🇭", KOR: "🇰🇷", GUI: "🇬🇳", SVN: "🇸🇮", ROU: "🇷🇴", HUN: "🇭🇺" };
+    SWE: "🇸🇪", CIV: "🇨🇮", POL: "🇵🇱", SCO: "🇬🇧", BIH: "🇧🇦", SRB: "🇷🇸", AUT: "🇦🇹", JPN: "🇯🇵", IRL: "🇮🇪", SUI: "🇨🇭", KOR: "🇰🇷", GUI: "🇬🇳", SVN: "🇸🇮", ROU: "🇷🇴", HUN: "🇭🇺", ALG: "🇩🇿", GHA: "🇬🇭" };
 
   var TAG = { KL: "GK", STP: "CB", SGB: "RB", SLB: "LB", DOS: "DM", MO: "CM", OOS: "AM", SGK: "RW", SLK: "LW", SF: "ST" };
 
@@ -224,6 +224,9 @@
   P("Theo Hernández", "FRA", 184, "SLB", 85, 93, 71, 76, 81, 78, 84);
   P("Ferdi Kadıoğlu", "TUR", 174, "SLB,SGB", 82, 88, 69, 76, 85, 74, 75);
   P("Milos Kerkez", "HUN", 176, "SLB", 81, 85, 60, 71, 77, 74, 78);
+  P("David Beckham", "ENG", 180, "SGK", 89, 78, 82, 94, 84, 62, 76);
+  P("Riyad Mahrez", "ALG", 179, "SGK", 84, 85, 78, 79, 89, 38, 59);
+  P("Mohammed Kudus", "GHA", 177, "SGK,OOS", 81, 91, 76, 73, 85, 62, 77);
   var BASE = list.length;
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
   P("Warren Zaïre-Emery", "FRA", 178, "MO", 79, 78, 66, 75, 78, 75, 74);
@@ -416,9 +419,9 @@
   // Kanat bek slotları: SLB/SLK (SĞB/SĞK) olan oynar, mevkileri arasında SF, STP, DOS ya da OOS bulunan oynayamaz
   var WB_BAN = ["ST", "CB", "DM", "AM"];
   // kanat oyuncuları: kendi mevkilerinde kalır, SLKB/SĞKB oynamaz
-  var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto"];
+  var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto", "David Beckham", "Riyad Mahrez", "Mohammed Kudus"];
   // MO boşluğuna giremeyenler (OOS/DOS olsalar da)
-  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala"];
+  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala", "Mohammed Kudus"];
   function eligible(role, p) {
     if (role === "CM" && CM_NO.indexOf(p.name) >= 0) return false;
     var acc = ACCEPT[role], ok = false, i;
