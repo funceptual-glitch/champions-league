@@ -89,7 +89,7 @@
 
   // ---- Sağ bekler
   P("Cafu", "BRA", 176, "SGB,SGK", 93, 85, 65, 76, 78, 84, 90);
-  P("Dani Alves", "BRA", 172, "SGB,SGK", 92, 90, 70, 86, 86, 78, 76);
+  P("Dani Alves", "BRA", 172, "SGB", 92, 90, 70, 86, 86, 78, 76);
   P("Philipp Lahm", "GER", 170, "SGB,SLB,DOS,MO", 92, 86, 61, 84, 86, 88, 68);
   P("Javier Zanetti", "ARG", 177, "SGB,DOS,STP", 90, 76, 55, 76, 72, 88, 88);
   P("Lilian Thuram", "FRA", 184, "SGB,STP", 90, 80, 40, 68, 66, 92, 86);
@@ -384,7 +384,7 @@
   // kanat oyuncuları: kendi mevkilerinde kalır, SLKB/SĞKB oynamaz
   var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto"];
   // MO boşluğuna giremeyenler (OOS/DOS olsalar da)
-  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti"];
+  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala"];
   function eligible(role, p) {
     if (role === "CM" && CM_NO.indexOf(p.name) >= 0) return false;
     var acc = ACCEPT[role], ok = false, i;
