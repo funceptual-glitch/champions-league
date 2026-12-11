@@ -235,7 +235,21 @@
   G("Edwin van der Sar", "NED", 197, 89, 89, 80, 60, 82);
   G("Jan Oblak", "SVN", 188, 88, 87, 78, 60, 82);
   G("Marc-André ter Stegen", "GER", 187, 87, 86, 86, 60, 82);
+  P("Wesley Sneijder", "NED", 170, "OOS", 90, 75, 87, 88, 86, 50, 67);
+  P("Lefter Küçükandonyadis", "TUR", 172, "SF", 86, 82, 88, 80, 87, 35, 72);
+  G("Taffarel", "BRA", 182, 90, 90, 72, 60, 80);
+  P("Gheorghe Popescu", "ROU", 188, "STP", 85, 68, 62, 80, 74, 86, 82);
+  P("Sergen Yalçın", "TUR", 172, "OOS", 85, 72, 86, 88, 89, 40, 66);
+  P("Arda Turan", "TUR", 177, "SLK", 84, 76, 74, 83, 86, 61, 73);
+  P("Bülent Korkmaz", "TUR", 181, "STP", 84, 70, 45, 65, 62, 86, 84);
+  G("Volkan Demirel", "TUR", 191, 84, 84, 78, 60, 82);
+  P("Tuncay Şanlı", "TUR", 179, "SF", 83, 82, 82, 76, 82, 40, 76);
+  P("Şota Arveladze", "GEO", 182, "SF", 83, 78, 85, 72, 80, 35, 72);
+  P("Atiba Hutchinson", "CAN", 187, "DOS", 82, 68, 67, 79, 76, 83, 82);
+  G("Şenol Güneş", "TUR", 180, 81, 81, 68, 60, 78);
+  P("Fatih Tekke", "TUR", 182, "SF", 80, 74, 82, 66, 74, 33, 78);
   var BASE = list.length;
+  P("Süleyman Seba", "TUR", 175, "SF", 78, 76, 78, 66, 74, 35, 70);
   P("Kobbie Mainoo", "ENG", 175, "MO", 79, 83, 71, 73, 79, 73, 79);
   P("Warren Zaïre-Emery", "FRA", 178, "MO", 79, 78, 66, 75, 78, 75, 74);
   P("İsmail Yüksek", "TUR", 183, "DOS,MO", 76, 76, 64, 71, 73, 72, 78);
@@ -431,7 +445,7 @@
   // MO boşluğuna giremeyenler (OOS/DOS olsalar da)
   // DOS boşluğuna giremeyenler (MO olsalar da)
   var DM_NO = ["Granit Xhaka"];
-  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala", "Patrick Vieira", "Moisés Caicedo"];
+  var CM_NO = ["Michel Platini", "Zinedine Zidane", "Dani Alves", "Frank Rijkaard", "Florian Wirtz", "Lionel Messi", "Pelé", "Alex de Souza", "Diego Maradona", "Ronaldinho", "Luís Figo", "Harry Kane", "George Best", "Lamine Yamal", "Franck Ribéry", "Eden Hazard", "Ángel Di María", "Raphinha", "Michael Olise", "Phil Foden", "Désiré Doué", "Cole Palmer", "Kenan Yıldız", "Franz Beckenbauer", "Javier Zanetti", "Gheorghe Hagi", "Zico", "Neymar", "Jamal Musiala", "Patrick Vieira", "Moisés Caicedo", "Wesley Sneijder", "Sergen Yalçın", "Atiba Hutchinson"];
   function eligible(role, p) {
     if (role === "CM" && CM_NO.indexOf(p.name) >= 0) return false;
     if (role === "DM" && DM_NO.indexOf(p.name) >= 0) return false;
