@@ -402,6 +402,15 @@ const server = http.createServer((req, res) => {
   file = path.normalize(file).replace(/^(\.\.[\/\\])+/, "");
   const full = path.join(PUBLIC, file);
   if (!full.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  // ana sayfa: kod dosyalarına sürüm eklenir, telefon yeni güncellemeden sonra eski dosyayı kullanamaz
+  if (file === "/index.html" || file === "\\index.html") {
+    return fs.readFile(full, "utf8", (err, html) => {
+      if (err) { res.writeHead(500); return res.end(); }
+      html = html.replace(/(src|href)="(data|audio|app|auction|match)\.js"/g, '$1="/$2.js?v=' + BOOT + '"').replace('href="style.css"', 'href="/style.css?v=' + BOOT + '"');
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(html);
+    });
+  }
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Bulunamadı"); }
     const type = MIME[path.extname(full)] || "application/octet-stream", size = st.size;
