@@ -73,7 +73,7 @@
 
   // ---- Stoperler (Maldini yukarıda, bir kez)
   P("Franz Beckenbauer", "GER", 181, "STP,DOS", 97, 76, 70, 92, 85, 92, 82);
-  P("Franco Baresi", "ITA", 176, "STP,DOS", 94, 72, 55, 80, 72, 95, 80);
+  P("Franco Baresi", "ITA", 176, "STP", 94, 72, 55, 80, 72, 95, 80);
   P("Sergio Ramos", "ESP", 184, "STP", 93, 79, 65, 73, 73, 92, 85);
   P("Alessandro Nesta", "ITA", 187, "STP", 93, 80, 50, 70, 68, 95, 82);
   P("Fabio Cannavaro", "ITA", 176, "STP", 92, 75, 42, 62, 62, 93, 82);
