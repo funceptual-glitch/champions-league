@@ -381,9 +381,12 @@
 
   // Kanat bek slotları: SLB/SLK (SĞB/SĞK) olan oynar, mevkileri arasında SF, STP, DOS ya da OOS bulunan oynayamaz
   var WB_BAN = ["ST", "CB", "DM", "AM"];
+  // kanat oyuncuları: kendi mevkilerinde kalır, SLKB/SĞKB oynamaz
+  var WB_NO = ["Khvicha Kvaratskhelia", "Leroy Sané", "Jérémy Doku", "Son Heung-min", "Kingsley Coman", "Cody Gakpo", "Gabriel Martinelli", "Marcus Rashford", "Ricardo Quaresma", "Bukayo Saka", "Rodrygo", "Pedro Neto"];
   function eligible(role, p) {
     var acc = ACCEPT[role], ok = false, i;
     for (i = 0; i < p.pos.length; i++) if (acc.indexOf(p.pos[i]) >= 0) { ok = true; break; }
+    if (ok && (role === "LWB" || role === "RWB") && WB_NO.indexOf(p.name) >= 0) return false;
     if (ok && (role === "LWB" || role === "RWB")) for (i = 0; i < p.pos.length; i++) if (WB_BAN.indexOf(p.pos[i]) >= 0) return false;
     return ok;
   }
