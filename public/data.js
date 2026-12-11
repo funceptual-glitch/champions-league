@@ -235,7 +235,7 @@
   G("Edwin van der Sar", "NED", 197, 89, 89, 80, 60, 82);
   G("Jan Oblak", "SVN", 188, 88, 87, 78, 60, 82);
   G("Marc-André ter Stegen", "GER", 187, 87, 86, 86, 60, 82);
-  P("Wesley Sneijder", "NED", 170, "OOS", 90, 90, 85, 87, 84, 44, 63);
+  P("Wesley Sneijder", "NED", 170, "OOS", 90, 80, 87, 88, 86, 47, 65);
   P("Lefter Küçükandonyadis", "TUR", 172, "SF", 86, 82, 88, 80, 87, 35, 72);
   G("Taffarel", "BRA", 182, 90, 90, 72, 60, 80);
   P("Gheorghe Popescu", "ROU", 188, "STP", 85, 76, 58, 78, 72, 86, 82);
