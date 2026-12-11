@@ -145,6 +145,27 @@ function startLeague(room) {
     const res = simulate(room.players[f[0]].squad, room.players[f[1]].squad, hashSeed(room.code + ":m" + i + ":" + room.created));
     return { h: f[0], a: f[1], s: startAt + i * slot, ev: res.ev, bl: res.blocks, sc: res.score };
   });
+  // 1. ve 2. aynı puanda biterse averaja bakılmaz: aralarında final oynanır
+  const tb = room.players.map((p, i) => ({ i, p: 0, av: 0, gf: 0, name: p.name }));
+  matches.forEach(m => {
+    const [x, y] = m.sc, h = tb[m.h], a = tb[m.a];
+    h.gf += x; a.gf += y; h.av += x - y; a.av += y - x;
+    if (x > y) h.p += 3; else if (x < y) a.p += 3; else { h.p++; a.p++; }
+  });
+  tb.sort((p, q) => q.p - p.p || q.av - p.av || q.gf - p.gf || p.name.localeCompare(q.name));
+  if (n >= 2 && tb[0].p === tb[1].p) {
+    const fi = matches.length;
+    const res = simulate(room.players[tb[0].i].squad, room.players[tb[1].i].squad, hashSeed(room.code + ":final:" + room.created));
+    const fm = { h: tb[0].i, a: tb[1].i, s: startAt + fi * slot, ev: res.ev, bl: res.blocks, sc: res.score, final: true };
+    if (res.score[0] === res.score[1]) {   // berabere: penaltılar
+      const pr = rng(hashSeed(room.code + ":pen:" + room.created)), ps = [0, 0];
+      let k = 0;
+      for (; k < 5; k++) { if (pr() < .76) ps[0]++; if (pr() < .76) ps[1]++; }
+      while (ps[0] === ps[1]) { if (pr() < .76) ps[0]++; if (pr() < .76) ps[1]++; }
+      fm.pen = ps;
+    }
+    matches.push(fm);
+  }
   const endAt = startAt + (matches.length - 1) * slot + matchMs;
   room.league = { startAt, matchMs: matchMs, gapMs: GAP_MS, endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS, matches };
   room.doneAt = endAt + CHAMP_DELAY_MS + CHAMP_MS + 1500;

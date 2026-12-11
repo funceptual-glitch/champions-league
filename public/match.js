@@ -88,6 +88,7 @@
   function standings(now, all) {
     var rows = T.map(function (t, i) { return { i: i, name: t.name, o: 0, g: 0, b: 0, m: 0, a: 0, y: 0, p: 0 }; });
     L.matches.forEach(function (m) {
+      if (m.final) return;   // final puan tablosuna sayılmaz
       var x = m.sc[0], y = m.sc[1], live = false;
       if (!all && now < m.s + L.matchMs) {
         if (now < m.s) return;
@@ -175,7 +176,9 @@
     var me = App.st.you, ti = -1; T.forEach(function (t, i) { if (t.id === me) ti = i; });
     var tot = 2 * (T.length - 1), k = 0;
     if (ti >= 0) for (var i = 0; i <= idx; i++) { var m = L.matches[i]; if (m.h === ti || m.a === ti) k++; }
-    return "Maç " + (idx + 1) + "/" + L.matches.length + (ti >= 0 ? " · senin maçların " + k + "/" + tot : "");
+    if (L.matches[idx].final) return "FİNAL · eşit puan, kazanan şampiyon";
+    var lg = L.matches.filter(function (x) { return !x.final; }).length;
+    return "Maç " + (idx + 1) + "/" + lg + (ti >= 0 ? " · senin maçların " + k + "/" + tot : "");
   }
 
   /* ---------- paneller ---------- */
@@ -216,7 +219,8 @@
       h = '<div class="card">' + L.matches.map(function (m, i) {
         var done = now >= m.s + L.matchMs, live = now >= m.s && !done;
         var mid = done ? m.sc[0] + " – " + m.sc[1] : live ? "● canlı" : "vs";
-        return '<div class="fx ' + (live ? "cur" : "") + '"><span class="mut">' + (i + 1) + "</span><span>" + esc(T[m.h].name) + '</span><span class="s">' + mid + '</span><span class="r">' + esc(T[m.a].name) + "</span></div>";
+        if (m.final && done && m.pen) mid += " (p " + m.pen[0] + "–" + m.pen[1] + ")";
+        return '<div class="fx ' + (live ? "cur" : "") + '"><span class="mut">' + (m.final ? "F" : i + 1) + "</span><span>" + esc(T[m.h].name) + '</span><span class="s">' + mid + '</span><span class="r">' + esc(T[m.a].name) + "</span></div>";
       }).join("") + "</div>";
     } else if (tabNow === "squads") {
       var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
@@ -336,7 +340,8 @@
       V.introDone = el >= 6000;      // girişe 6 saniyeden az kaldıysa giriş sesi yine de çalınır
       tryIntro();
     } else {
-      feedAdd(0, T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
+      feedAdd(0, (m.final ? "FİNAL! " : "") + T[m.h].name + " - " + T[m.a].name + " maçı başladı", "m");
+      if (m.final) banner("FİNAL", null, "#ffd23f", 2200, false);
       SFX.longWhistle(); tryIntro();
     }
     if (tabNow === "match") drawPanel(true);
@@ -664,7 +669,11 @@
       if (!V.full && min >= 90) {
         V.full = true; var sc = m.sc;
         feedAdd(90, "Maç sona erdi: " + T[m.h].name + " " + sc[0] + " – " + sc[1] + " " + T[m.a].name, "g");
-        banner("MAÇ SONU", null, "#ffd23f", 1800, false);
+        if (m.final && m.pen) {
+          feedAdd(90, "Penaltılar: " + T[m.h].name + " " + m.pen[0] + " – " + m.pen[1] + " " + T[m.a].name, "g");
+          banner("PENALTILAR " + m.pen[0] + " – " + m.pen[1], null, "#ffd23f", 2600, false);
+          $("#sc").textContent = sc[0] + " – " + sc[1] + " (" + m.pen[0] + "–" + m.pen[1] + ")";
+        } else banner(m.final ? "FİNAL BİTTİ" : "MAÇ SONU", null, "#ffd23f", 1800, false);
         // 3 ve üzeri farkla yenilen biri varsa, sıradaki maça geçiş arasında özel ses çalar (bitiş düdüğü çalmaz)
         var big = Math.abs(sc[0] - sc[1]) >= 3 && idx < last && el < L.matchMs + 2500;
         if (!big) SFX.longWhistle();
@@ -676,7 +685,7 @@
       var nx = $("#nx");
       if (over && idx < last) {
         var nm = L.matches[idx + 1];
-        nx.textContent = "Sıradaki: " + T[nm.h].name + " – " + T[nm.a].name + " (" + Math.max(0, Math.ceil((nm.s - now) / 1000)) + " sn)";
+        nx.textContent = (nm.final ? "FİNAL: " : "Sıradaki: ") + T[nm.h].name + " – " + T[nm.a].name + " (" + Math.max(0, Math.ceil((nm.s - now) / 1000)) + " sn)";
       } else if (!over && idx < last) nx.textContent = mineTxt(idx);
       else if (idx === last) nx.textContent = over ? "Son maç bitti, şampiyon açıklanıyor…" : "Son maç · " + mineTxt(idx);
       // maçlar arası 10 saniye: simülasyon yerine sıradaki maç bilgisi
@@ -685,7 +694,7 @@
         if (gp.style.display === "none") { $("#mt").style.display = "none"; gp.style.display = ""; }
         if (gapKey !== secs + ":" + idx) {
           gapKey = secs + ":" + idx;
-          gp.innerHTML = '<div class="card draw"><div class="mut">Sıradaki maç</div><div class="gno">' + (idx + 2) + " / " + L.matches.length + '</div>' +
+          gp.innerHTML = '<div class="card draw"><div class="mut">' + (nm2.final ? "1. ve 2. eşit puanda bitirdi" : "Sıradaki maç") + '</div><div class="gno">' + (nm2.final ? "FİNAL" : (idx + 2) + " / " + L.matches.filter(function (x) { return !x.final; }).length) + '</div>' +
             '<div class="nm"><span style="color:' + T[nm2.h].color + '">' + esc(T[nm2.h].name) + '</span> – <span style="color:' + T[nm2.a].color + '">' + esc(T[nm2.a].name) + '</span></div>' +
             '<div class="gcd">' + secs + '</div><div class="mut" style="margin-top:6px">Önceki maç: ' + esc(T[m.h].name) + " " + m.sc[0] + " – " + m.sc[1] + " " + esc(T[m.a].name) + "</div></div>";
         }
@@ -735,12 +744,22 @@
   }
 
   /* ---------- final ve şölen ---------- */
-  function champion() { var s = standings(0, true); return s[0]; }
+  function finalWinner() {
+    var f = L.matches[L.matches.length - 1]; if (!f || !f.final) return -1;
+    var a = f.pen ? f.pen[0] : f.sc[0], b = f.pen ? f.pen[1] : f.sc[1];
+    return a > b ? f.h : f.a;
+  }
+  function champion() {
+    var s = standings(0, true), fw = finalWinner();
+    if (fw >= 0) for (var i = 0; i < s.length; i++) if (s[i].i === fw) return s[i];
+    return s[0];
+  }
   function showFinal() {
     finalShown = true;
-    var s = standings(0, true), w = s[0];
+    var w = champion(), fm = L.matches[L.matches.length - 1];
     var el = $("#fin"); if (!el) return;
-    el.innerHTML = '<div class="card final"><div class="mut">Şampiyon</div><div class="big">' + esc(w.name) + '</div><div class="mut">' + w.p + " puan · " + w.g + " galibiyet · " + w.b + " beraberlik · " + w.m + " mağlubiyet</div>" +
+    var ft = fm.final ? '<div class="mut" style="margin-top:4px">Final: ' + esc(T[fm.h].name) + " " + fm.sc[0] + " – " + fm.sc[1] + " " + esc(T[fm.a].name) + (fm.pen ? " (penaltılar " + fm.pen[0] + " – " + fm.pen[1] + ")" : "") + "</div>" : "";
+    el.innerHTML = '<div class="card final"><div class="mut">Şampiyon</div><div class="big">' + esc(w.name) + '</div><div class="mut">' + w.p + " puan · " + w.g + " galibiyet · " + w.b + " beraberlik · " + w.m + " mağlubiyet</div>" + ft +
       '<button class="wide" id="nr" style="margin-top:14px">Yeni oda kur</button></div>';
     $("#nr").onclick = function () { App.act({ type: "leave" }).then(function () { App.leave(); }); };
     $("#mt").style.display = "none";
