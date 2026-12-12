@@ -26,10 +26,13 @@ function buildOrder(F, rand) {
   for (let r = F.rows.length - 1; r >= 0; r--) {
     F.slots.forEach((s, i) => { if (s.row === r) o.push({ kind: "slot", idx: i, role: s.role, lab: s.lab, type: "std" }); });
   }
-  // 12 turun 8'i standart, 2'si kapalı teklif, 2'si tek teklif: yerleri tamamen rastgele (T.D turu da olabilir)
-  const idx = shuffle(o.map((_, i) => i), rand);
-  idx.slice(0, 2).forEach(i => { o[i].type = "sealed"; });
-  idx.slice(2, 4).forEach(i => { o[i].type = "single"; });
+  // 12 turun 8'i standart, 2'si kapalı teklif, 2'si tek teklif.
+  // Kaleci turu her zaman kapalı teklif; ikinci kapalı teklif ve 2 tek teklif kalan turlara rastgele dağılır (T.D turu da olabilir)
+  const gk = o.findIndex(x => x.role === "GK");
+  o[gk].type = "sealed";
+  const idx = shuffle(o.map((_, i) => i).filter(i => i !== gk), rand);
+  o[idx[0]].type = "sealed";
+  idx.slice(1, 3).forEach(i => { o[i].type = "single"; });
   return o;
 }
 
