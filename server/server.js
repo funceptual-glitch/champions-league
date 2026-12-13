@@ -220,7 +220,7 @@ function act(room, me, body) {
       if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
       if (room.players.length < 2) return "En az 2 menajer gerekir. Bot ekleyebilirsin";
       if (room.mode === "random") {
-        // herkese rastgele diziliş, T.D ve oyuncular verilir, kadro kurma aşaması atlanır
+        // herkese rastgele diziliş ve oyuncular verilir, kadro kurma aşaması atlanır
         room.players.forEach(p => { p.squad = B.randomSquad(rand); p.ready = true; });
         startLeague(room);
         return null;
@@ -258,7 +258,8 @@ function act(room, me, body) {
       me.ready = false;
       return null;
     }
-    case "coach": {
+    case "coach": return "T.D seçimi kaldırıldı";
+    case "coach_old": {
       if (!inDraft) return "Şu an değiştirilemez";
       if (body.cid === null || body.cid === undefined) { me.squad.coach = null; me.ready = false; return null; }
       const err = B.checkCoach(me.squad, Number(body.cid));
@@ -269,7 +270,7 @@ function act(room, me, body) {
     case "ready": {
       if (!inDraft) return "Şu an değiştirilemez";
       if (body.v) {
-        if (me.squad.slots.some(x => x == null) || me.squad.coach == null) return "Önce 11 oyuncu ve T.D'yi seç";
+        if (me.squad.slots.some(x => x == null)) return "Önce 11 oyuncuyu seç";
         me.ready = true;
         if (humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 600);
       } else me.ready = false;

@@ -81,7 +81,7 @@
   }
 
   var RULES = {
-    std: ["Her turda oyuncu sayısı kadar oyuncu (ya da T.D) ihaleye çıkar.", "Sırayla teklif ver ya da pas geç.", "Pas geçersen kalan en düşük oyuncuyu alırsın.",
+    std: ["Her turda oyuncu sayısı kadar oyuncu ihaleye çıkar.", "Sırayla teklif ver ya da pas geç.", "Pas geçersen kalan en düşük oyuncuyu alırsın.",
       "İhaleyi sen kazanırsan teklifinin tamamını ödersin ve en iyi oyuncuyu alırsın.", "Pas geçersen teklifinin yarısı kasana geri döner (aşağı yuvarlanır)."],
     sealed: ["Herkes aynı anda, gizli bir teklif verir. Süre boyunca kimse kimsenin teklifini göremez.", "Süre bitince teklifler açılır.",
       "En yüksek teklif en iyi oyuncuyu, ikinci en yüksek ikinci en iyiyi alır ve böyle sürer.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır).",
@@ -92,7 +92,7 @@
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function rulesHTML(a) {
     return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3>' +
-      '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. İlk tur T.D, sonra kaleciden forvete doğru gidilir. 12 turun 8\'i standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Hangi turda hangisinin geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
+      '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. Kaleciden forvete doğru gidilir. 11 turun 7\'si standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Kaleci turu her zaman kapalı tekliftir, diğerlerinin hangi turda geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
   }
 
   function offeredHTML(a, kind, list) {
@@ -209,7 +209,7 @@
     var pp = pl(teamSel) || pl(me()), sq = pp && pp.squad, cur = null;
     var ro = a.order[a.rIdx];
     if (ro && ro.kind !== "coach" && a.phase !== "draw") cur = ro.idx;
-    return '<h2>Kadrolar <span class="mut" style="font-size:16px">' + (sq ? sq.slots.filter(function (x) { return x != null; }).length + (sq.coach != null ? 1 : 0) : 0) + "/" + a.order.length + "</span></h2>" +
+    return '<h2>Kadrolar <span class="mut" style="font-size:16px">' + (sq ? sq.slots.filter(function (x) { return x != null; }).length : 0) + "/" + a.order.length + "</span></h2>" +
       '<div class="tabs" id="atabs">' + tabs + '</div><div class="card" style="margin-top:0">' + (sq ? App.squadPitch(sq, { cur: cur }) : "") + "</div>";
   }
 

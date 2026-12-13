@@ -1,6 +1,6 @@
 "use strict";
 /* Açık artırma ile kadro kurma.
-   Her tur oyuncu sayısı kadar oyuncu (ya da T.D) ihaleye çıkar. Üç ihale türü var:
+   Her tur oyuncu sayısı kadar oyuncu ihaleye çıkar. Üç ihale türü var:
 
    STANDART: Sırayla teklif verilir ya da pas geçilir. Pas geçen, kalan en düşük oyuncuyu alır ve teklifinin
      yarısını (aşağı yuvarlanır) geri alır. Son kalan en iyi oyuncuyu teklifinin tamamını ödeyerek alır.
@@ -22,12 +22,12 @@ function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tac
 function shuffle(arr, rand) { return arr.map(x => [rand(), x]).sort((u, v) => u[0] - v[0]).map(u => u[1]); }
 
 function buildOrder(F, rand) {
-  const o = [{ kind: "coach", role: "COACH", lab: "T.D", type: "std" }];
+  const o = [];
   for (let r = F.rows.length - 1; r >= 0; r--) {
     F.slots.forEach((s, i) => { if (s.row === r) o.push({ kind: "slot", idx: i, role: s.role, lab: s.lab, type: "std" }); });
   }
-  // 12 turun 8'i standart, 2'si kapalı teklif, 2'si tek teklif.
-  // Kaleci turu her zaman kapalı teklif; ikinci kapalı teklif ve 2 tek teklif kalan turlara rastgele dağılır (T.D turu da olabilir)
+  // 11 turun 7'si standart, 2'si kapalı teklif, 2'si tek teklif.
+  // Kaleci turu her zaman kapalı teklif; ikinci kapalı teklif ve 2 tek teklif kalan turlara rastgele dağılır
   const gk = o.findIndex(x => x.role === "GK");
   o[gk].type = "sealed";
   const idx = shuffle(o.map((_, i) => i).filter(i => i !== gk), rand);

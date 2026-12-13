@@ -18,10 +18,6 @@ function rng(seed) {
 const AMP = 1;
 // takımın ortalama genel gücünün hafif etkisi
 const OVR_E = 0.5;
-// teknik direktör etkisi: küçüldükçe TD daha etkili olur
-const CO_DIV = 90;
-const CO_STY = 400;
-const CO_MOT = 130;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // rol: [hücum, orta saha, savunma] ağırlığı
@@ -60,7 +56,6 @@ const REF = (() => {
 
 function prepTeam(sq) {
   const F = D.FORMATIONS[sq.formation];
-  const coach = D.COACHES[sq.coach];
   const lu = F.slots.map((s, i) => {
     const p = D.PLAYERS[sq.slots[i]];
     return { i, role: s.role, lane: s.lane, p, att: attOf(p), mid: midOf(p), dfn: dfnOf(p), alive: true, yc: 0 };
@@ -71,17 +66,14 @@ function prepTeam(sq) {
   const aer = out.map(x => aerOf(x.p)).sort((a, b) => b - a);
   const defAer = lu.filter(x => ["CB", "DM", "RB", "LB"].includes(x.role)).map(x => aerOf(x.p)).sort((a, b) => b - a);
   const avgPhy = out.reduce((s, x) => s + x.p.phy, 0) / out.length;
-  // TD: asıl etki genel gücünden gelir; tarzı (hücum/defans/orta saha ağırlığı) küçük bir ek olarak kadronun ilgili bölümünü güçlendirir
-  const cOvr = (coach.atk + coach.def + coach.mid + coach.pres + coach.tact + coach.mot + coach.disc) / 7;
-  const cMean = (coach.atk + coach.def + coach.mid) / 3, cBase = 1 + (cOvr - 86) / CO_DIV;
   const ovrQ = Math.pow(lu.reduce((s, x) => s + x.p.ovr, 0) / lu.length / 85, OVR_E);
   return {
-    lu, coach, gkIdx: gk.i, gkRating: gk.p.gk,
+    lu, gkIdx: gk.i, gkRating: gk.p.gk,
     nA: raw.A.map((v, l) => Math.pow(v / REF.A[l], AMP)), nD: raw.D.map((v, l) => Math.pow(v / REF.D[l], AMP)), nM: Math.pow(raw.M / REF.M, AMP),
     aerO: (aer[0] + aer[1] + aer[2] + aer[3]) / 4, aerD: (defAer[0] + defAer[1] + defAer[2] + defAer[3]) / 4,
     avgPhy,
-    cA: (cBase + (coach.atk - cMean) / CO_STY) * ovrQ, cD: (cBase + (coach.def - cMean) / CO_STY) * ovrQ, cM: (cBase + (coach.mid - cMean) / CO_STY + (coach.pres - 85) / (CO_STY * 2)) * ovrQ,
-    discF: 1.5 - coach.disc / 100
+    cA: ovrQ, cD: ovrQ, cM: ovrQ,   // TD yok: takımın gücünü sadece ilk 11 belirler
+    discF: 0.65
   };
 }
 
@@ -165,9 +157,8 @@ function simulate(sqA, sqB, seed) {
       const t = T[i];
       let a = t.cA, d = t.cD, mm = t.cM;
       const diff = sc[i] - sc[1 - i];
-      if (m >= 65 && diff < 0) a *= 1 + (t.coach.mot - 70) / CO_MOT;
       if (m >= 75 && diff > 0) { a *= .95; d *= 1.04; }
-      const fat = 1 - .12 * (t.coach.pres / 100) * Math.max(0, 1.15 - t.avgPhy / 100) * Math.max(0, (m - 55) / 35);
+      const fat = 1 - .1 * Math.max(0, 1.15 - t.avgPhy / 100) * Math.max(0, (m - 55) / 35);
       const rr = Math.pow(.92, reds[i]);
       return { a: a * fat * rr, d: d * fat * rr, m: mm * fat * rr };
     });
@@ -179,7 +170,7 @@ function simulate(sqA, sqB, seed) {
 
     // faul
     if (r() < .24) {
-      const fi = pickW([0, 1], i => (1 - (i === 0 ? pA : 1 - pA)) * (1 + (T[i].coach.pres - 80) / 300) + .1, r);
+      const fi = pickW([0, 1], i => (1 - (i === 0 ? pA : 1 - pA)) * 1 + .1, r);
       const fp = pickW(alive(fi), x => FOUL_W[x.role] * (x.p.def + 20) / 80, r);
       const tf = m - 1 + r();
       add(tf, "F", fi, fp.i, -1, -1);
@@ -205,7 +196,7 @@ function simulate(sqA, sqB, seed) {
       // koridor seçimi: taktik zekâ, rakibin zayıf koridorunu bulur
       const lane = pickW([0, 1, 2], l => {
         const q = (TA.nA[l] * mult[att].a) / (TD.nD[2 - l] * mult[def].d);
-        return TA.nA[l] * Math.pow(q, TA.coach.tact / 100 * 2.2);
+        return TA.nA[l] * Math.pow(q, 1.9);
       }, r);
       const ratio = (TA.nA[lane] * mult[att].a) / (TD.nD[2 - lane] * mult[def].d);
       const s = clamp(.56 + (ratio - 1) * 1.8, .22, .88);

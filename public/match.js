@@ -195,7 +195,7 @@
       var rows = standings(now);
       h = '<div class="card"><table><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>Av</th><th>P</th></tr>' +
         rows.map(function (r, i) {
-          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar(D.COACHES[T[r.i].squad.coach]) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
+          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar({ name: r.name, id: r.i + 3 }) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
         }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu canlıdır: oynanan maçlar anlık skorla sayılır (<i class="lv"></i> maçta).</p></div>' +
         kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok");
     } else if (tabNow === "stats") {
@@ -224,7 +224,7 @@
         return '<div class="fx ' + (live ? "cur" : "") + '"><span class="mut">' + (m.final ? "F" : m.sf ? "YF" : i + 1) + "</span><span>" + esc(T[m.h].name) + '</span><span class="s">' + mid + '</span><span class="r">' + esc(T[m.a].name) + "</span></div>";
       }).join("") + "</div>";
     } else if (tabNow === "squads") {
-      var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation], co = D.COACHES[sq.coach];
+      var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation];
       h = '<div class="tabs">' + T.map(function (t, i) { return '<button class="' + (i === lineupTeam ? "on" : "") + '" data-team="' + i + '">' + esc(t.name) + "</button>"; }).join("") + "</div>" +
         '<div class="card">' + App.squadPitch(sq) + "</div>";
     }
