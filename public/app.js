@@ -98,16 +98,10 @@
   App.leave = leave;
 
 
-  // Maçtan/kadro ekranından çıkış: iki dokunuşla onay. Yerine otomatik bot geçer.
+  // Maçtan/kadro ekranından çıkış: yanlışlıkla çıkılmasın diye telefonun kendi onay penceresi sorulur. Yerine otomatik bot geçer.
   App.bindLeave = function (btn) {
-    var t = 0;
     btn.onclick = function () {
-      if (!t) {
-        btn.textContent = "Emin misin? Çık"; btn.classList.add("danger");
-        t = setTimeout(function () { t = 0; btn.textContent = "Odadan çık"; btn.classList.remove("danger"); }, 3500);
-        return;
-      }
-      clearTimeout(t);
+      if (!window.confirm("Odadan çıkarsan yerine bot geçer ve senin adına teklif verip oynar. Geri dönemezsin. Çıkmak istediğine emin misin?")) return;
       act({ type: "leave" }).then(function () { leave("Odadan çıktın, yerine bot geçti"); });
     };
   };

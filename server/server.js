@@ -85,6 +85,16 @@ function push(room, p) {
   p.res.forEach(res => { try { res.write(data); } catch (e) { /* kopmuş bağlantı */ } });
 }
 const BOOT = String(Date.now());
+const zlib = require("zlib");
+const GZ = new Map();   // sıkıştırılmış dosya önbelleği
+// dosya kimliği içerikten üretilir: sunucu her güncellemede dosya tarihlerini değiştirse de değişmeyen dosya tekrar indirilmez
+const ETAGS = new Map();
+function etagOf(full, st) {
+  const k = full + ":" + st.size + ":" + st.mtimeMs;
+  let e = ETAGS.get(k);
+  if (!e) { e = '"' + require("crypto").createHash("sha1").update(fs.readFileSync(full)).digest("base64").slice(0, 16) + '"'; ETAGS.set(k, e); }
+  return e;
+}
 const REACTS = ["🔥", "😱", "👏", "😂", "🤬", "😭"];
 function broadcast(room) {
   room.touched = Date.now();
@@ -414,16 +424,36 @@ const server = http.createServer((req, res) => {
   }
   fs.stat(full, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Bulunamadı"); }
-    const type = MIME[path.extname(full)] || "application/octet-stream", size = st.size;
+    const ext = path.extname(full), type = MIME[ext] || "application/octet-stream", size = st.size;
+    // Önbellek: fotoğraf, ses ve videolar telefonda saklanır (tekrar indirilmez); sürümlü kod dosyaları kalıcı saklanır;
+    // diğerleri her seferinde sorulur ama değişmediyse 304 ile boş cevap döner (trafik harcanmaz).
+    const etag = etagOf(full, st);
+    const versioned = /[?&]v=/.test(req.url);
+    const cache = versioned ? "public, max-age=31536000, immutable"
+      : /^[\/\\](img|sounds)[\/\\]/.test(file) ? "public, max-age=2592000"
+      : /^[\/\\]photos[\/\\]/.test(file) ? "public, max-age=604800"
+      : "no-cache";
+    const base = { "Content-Type": type, "Cache-Control": cache, ETag: etag, "Accept-Ranges": "bytes" };
+    if (req.headers["if-none-match"] === etag) { res.writeHead(304, { "Cache-Control": cache, ETag: etag }); return res.end(); }
     const rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
     if (rg && (rg[1] || rg[2])) {   // iPhone ses/video için parça parça (Range) ister
       let a = rg[1] ? Number(rg[1]) : Math.max(0, size - Number(rg[2])), b = rg[1] && rg[2] ? Number(rg[2]) : size - 1;
       if (b >= size) b = size - 1;
       if (a > b || a >= size) { res.writeHead(416, { "Content-Range": "bytes */" + size }); return res.end(); }
-      res.writeHead(206, { "Content-Type": type, "Content-Range": "bytes " + a + "-" + b + "/" + size, "Content-Length": b - a + 1, "Accept-Ranges": "bytes", "Cache-Control": "no-cache" });
+      res.writeHead(206, Object.assign({}, base, { "Content-Range": "bytes " + a + "-" + b + "/" + size, "Content-Length": b - a + 1 }));
       return fs.createReadStream(full, { start: a, end: b }).pipe(res);
     }
-    res.writeHead(200, { "Content-Type": type, "Content-Length": size, "Accept-Ranges": "bytes", "Cache-Control": "no-cache" });
+    // metin dosyaları sıkıştırılarak gönderilir
+    if (/\.(js|css|json|svg|webmanifest)$/.test(ext) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
+      const key = full + ":" + etag;
+      const send2 = (buf) => { res.writeHead(200, Object.assign({}, base, { "Content-Encoding": "gzip", "Content-Length": buf.length, Vary: "Accept-Encoding" })); res.end(buf); };
+      if (GZ.has(key)) return send2(GZ.get(key));
+      return fs.readFile(full, (e2, raw) => {
+        if (e2) { res.writeHead(500); return res.end(); }
+        const gz = zlib.gzipSync(raw, { level: 9 }); GZ.set(key, gz); send2(gz);
+      });
+    }
+    res.writeHead(200, Object.assign({}, base, { "Content-Length": size }));
     fs.createReadStream(full).pipe(res);
   });
 });
