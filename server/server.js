@@ -177,12 +177,8 @@ function startLeague(room) {
     const x = km.pen ? km.pen : km.sc;
     return x[0] > x[1] ? hi : ai;
   };
-  if (n >= 8) {
-    // 8 ve üstü kişi: yarı finaller (1-3, 2-4), ardından final
-    const w1 = koMatch(tb[0].i, tb[2].i, "sf1"); matches[matches.length - 1].sf = true;
-    const w2 = koMatch(tb[1].i, tb[3].i, "sf2"); matches[matches.length - 1].sf = true;
-    koMatch(w1, w2, "final"); matches[matches.length - 1].final = true;
-  } else if (n >= 2 && tb[0].p === tb[1].p) {
+  // yarı final kaldırıldı: şampiyon puan tablosundan belirlenir (yalnızca 1. ve 2. eşit puanda biterse final oynanır)
+  if (n >= 2 && tb[0].p === tb[1].p) {
     // 1. ve 2. aynı puanda biterse averaja bakılmaz: aralarında final oynanır
     koMatch(tb[0].i, tb[1].i, "final"); matches[matches.length - 1].final = true;
   }
