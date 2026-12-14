@@ -74,7 +74,15 @@ function pickOffer(a, rd, n, rand) {
   const len = pool.length, hi = pool[len - 1].ovr, lo = pool[0].ovr;
   const step = Math.max(3, Math.min(9, (hi - lo) / (n - 1)));
   const minGap = n >= 8 ? 2 : Math.max(3, Math.round(step * 0.6));
-  const pickIn = (c) => c.length ? c[Math.floor(rand() * c.length)] : null;
+  // ağırlıklı rastgele seçim: FAVOR listesindekilerin gelme ihtimali daha yüksek
+  const wOf = (c) => FAVOR[D.PLAYERS[c.id] ? D.PLAYERS[c.id].name : ""] || 1;
+  const pickIn = (c) => {
+    if (!c.length) return null;
+    let tot = 0; c.forEach(x => { tot += wOf(x); });
+    let r = rand() * tot;
+    for (const x of c) { r -= wOf(x); if (r < 0) return x; }
+    return c[c.length - 1];
+  };
   const used = new Set(), out = [];
   // c seçilirse altına kalan oyuncular minGap farkla dizilebilir mi?
   const fits = (c, left) => {
@@ -97,6 +105,9 @@ function pickOffer(a, rd, n, rand) {
   out.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   return out;
 }
+
+// Açık artırmada daha sık gelmesi istenen oyuncular (ağırlık: 1 normal, 3 = üç kat)
+const FAVOR = { "Alex de Souza": 3 };
 
 function isBot(room, pid) { const p = room.players.find(x => x.id === pid); return !!(p && p.bot); }
 function setBot(room, now, rand) {
