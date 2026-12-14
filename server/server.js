@@ -76,7 +76,7 @@ function view(room, me) {
       return info;
     })
   };
-  if (room.league) o.league = room.league;
+  if (room.league) o.league = leagueView(room.league, o.now);
   if (room.auction && room.phase === "auction") o.auction = A.view(room, me.id);
   return o;
 }
@@ -191,6 +191,24 @@ function startLeague(room) {
 
 /* ---------- komutlar ---------- */
 function isHost(room, p) { return room.hostId === p.id; }
+// Sonuçlar önceden belli olmasın: bir maçın skoru ve olayları ancak maç başlamadan hemen önce gönderilir,
+// final ise lig maçları bitene kadar hiç gönderilmez (fikstürde görünmez, kimse önceden bilemez).
+function revealAt(L, m) { return m.s - L.gapMs - 3000; }
+function leagueView(L, now) {
+  const lg = L.matches.filter(m => !m.final);
+  const lastEnd = lg.length ? lg[lg.length - 1].s + L.matchMs : 0;
+  const matches = [];
+  L.matches.forEach(m => {
+    if (m.final && now < lastEnd) return;
+    if (now >= revealAt(L, m)) matches.push(m);
+    else matches.push({ h: m.h, a: m.a, s: m.s, ev: [], bl: [], sc: [0, 0], hid: true });
+  });
+  return Object.assign({}, L, { matches });
+}
+function leagueKey(L, now) {
+  const lg = L.matches.filter(m => !m.final), lastEnd = lg.length ? lg[lg.length - 1].s + L.matchMs : 0;
+  return L.matches.filter(m => now >= revealAt(L, m)).length + (now >= lastEnd ? "f" : "");
+}
 function humansReady(room) { return room.players.filter(p => !p.bot).every(p => p.ready); }
 
 function act(room, me, body) {
@@ -461,6 +479,11 @@ setInterval(() => {
     if (room.phase === "auction") { if (A.tick(room, now, rand, () => startLeague(room))) broadcast(room); }
     else if (room.phase === "draft" && now >= room.draftEndsAt) startLeague(room);
     else if (room.phase === "league" && now >= room.doneAt) { room.phase = "done"; broadcast(room); }
+    else if (room.phase === "league") {
+      // yeni maçın sonucu ya da final açıldığında herkese gönder
+      const k = leagueKey(room.league, now);
+      if (k !== room.lkey) { room.lkey = k; broadcast(room); }
+    }
     const idle = now - room.touched;
     const anyOn = room.players.some(p => p.conn > 0);
     if ((!anyOn && idle > 3 * 3600 * 1000) || idle > 8 * 3600 * 1000) rooms.delete(code);

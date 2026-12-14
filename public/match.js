@@ -711,7 +711,8 @@
     // maçlar bitti
     $("#clk").textContent = "Maçlar bitti";
     if (V) { var dt2 = Math.min(50, ts - (V.last || ts)); V.last = ts; updateV(dt2, now); drawV(); }
-    if (now < L.champAt) { $("#nx").textContent = "Şampiyon açıklanıyor…"; drawPanel(false); return; }
+    // final varsa sunucu onu lig bitince gönderir; o gelene kadar (L.endAt) şampiyon ilan edilmez
+    if (now < L.endAt || now < L.champAt) { $("#nx").textContent = "Şampiyon açıklanıyor…"; drawPanel(false); if (now < L.endAt && App.sync && (!frame.sy || ts - frame.sy > 3000)) { frame.sy = ts; App.sync(); } return; }
     if (now < L.champAt + L.champMs) {
       if (!celeb) startCelebration(now);
       return;

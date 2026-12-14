@@ -17,7 +17,7 @@ function rng(seed) {
 // güç farkının sonuca etkisi (1 = eski hâl, büyüdükçe güçlü takım daha sık kazanır)
 const AMP = 1;
 // takımın ortalama genel gücünün hafif etkisi
-const OVR_E = 0.5;
+const OVR_E = 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // rol: [hücum, orta saha, savunma] ağırlığı
@@ -159,7 +159,7 @@ function simulate(sqA, sqB, seed) {
       const diff = sc[i] - sc[1 - i];
       if (m >= 75 && diff > 0) { a *= .95; d *= 1.04; }
       const fat = 1 - .1 * Math.max(0, 1.15 - t.avgPhy / 100) * Math.max(0, (m - 55) / 35);
-      const rr = Math.pow(.92, reds[i]);
+      const rr = Math.pow(.65, reds[i]);   // kırmızı kart: eksik kalan takım belirgin şekilde zayıflar
       return { a: a * fat * rr, d: d * fat * rr, m: mm * fat * rr };
     });
     const mm0 = Math.pow(T[0].nM * mult[0].m, 2.2), mm1 = Math.pow(T[1].nM * mult[1].m, 2.2);
