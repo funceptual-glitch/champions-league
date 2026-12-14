@@ -69,12 +69,11 @@ function pickOffer(a, rd, n, rand) {
   }
   pool.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   if (pool.length <= n) return pool;
-  // Basamaklı rastgele seçim: oyuncular arasında belirgin güç farkı (en az minGap) olur,
-  // ama her basamaktaki oyuncu o güç aralığından rastgele seçilir; böylece hep aynı isimler gelmez.
+  // Dengeli basamaklı seçim: mevki havuzu güce göre oyuncu sayısı kadar EŞİT SAYIDA oyuncudan oluşan dilime bölünür,
+  // her dilimden rastgele bir oyuncu gelir. Böylece havuzdaki her oyuncunun bir turda gelme ihtimali eşittir.
+  // Yan yana gelenler arasında en az minGap güç farkı korunur (99'un yanına 95 gelmez).
   const len = pool.length, hi = pool[len - 1].ovr, lo = pool[0].ovr;
-  const step = Math.max(3, Math.min(9, (hi - lo) / (n - 1)));
-  const minGap = n >= 8 ? 2 : Math.max(3, Math.round(step * 0.6));
-  // ağırlıklı rastgele seçim: FAVOR listesindekilerin gelme ihtimali daha yüksek
+  const topGap = n >= 8 ? 2 : n >= 6 ? 3 : 4;
   const wOf = (c) => FAVOR[D.PLAYERS[c.id] ? D.PLAYERS[c.id].name : ""] || 1;
   const pickIn = (c) => {
     if (!c.length) return null;
@@ -83,24 +82,28 @@ function pickOffer(a, rd, n, rand) {
     for (const x of c) { r -= wOf(x); if (r < 0) return x; }
     return c[c.length - 1];
   };
-  const used = new Set(), out = [];
-  // c seçilirse altına kalan oyuncular minGap farkla dizilebilir mi?
-  const fits = (c, left) => {
-    let need = left, lim = c.ovr - minGap;
-    for (let i = len - 1; i >= 0 && need > 0; i--) { const x = pool[i]; if (used.has(x.id) || x.id === c.id || x.ovr > lim) continue; need--; lim = x.ovr - minGap; }
-    return need === 0;
-  };
-  let prev = Infinity;
-  for (let k = 0; k < n; k++) {
-    const left = n - 1 - k;
-    const free = pool.filter(c => !used.has(c.id) && c.ovr <= prev - minGap);
-    const okF = free.filter(c => fits(c, left));
-    const base = okF.length ? okF : free.length ? free : pool.filter(c => !used.has(c.id));
-    const mx = base.reduce((m, c) => Math.max(m, c.ovr), -1);
-    // en güçlü basamak: tepeden bir basamak genişliği; sonrakiler bir önceki oyuncunun bir basamak altı
-    const band = base.filter(c => c.ovr >= (k === 0 ? mx - step : Math.min(mx, prev - minGap) - step));
-    const c = pickIn(band.length ? band : base);
-    out.push(c); used.add(c.id); prev = c.ovr;
+  // En güçlü oyuncu en üst dilimden tamamen rastgele gelir. İkinci oyuncu ondan en az topGap puan zayıf olmak zorunda
+  // (99'un yanına 95 gelmez); diğer dilimlerden bağımsız ve eşit şansla birer oyuncu gelir.
+  const size = len / n;
+  const buckets = [];
+  for (let k = 0; k < n; k++) buckets.push(pool.slice(Math.round(k * size), Math.round((k + 1) * size)));
+  const out = [], used = new Set();
+  const take = (c) => { out.push(c); used.add(c.id); return c; };
+  const top = take(pickIn(buckets[n - 1]));
+  for (let k = n - 2; k >= 0; k--) {
+    let cand = buckets[k].filter(c => !used.has(c.id));
+    if (k === n - 2) {   // en güçlü ikili arasında fark: 97-99'luk efsanenin yanına 94+ gelmez, diğerlerinde en az 2 puan
+      const tg = top.ovr >= 97 ? topGap : n <= 5 ? 2 : 0;
+      let lim = top.ovr - tg, ok = [];
+      for (let g = tg; g >= 0 && !ok.length; g--) {
+        lim = top.ovr - g;
+        ok = cand.filter(c => c.ovr <= lim);
+        // ikinci dilimde uygun yoksa bir alt dilimin en güçlüsü de aday olabilir
+        if (!ok.length && k > 0) ok = buckets[k - 1].filter(c => !used.has(c.id) && c.ovr <= lim).slice(-Math.ceil(size / 2));
+      }
+      cand = ok.length ? ok : cand;
+    }
+    take(pickIn(cand.length ? cand : pool.filter(c => !used.has(c.id))));
   }
   out.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
   return out;
