@@ -21,11 +21,16 @@ const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2,
 function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
 function shuffle(arr, rand) { return arr.map(x => [rand(), x]).sort((u, v) => u[0] - v[0]).map(u => u[1]); }
 
+// true: açık artırmadaki her tur kapalı teklif. false: 7 standart + 2 kapalı (biri kaleci) + 2 tek teklif
+const ALL_SEALED = true;
+
 function buildOrder(F, rand) {
   const o = [];
   for (let r = F.rows.length - 1; r >= 0; r--) {
     F.slots.forEach((s, i) => { if (s.row === r) o.push({ kind: "slot", idx: i, role: s.role, lab: s.lab, type: "std" }); });
   }
+  // TÜM TURLAR KAPALI TEKLİF: eski karışık sisteme dönmek için ALL_SEALED = false yapılır.
+  if (ALL_SEALED) { o.forEach(x => { x.type = "sealed"; }); return o; }
   // 11 turun 7'si standart, 2'si kapalı teklif, 2'si tek teklif.
   // Kaleci turu her zaman kapalı teklif; ikinci kapalı teklif ve 2 tek teklif kalan turlara rastgele dağılır
   const gk = o.findIndex(x => x.role === "GK");
@@ -327,7 +332,7 @@ function view(room, meId) {
     }
   }
   return {
-    budgetStart: a.bstart, formation: a.formation,
+    budgetStart: a.bstart, allSealed: ALL_SEALED, formation: a.formation,
     // ihale türü yalnızca sırası gelen turda (giriş ekranıyla birlikte) açıklanır
     order: a.order.map((o, i) => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: i <= a.rIdx ? o.type : null })),
     rIdx: a.rIdx, phase: a.phase, phaseEnds: a.phaseEnds, budget: { [meId]: a.budget[meId] },   // herkes yalnızca kendi bütçesini görür turnMs: T.turn, drawMs: T.draw,

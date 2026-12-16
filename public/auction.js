@@ -92,7 +92,7 @@
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function rulesHTML(a) {
     return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3>' +
-      '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. Kaleciden forvete doğru gidilir. 11 turun 7\'si standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Kaleci turu her zaman kapalı tekliftir, diğerlerinin hangi turda geleceği önceden bilinmez, tur başlarken öğrenirsin. Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
+      '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. Kaleciden forvete doğru gidilir. ' + (a.allSealed ? "11 turun hepsi kapalı tekliftir: herkes teklifini gizlice verir, en yüksek teklif oyuncuyu alır." : "11 turun 7\'si standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Kaleci turu her zaman kapalı tekliftir, diğerlerinin hangi turda geleceği önceden bilinmez, tur başlarken öğrenirsin.") + ' Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
   }
 
   function offeredHTML(a, kind, list) {
