@@ -101,10 +101,26 @@
   // Maçtan/kadro ekranından çıkış: yanlışlıkla çıkılmasın diye telefonun kendi onay penceresi sorulur. Yerine otomatik bot geçer.
   App.bindLeave = function (btn) {
     btn.onclick = function () {
-      if (!window.confirm("Odadan çıkarsan yerine bot geçer ve senin adına teklif verip oynar. Geri dönemezsin. Çıkmak istediğine emin misin?")) return;
+      if (App.st && App.st.spec) {   // izleyici: bot devralmaz, sadece izlemeyi bırakır
+        if (!window.confirm("İzlemeyi bırakmak istediğine emin misin?")) return;
+        act({ type: "leave" }).then(function () { leave("İzlemeyi bıraktın"); });
+        return;
+      }
+      if (!window.confirm("Odadan çıkarsan yerine bot geçer ve senin adına oynar. Aynı takma adla odaya tekrar girersen takımını geri alabilirsin. Çıkmak istediğine emin misin?")) return;
       act({ type: "leave" }).then(function () { leave("Odadan çıktın, yerine bot geçti"); });
     };
   };
+
+  // izleyici: kadro kurma ve açık artırma sürerken bekleme ekranı, maçlar başlayınca canlı maç ekranı
+  function renderSpecWait() {
+    var s = App.st;
+    App.app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="slv">İzlemeyi bırak</button></div>' +
+      '<div class="card" style="text-align:center"><div class="mut">İzleyici</div><h2 style="margin:6px 0">Oda ' + esc(s.code) + "</h2>" +
+      '<p class="mut">' + (s.phase === "auction" ? "Açık artırma sürüyor." : s.phase === "draft" ? "Oyuncular kadrolarını kuruyor." : "Oyun birazdan başlıyor.") +
+      " Maçlar başlayınca burada canlı izleyeceksin ve emoji atabileceksin.</p>" +
+      '<div class="mut" style="margin-top:10px">' + s.players.map(function (p) { return esc(p.name) + (p.bot ? " (bot)" : ""); }).join(" · ") + "</div></div>";
+    App.bindLeave($("#slv"));
+  }
 
   var firstState = true;
   function onState(s) {
@@ -115,12 +131,14 @@
       if (lastPhase === "league" || lastPhase === "done") { if (App.leagueStop) App.leagueStop(); }
       if (lastPhase === "auction" && App.auctionStop) App.auctionStop();
       lastPhase = s.phase;
-      if (s.phase === "lobby") renderLobby();
+      if (s.spec && s.phase !== "league" && s.phase !== "done") renderSpecWait();
+      else if (s.phase === "lobby") renderLobby();
       else if (s.phase === "draft") { Dr.slot = null; Dr.tab = "ST"; renderDraft(); }
       else if (s.phase === "auction") App.renderAuction();
       else App.renderLeague();
     } else {
-      if (s.phase === "lobby") renderLobby();
+      if (s.spec && s.phase !== "league" && s.phase !== "done") renderSpecWait();
+      else if (s.phase === "lobby") renderLobby();
       else if (s.phase === "draft") refreshDraft();
       else if (s.phase === "auction") App.auctionUpdate();
       else if (App.leagueUpdate) App.leagueUpdate();
@@ -172,7 +190,11 @@
     $("#jn").onclick = function () {
       var n = nick(); if (!n) return;
       var c = $("#cd").value.trim(); if (!/^\d{4}$/.test(c)) { toast("4 haneli oda numarasını yaz"); return; }
-      post("/api/join", { name: n, code: c }).then(function (r) { start(r); }).catch(function (e) { toast(e.message); });
+      post("/api/join", { name: n, code: c }).then(function (r) {
+        start(r);
+        if (r.reclaimed) toast("Takımını geri aldın, kaldığın yerden devam");
+        else if (r.spec) toast("Oyun başlamış, izleyici olarak katıldın");
+      }).catch(function (e) { toast(e.message); });
     };
   }
   function start(r) {

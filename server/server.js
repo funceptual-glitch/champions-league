@@ -44,7 +44,7 @@ function uniqueName(room, name) {
 function addPlayer(room, name, bot) {
   const id = hex(4);
   const p = {
-    id, token: bot ? null : hex(12), name: uniqueName(room, name), bot: !!bot, conn: 0, ready: !!bot,
+    id, token: bot ? null : hex(12), name: uniqueName(room, name), bot: !!bot, conn: 0, offAt: Date.now(), ready: !!bot,
     squad: B.emptySquad("4-3-3"), res: new Set()
   };
   room.players.push(p);
@@ -77,7 +77,9 @@ function view(room, me) {
     })
   };
   if (room.league) o.league = leagueView(room.league, o.now);
-  if (room.auction && room.phase === "auction") o.auction = A.view(room, me.id);
+  if (me.spec) o.spec = true;
+  else if (room.auction && room.phase === "auction") o.auction = A.view(room, me.id);
+  o.specs = (room.specs || []).length;
   return o;
 }
 function push(room, p) {
@@ -99,6 +101,7 @@ const REACTS = ["🔥", "😱", "👏", "😂", "🤬", "😭"];
 function broadcast(room) {
   room.touched = Date.now();
   room.players.forEach(p => { if (!p.bot && p.res.size) push(room, p); });
+  (room.specs || []).forEach(p => { if (p.res.size) push(room, p); });
 }
 
 /* ---------- kadro süresi bitişi ve lig kurulumu ---------- */
@@ -309,6 +312,11 @@ function act(room, me, body) {
       return A.passCmd(room, me.id, Date.now(), rand);
     }
     case "leave": {
+      if (me.spec) {   // izleyici ayrılıyor
+        me.res.forEach(res => { try { res.end(); } catch (e) { /* */ } });
+        room.specs = (room.specs || []).filter(x => x !== me);
+        return null;
+      }
       const wasHost = isHost(room, me);
       me.res.forEach(res => { try { res.end(); } catch (e) { /* */ } });
       me.res.clear(); me.conn = 0;
@@ -319,7 +327,7 @@ function act(room, me, body) {
         if (room.phase === "draft") {
           B.fillSquad(me.squad, rand, 3.5, .9);
         }
-        me.bot = true; me.token = null; me.ready = true;
+        me.bot = true; me.token = null; me.ready = true; me.left = true;   // aynı isimle tekrar girerse takımını geri alabilir
       }
       const humans = room.players.filter(p => !p.bot);
       if (!humans.length) { rooms.delete(room.code); return null; }
@@ -348,7 +356,7 @@ function readBody(req, cb) {
 function auth(code, id, token) {
   const room = rooms.get(String(code));
   if (!room) return {};
-  const p = room.players.find(x => x.id === id && !x.bot);
+  const p = room.players.find(x => x.id === id && !x.bot) || (room.specs || []).find(x => x.id === id);
   if (!p || p.token !== token) return { room };
   return { room, p };
 }
@@ -372,7 +380,22 @@ const server = http.createServer((req, res) => {
       if (e) return send(res, 400, { error: "Hatalı istek" });
       const room = rooms.get(String(b.code || "").trim());
       if (!room) return send(res, 404, { error: "Oda bulunamadı" });
-      if (room.phase !== "lobby") return send(res, 409, { error: "Bu oda başlamış, yeni oda kurmalısın" });
+      if (room.phase !== "lobby") {
+        const nm = cleanName(b.name).toLocaleLowerCase("tr");
+        // 1) oyundan çıkıp yerine bot geçmiş (ya da bağlantısı kopmuş) oyuncu aynı isimle girerse takımını geri alır
+        const own = room.players.find(x => x.name.toLocaleLowerCase("tr") === nm && ((x.bot && x.left) || (!x.bot && x.conn === 0 && Date.now() - (x.offAt || 0) > 30000)));
+        if (own) {
+          own.bot = false; own.left = false; own.token = hex(12);
+          broadcast(room);
+          return send(res, 200, { code: room.code, id: own.id, token: own.token, reclaimed: true });
+        }
+        // 2) yoksa izleyici olarak katılır: maçları canlı izler, emoji atabilir
+        room.specs = room.specs || [];
+        if (room.specs.length >= 20) return send(res, 409, { error: "İzleyici sınırı dolu" });
+        const sp = { id: "s" + hex(5), token: hex(12), name: cleanName(b.name), res: new Set(), conn: 0, spec: true };
+        room.specs.push(sp);
+        return send(res, 200, { code: room.code, id: sp.id, token: sp.token, spec: true });
+      }
       if (room.players.length >= MAX_PLAYERS) return send(res, 409, { error: "Oda dolu" });
       const p = addPlayer(room, cleanName(b.name), false);
       broadcast(room);
@@ -395,7 +418,7 @@ const server = http.createServer((req, res) => {
     push(room, p);
     broadcast(room);
     const hb = setInterval(() => { try { res.write(": hb\n\n"); } catch (e) { /* */ } }, 15000);
-    req.on("close", () => { clearInterval(hb); p.res.delete(res); p.conn = p.res.size; broadcast(room); });
+    req.on("close", () => { clearInterval(hb); p.res.delete(res); p.conn = p.res.size; if (!p.conn) p.offAt = Date.now(); broadcast(room); });
     return;
   }
   if (pathname === "/api/act" && req.method === "POST") {
@@ -412,9 +435,10 @@ const server = http.createServer((req, res) => {
         if (p.lastReact && t - p.lastReact < 600) return send(res, 200, { ok: true });
         p.lastReact = t;
         const data = "event: react\ndata: " + JSON.stringify({ e: em, n: p.name, id: p.id }) + "\n\n";
-        room.players.forEach(q => q.res.forEach(r => { try { r.write(data); } catch (x) { /* */ } }));
+        room.players.concat(room.specs || []).forEach(q => q.res.forEach(r => { try { r.write(data); } catch (x) { /* */ } }));
         return send(res, 200, { ok: true });
       }
+      if (p.spec && b.type !== "leave") return send(res, 400, { error: "İzleyiciler sadece emoji atabilir" });
       const err = act(room, p, b);
       if (err) return send(res, 400, { error: err });
       broadcast(room);

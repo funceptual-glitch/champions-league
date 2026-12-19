@@ -30,7 +30,7 @@
     curIdx = -2; V = null; celeb = null; finalShown = false; preDone = false; statSel = -1;
     app.innerHTML =
       '<div class="topbar"><div class="sp">ODA ' + esc(App.st.code) + '</div><button class="sec sm" id="snd"></button><button class="sec sm" id="spk"></button></div>' +
-      '<div style="margin:-4px 0 8px"><button class="sec sm" id="mlv">Odadan çık</button></div>' +
+      '<div style="margin:-4px 0 8px"><button class="sec sm" id="mlv">' + (App.st.spec ? "İzlemeyi bırak" : "Odadan çık") + '</button></div>' +
       '<div id="unl"></div><div id="pre"></div>' +
       '<div id="mt" style="display:none">' +
       '<div class="sb"><div class="tm"><span id="hn"></span><i id="hc"></i></div><div class="sc" id="sc">0 – 0</div><div class="tm"><span id="an"></span><i id="ac"></i></div></div>' +
