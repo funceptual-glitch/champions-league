@@ -17,6 +17,8 @@ const MATCH_MS = (TEST_FAST ? 6 : D.MATCH_SEC) * 1000;
 const GAP_MS = (TEST_FAST ? 1 : D.GAP_SEC) * 1000;
 const DRAW_MS = TEST_FAST ? 2000 : 12000;
 const CHAMP_DELAY_MS = 3000;
+const PEN_LEAD = TEST_FAST ? 400 : 2500;    // maç bitişinden ilk penaltıya
+const PEN_STEP = TEST_FAST ? 300 : 1800;    // iki penaltı arası
 const CHAMP_MS = 10000;
 const MAX_PLAYERS = 10;
 const BOT_NAMES = ["Kaan", "Mert", "Ece", "Selin", "Baran", "Deniz", "Ozan", "Zeynep", "Can", "Burak", "Aylin", "Emre"];
@@ -171,10 +173,13 @@ function startLeague(room) {
     const res = simulate(room.players[hi].squad, room.players[ai].squad, hashSeed(room.code + ":" + tag + ":" + room.created));
     const km = { h: hi, a: ai, s: startAt + matches.length * slot, ev: res.ev, bl: res.blocks, sc: res.score };
     if (res.score[0] === res.score[1]) {
-      const pr = rng(hashSeed(room.code + ":pen" + tag + ":" + room.created)), ps = [0, 0];
-      for (let k = 0; k < 5; k++) { if (pr() < .76) ps[0]++; if (pr() < .76) ps[1]++; }
-      while (ps[0] === ps[1]) { if (pr() < .76) ps[0]++; if (pr() < .76) ps[1]++; }
-      km.pen = ps;
+      // penaltılar atış atış: 5'er atış (sonuç belli olunca biter), eşitlikte tek tek devam
+      const pr = rng(hashSeed(room.code + ":pen" + tag + ":" + room.created)), ps = [0, 0], took = [0, 0], pk = [];
+      const shoot = (sd) => { const ok = pr() < .76 ? 1 : 0; ps[sd] += ok; took[sd]++; pk.push([sd, ok]); };
+      const decided = () => ps[0] > ps[1] + Math.max(0, 5 - took[1]) || ps[1] > ps[0] + Math.max(0, 5 - took[0]);
+      for (let k = 0; k < 5 && !decided(); k++) { shoot(0); if (decided()) break; shoot(1); }
+      while (!decided() && ps[0] === ps[1]) { shoot(0); shoot(1); }
+      km.pen = ps; km.pk = pk;
     }
     matches.push(km);
     const x = km.pen ? km.pen : km.sc;
@@ -185,8 +190,10 @@ function startLeague(room) {
     // 1. ve 2. aynı puanda biterse averaja bakılmaz: aralarında final oynanır
     koMatch(tb[0].i, tb[1].i, "final"); matches[matches.length - 1].final = true;
   }
-  const endAt = startAt + (matches.length - 1) * slot + matchMs;
-  room.league = { startAt, matchMs: matchMs, gapMs: GAP_MS, endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS, matches };
+  let endAt = startAt + (matches.length - 1) * slot + matchMs;
+  const lastM = matches[matches.length - 1];
+  if (lastM && lastM.pk) endAt += PEN_LEAD + lastM.pk.length * PEN_STEP + 1500;   // penaltılar maç ekranında tek tek oynanır
+  room.league = { startAt, matchMs: matchMs, gapMs: GAP_MS, penLead: PEN_LEAD, penStep: PEN_STEP, endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS, matches };
   room.doneAt = endAt + CHAMP_DELAY_MS + CHAMP_MS + 1500;
   room.phase = "league";
   broadcast(room);

@@ -405,6 +405,21 @@
     setTimeout(function () { if (v.parentNode && !fin) done(); }, 9000);
   }
   function later(ms, fn) { setTimeout(function () { if (V) fn(); }, ms); }
+  // tek penaltı atışı: top penaltı noktasından kaleye gider; gol ya da kaçtı
+  function penKick(m, k, i, stale) {
+    var sd = k[0], ok = k[1], ti = sd === 0 ? m.h : m.a;
+    V.ps[sd] += ok;
+    $("#sc").textContent = m.sc[0] + " – " + m.sc[1] + " (" + V.ps[0] + "–" + V.ps[1] + ")";
+    if (stale) return;
+    var gx = sd === 0 ? 1 : 0;
+    V.ball.x = sd === 0 ? .88 : .12; V.ball.y = .5;
+    V.ball.tx = ok ? gx : gx; V.ball.ty = ok ? .44 + Math.random() * .12 : (Math.random() < .5 ? .3 : .7);
+    V.ball.k = .2;
+    SFX.shot();
+    feedAdd(90, (i + 1) + ". penaltı · " + T[ti].name + (ok ? " gol" : " kaçırdı"), ok ? "g" : "m");
+    if (ok) { banner("GOL!", T[ti].name + " · " + V.ps[0] + " – " + V.ps[1], T[ti].color, 1300, true, 2); setTimeout(function () { SFX.cheer(.7); }, 150); V.flash = .5; }
+    else { banner("KAÇTI!", T[ti].name, "#ff7a7a", 1300, false, 2); setTimeout(function () { SFX.miss(); }, 150); }
+  }
   function banner(t, sub, c, d, big, prio) {
     prio = prio || 1;
     var cur = V.banner;
@@ -654,7 +669,8 @@
       try { fetch("/img/champion.mp4", { cache: "force-cache" }).catch(function () { /* */ }); } catch (xw) { /* */ } $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
 
     var idx = Math.floor((now - L.startAt) / slot);
-    if (idx > last || now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
+    if (idx > last) idx = (L.matches[last] && L.matches[last].pk && now < L.endAt) ? last : last + 1;   // penaltılar sürerken maç ekranında kal
+    if (now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
 
     if (idx <= last) {
       if (idx !== curIdx) { curIdx = idx; $("#mt").style.display = ""; $("#gap").style.display = "none"; gapKey = -1; setMatch(idx, now); }
@@ -671,7 +687,12 @@
       if (!V.full && min >= 90) {
         V.full = true; var sc = m.sc;
         feedAdd(90, "Maç sona erdi: " + T[m.h].name + " " + sc[0] + " – " + sc[1] + " " + T[m.a].name, "g");
-        if (m.pen) {
+        if (m.pen && m.pk) {
+          // penaltılar aşağıda atış atış oynanır
+          feedAdd(90, "Berabere bitti, penaltılara gidiliyor!", "g");
+          banner("PENALTILAR", null, "#ffd23f", 2200, false);
+          V.pk = 0; V.ps = [0, 0]; V.pkDone = false;
+        } else if (m.pen) {
           feedAdd(90, "Penaltılar: " + T[m.h].name + " " + m.pen[0] + " – " + m.pen[1] + " " + T[m.a].name, "g");
           banner("PENALTILAR " + m.pen[0] + " – " + m.pen[1], null, "#ffd23f", 2600, false);
           $("#sc").textContent = sc[0] + " – " + sc[1] + " (" + m.pen[0] + "–" + m.pen[1] + ")";
@@ -683,13 +704,28 @@
         if (!(big && SFX.clip("doktor", 1))) SFX.say("Maç bitti");
         panelAt = 0;
       }
-      $("#clk").textContent = over ? "Maç sonu" : Math.floor(min) + "'";
+      // penaltı atışları: maç bittikten sonra sırayla, herkes aynı anda görür
+      if (over && m.pk && V.full && V.pk != null) {
+        var pel = el - L.matchMs - (L.penLead || 2500), pst = L.penStep || 1800;
+        while (pel >= 0 && V.pk < m.pk.length && V.pk <= Math.floor(pel / pst)) {
+          penKick(m, m.pk[V.pk], V.pk, pel - V.pk * pst > 2500);
+          V.pk++;
+        }
+        if (V.pk >= m.pk.length && !V.pkDone && pel >= (m.pk.length - 1) * pst + 900) {
+          V.pkDone = true;
+          var pw = V.ps[0] > V.ps[1] ? m.h : m.a;
+          feedAdd(90, "Penaltılar: " + T[m.h].name + " " + V.ps[0] + " – " + V.ps[1] + " " + T[m.a].name + " · " + T[pw].name + " kazandı", "g");
+          banner(T[pw].name.toUpperCase() + " KAZANDI", "Penaltılar " + V.ps[0] + " – " + V.ps[1], T[pw].color, 3000, true, 3);
+          SFX.longWhistle(); SFX.cheer(1.2);
+        }
+      }
+      $("#clk").textContent = over ? (m.pk && !V.pkDone ? "Penaltılar" : "Maç sonu") : Math.floor(min) + "'";
       var nx = $("#nx");
       if (over && idx < last) {
         var nm = L.matches[idx + 1];
         nx.textContent = (nm.final ? "FİNAL: " : nm.sf ? "YARI FİNAL: " : "Sıradaki: ") + T[nm.h].name + " – " + T[nm.a].name + " (" + Math.max(0, Math.ceil((nm.s - now) / 1000)) + " sn)";
       } else if (!over && idx < last) nx.textContent = mineTxt(idx);
-      else if (idx === last) nx.textContent = over ? "Son maç bitti, şampiyon açıklanıyor…" : "Son maç · " + mineTxt(idx);
+      else if (idx === last) nx.textContent = over ? (m.pk && !V.pkDone ? "Penaltı atışları" : "Son maç bitti, şampiyon açıklanıyor…") : "Son maç · " + mineTxt(idx);
       // maçlar arası 10 saniye: simülasyon yerine sıradaki maç bilgisi
       if (over && idx < last) {
         var nm2 = L.matches[idx + 1], secs = Math.max(0, Math.ceil((nm2.s - now) / 1000)), gp = $("#gap");
