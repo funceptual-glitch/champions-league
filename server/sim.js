@@ -18,6 +18,7 @@ function rng(seed) {
 const AMP = 1;
 // takımın ortalama genel gücünün hafif etkisi
 const OVR_E = 2;
+const HOME_ADV = 1.03;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // rol: [hücum, orta saha, savunma] ağırlığı
@@ -90,6 +91,8 @@ const ATT_RATE = 0.42;
 function simulate(sqA, sqB, seed) {
   const r = rng(seed);
   const T = [prepTeam(sqA), prepTeam(sqB)];
+  // ev sahibi avantajı: fikstürde ilk yazılan takım (sqA) biraz daha güçlü oynar; lig çift devreli olduğu için herkese eşit düşer
+  T[0].cA *= HOME_ADV; T[0].cD *= HOME_ADV; T[0].cM *= HOME_ADV;
   const ev = [];
   const sc = [0, 0], reds = [0, 0];
   const blocks = [];
