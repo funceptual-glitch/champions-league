@@ -22,7 +22,7 @@ function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tac
 function shuffle(arr, rand) { return arr.map(x => [rand(), x]).sort((u, v) => u[0] - v[0]).map(u => u[1]); }
 
 // true: açık artırmadaki her tur kapalı teklif. false: 7 standart + 2 kapalı (biri kaleci) + 2 tek teklif
-const ALL_SEALED = true;
+const ALL_SEALED = false;
 
 function buildOrder(F, rand) {
   const o = [];
