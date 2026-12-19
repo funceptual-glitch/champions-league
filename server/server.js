@@ -17,6 +17,8 @@ const MATCH_MS = (TEST_FAST ? 6 : D.MATCH_SEC) * 1000;
 const GAP_MS = (TEST_FAST ? 1 : D.GAP_SEC) * 1000;
 const DRAW_MS = TEST_FAST ? 2000 : 12000;
 const CHAMP_DELAY_MS = 3000;
+const TW_ON = true;                          // açık artırma odalarında devre arası transfer penceresi
+const TW_EST_MS = TEST_FAST ? 8000 : 150000;  // pencere için tahmini süre (sonra kesinleşir)
 const PEN_LEAD = TEST_FAST ? 400 : 2500;    // maç bitişinden ilk penaltıya
 const PEN_STEP = TEST_FAST ? 300 : 1800;    // iki penaltı arası
 const CHAMP_MS = 10000;
@@ -156,10 +158,44 @@ function startLeague(room) {
   const startAt = Date.now() + DRAW_MS;
   const matchMs = TEST_FAST ? MATCH_MS : (n >= 7 ? 30000 : MATCH_MS);   // 7 ve üstü kişide maçlar 30 sn
   const slot = matchMs + GAP_MS;
+  // açık artırma odalarında ilk yarıdan sonra transfer penceresi açılır: ikinci yarı yeni kadrolarla sonradan hesaplanır
+  const half = room.mode === "auction" && room.auction && TW_ON && n >= 2 ? Math.floor(fixtures.length / 2) : fixtures.length;
   const matches = fixtures.map((f, i) => {
+    if (i >= half) return { h: f[0], a: f[1], s: startAt + i * slot + TW_EST_MS, ev: [], bl: [], sc: [0, 0], pend: true };
     const res = simulate(room.players[f[0]].squad, room.players[f[1]].squad, hashSeed(room.code + ":m" + i + ":" + room.created));
     return { h: f[0], a: f[1], s: startAt + i * slot, ev: res.ev, bl: res.blocks, sc: res.score };
   });
+  room.league = { startAt, matchMs: matchMs, gapMs: GAP_MS, penLead: PEN_LEAD, penStep: PEN_STEP, matches };
+  if (half < fixtures.length) {
+    room.tw = { at: matches[half - 1].s + matchMs + GAP_MS, half, started: false, done: false };
+    const est = matches[matches.length - 1].s + matchMs;   // tahmini; transferden sonra kesinleşir
+    Object.assign(room.league, { endAt: est, champAt: est + CHAMP_DELAY_MS, champMs: CHAMP_MS, tw: room.tw.at });
+    room.doneAt = Infinity;
+  } else {
+    room.tw = null;
+    finishLeague(room, slot, matchMs);
+  }
+  room.phase = "league";
+  broadcast(room);
+}
+// transfer penceresinden sonra: ikinci yarıyı yeni kadrolarla hesapla ve ligi sürdür
+function resumeLeague(room) {
+  const L = room.league, matchMs = L.matchMs, slot = matchMs + L.gapMs, t0 = Date.now() + (TEST_FAST ? 800 : 6000);
+  let k = 0;
+  L.matches.forEach((m, i) => {
+    if (!m.pend) return;
+    const res = simulate(room.players[m.h].squad, room.players[m.a].squad, hashSeed(room.code + ":m" + i + ":" + room.created + ":2"));
+    Object.assign(m, { s: t0 + (k++) * slot, ev: res.ev, bl: res.blocks, sc: res.score });
+    delete m.pend;
+  });
+  delete L.tw;
+  room.tw.done = true;
+  finishLeague(room, slot, matchMs);
+  room.phase = "league";
+  broadcast(room);
+}
+function finishLeague(room, slot, matchMs) {
+  const L = room.league, matches = L.matches, n = room.players.length;
   // lig sonu sıralaması (eleme ve final eşleşmeleri için)
   const tb = room.players.map((p, i) => ({ i, p: 0, av: 0, gf: 0, name: p.name }));
   matches.forEach(m => {
@@ -171,7 +207,7 @@ function startLeague(room) {
   // eleme maçı: berabere biterse penaltılar
   const koMatch = (hi, ai, tag) => {
     const res = simulate(room.players[hi].squad, room.players[ai].squad, hashSeed(room.code + ":" + tag + ":" + room.created));
-    const km = { h: hi, a: ai, s: startAt + matches.length * slot, ev: res.ev, bl: res.blocks, sc: res.score };
+    const km = { h: hi, a: ai, s: matches[matches.length - 1].s + slot, ev: res.ev, bl: res.blocks, sc: res.score };
     if (res.score[0] === res.score[1]) {
       // penaltılar atış atış: 5'er atış (sonuç belli olunca biter), eşitlikte tek tek devam
       const pr = rng(hashSeed(room.code + ":pen" + tag + ":" + room.created)), ps = [0, 0], took = [0, 0], pk = [];
@@ -190,13 +226,11 @@ function startLeague(room) {
     // 1. ve 2. aynı puanda biterse averaja bakılmaz: aralarında final oynanır
     koMatch(tb[0].i, tb[1].i, "final"); matches[matches.length - 1].final = true;
   }
-  let endAt = startAt + (matches.length - 1) * slot + matchMs;
+  let endAt = matches[matches.length - 1].s + matchMs;
   const lastM = matches[matches.length - 1];
   if (lastM && lastM.pk) endAt += PEN_LEAD + lastM.pk.length * PEN_STEP + 1500;   // penaltılar maç ekranında tek tek oynanır
-  room.league = { startAt, matchMs: matchMs, gapMs: GAP_MS, penLead: PEN_LEAD, penStep: PEN_STEP, endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS, matches };
+  Object.assign(L, { endAt, champAt: endAt + CHAMP_DELAY_MS, champMs: CHAMP_MS });
   room.doneAt = endAt + CHAMP_DELAY_MS + CHAMP_MS + 1500;
-  room.phase = "league";
-  broadcast(room);
 }
 
 /* ---------- komutlar ---------- */
@@ -210,14 +244,14 @@ function leagueView(L, now) {
   const matches = [];
   L.matches.forEach(m => {
     if (m.final && now < lastEnd) return;
-    if (now >= revealAt(L, m)) matches.push(m);
+    if (!m.pend && now >= revealAt(L, m)) matches.push(m);
     else matches.push({ h: m.h, a: m.a, s: m.s, ev: [], bl: [], sc: [0, 0], hid: true });
   });
   return Object.assign({}, L, { matches });
 }
 function leagueKey(L, now) {
   const lg = L.matches.filter(m => !m.final), lastEnd = lg.length ? lg[lg.length - 1].s + L.matchMs : 0;
-  return L.matches.filter(m => now >= revealAt(L, m)).length + (now >= lastEnd ? "f" : "");
+  return L.matches.filter(m => !m.pend && now >= revealAt(L, m)).length + (now >= lastEnd ? "f" : "") + (L.matches.some(m => m.pend) ? "p" : "");
 }
 function humansReady(room) { return room.players.filter(p => !p.bot).every(p => p.ready); }
 
@@ -317,6 +351,10 @@ function act(room, me, body) {
     case "pass": {
       if (room.phase !== "auction") return "Şu an değiştirilemez";
       return A.passCmd(room, me.id, Date.now(), rand);
+    }
+    case "swap": {
+      if (room.phase !== "auction") return "Şu an seçim yapılamaz";
+      return A.swapCmd(room, me.id, body.slot);
     }
     case "leave": {
       if (me.spec) {   // izleyici ayrılıyor
@@ -507,9 +545,14 @@ const server = http.createServer((req, res) => {
 setInterval(() => {
   const now = Date.now();
   rooms.forEach((room, code) => {
-    if (room.phase === "auction") { if (A.tick(room, now, rand, () => startLeague(room))) broadcast(room); }
+    if (room.phase === "auction") { if (A.tick(room, now, rand, () => (room.tw && room.tw.started && !room.tw.done ? resumeLeague(room) : startLeague(room)))) broadcast(room); }
     else if (room.phase === "draft" && now >= room.draftEndsAt) startLeague(room);
     else if (room.phase === "league" && now >= room.doneAt) { room.phase = "done"; broadcast(room); }
+    else if (room.phase === "league" && room.tw && !room.tw.started && now >= room.tw.at) {
+      room.tw.started = true;
+      A.startTransfer(room, rand, now);
+      broadcast(room);
+    }
     else if (room.phase === "league") {
       // yeni maçın sonucu ya da final açıldığında herkese gönder
       const k = leagueKey(room.league, now);

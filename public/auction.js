@@ -74,7 +74,7 @@
     }).join("");
     return '<div class="card au-hd"><div class="row">' +
       '<div class="stat"><small>Tur</small><b>' + (Math.max(0, a.rIdx) + 1) + " / " + a.order.length + "</b></div>" +
-      '<span class="chip rl">' + esc(a.phase === "draw" ? a.formation : roleName(a, rd)) + "</span>" +
+      '<span class="chip rl">' + esc(a.tw && (a.phase === "draw" || a.rIdx < 0) ? "Devre arası transferi" : a.phase === "draw" ? a.formation : roleName(a, rd)) + "</span>" +
       (a.phase === "draw" || !rd.type ? "" : '<span class="chip ty ty-' + rd.type + '">' + TYPE[rd.type] + "</span>") +
       '<div class="sp"></div><div class="stat"><small>Bütçen</small><b>' + budget + C + "</b></div></div>" +
       '<div class="rcs">' + chips + "</div></div>";
@@ -89,10 +89,19 @@
     single: ["Sıra rastgele belirlenir.", "Herkes yalnızca bir kez teklif verir ve teklifler herkese açıktır.", "Teklifler sıralanır: en yüksek teklif en iyi oyuncuyu alır.",
       "En sondaki kişi, en yüksek teklifi aşarsa onu alır. Eşitlikte önce teklif veren kazanır.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır)."]
   };
+  var TW_RULES = ["Ligin ilk yarısı bitti. Açık artırmadan parası kalanlar kadrosundan 1 oyuncuyu değiştirebilir.",
+    "Kaleci, defans, orta saha ve hücumdan birer mevki için kapalı teklif turu yapılır.",
+    "Herkes gizli teklif verir. En yüksek teklif en iyi oyuncuyu, ikinci en yüksek ikinci en iyiyi alır.",
+    "Teklif vermezsen ya da pas geçersen o turdan oyuncu almazsın, paran gitmez.",
+    "Oyuncu alınca o mevkideki hangi oyuncunu çıkaracağını seçersin. Her menajer en fazla 1 transfer yapar."];
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
+  function twRulesHTML(a) {
+    return '<div class="card"><h3 style="margin-bottom:6px">Devre arası transfer penceresi</h3><ul class="au-rules">' + TW_RULES.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
+      '<p class="mut" style="margin:8px 0 0">Kalan bütçen: <b style="color:var(--tx)">' + a.budget[me()] + C + "</b>" + (a.inTw ? "" : " · Bu pencerede transfer yapamazsın, izliyorsun.") + "</p></div>";
+  }
   function rulesHTML(a) {
     return '<div class="card"><h3 style="margin-bottom:6px">Nasıl oynanır</h3>' +
-      '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. Kaleciden forvete doğru gidilir. ' + (a.allSealed ? "11 turun hepsi kapalı tekliftir: herkes teklifini gizlice verir, en yüksek teklif oyuncuyu alır." : "11 turun 7\'si standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Kaleci turu her zaman kapalı tekliftir, diğerlerinin hangi turda geleceği önceden bilinmez, tur başlarken öğrenirsin.") + ' Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir.</p>' + rulesList("std") + "</div>";
+      '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. Kaleciden forvete doğru gidilir. ' + (a.allSealed ? "11 turun hepsi kapalı tekliftir: herkes teklifini gizlice verir, en yüksek teklif oyuncuyu alır." : "11 turun 7\'si standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Kaleci turu her zaman kapalı tekliftir, diğerlerinin hangi turda geleceği önceden bilinmez, tur başlarken öğrenirsin.") + ' Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir. Harcamadığın para boşa gitmez: ligin ilk yarısından sonra devre arası transfer penceresinde kullanabilirsin.</p>' + rulesList("std") + "</div>";
   }
 
   function offeredHTML(a, kind, list) {
@@ -142,6 +151,9 @@
 
   function actionHTML(a) {
     var r = a.round, you = me(), bud = a.budget[you], key = a.rIdx + ":" + r.type + ":" + r.turn + ":" + r.high;
+    if (a.tw && r.order.indexOf(you) < 0) {
+      return '<div class="card au-act"><b>Bu turda yoksun.</b> <span class="mut">' + (a.swap ? "Transferini yaptın." : "Bütçen kalmadığı için transfer yapamıyorsun.") + " Diğerlerinin teklifi bekleniyor…</span></div>";
+    }
     if (r.type === "sealed") {
       var sent = (r.mine !== null && r.mine !== undefined) || (opt && opt.k === a.rIdx);
       var sv = (r.mine !== null && r.mine !== undefined) ? r.mine : (opt && opt.k === a.rIdx ? opt.v : 0);
@@ -153,7 +165,7 @@
       if (key !== bidKey) { bidKey = key; myBid = 0; }
       myBid = Math.max(0, Math.min(myBid, bud));
       return '<div class="card au-act on"><div class="row"><b class="turnt">Gizli teklifini ver</b><span class="mut sp" style="text-align:right"><span class="tmr2"></span> sn</span></div>' +
-        '<p class="mut" style="margin:6px 0 0">Süre bitince teklifler açılır. Gönderdiğin teklif değiştirilemez, vermezsen 0' + C + ' sayılır.</p>' +
+        '<p class="mut" style="margin:6px 0 0">' + (a.tw ? "Bu oyunculardan birini istemiyorsan pas geç, paran gitmez. Gönderdiğin teklif değiştirilemez." : "Süre bitince teklifler açılır. Gönderdiğin teklif değiştirilemez, vermezsen 0" + C + " sayılır.") + '</p>' +
         stepperHTML(true) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn() + '<button class="sp" id="abid">Teklifi gönder <span id="bv2">' + myBid + "</span>" + C + "</button></div></div>";
     }
     var mine = r.turn === you;
@@ -192,9 +204,19 @@
   }
 
   function resultHTML(a) {
-    return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> " + (a.rIdx + 1 < a.order.length ? '<span class="mut">Sonraki tur </span><b id="rcd">' + secs(a.phaseEnds - App.now()) + '</b><span class="mut"> sn</span>' : '<span class="mut">Kadrolar tamam, lig başlıyor…</span>') + "</div>";
+    return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> " + (a.rIdx + 1 < a.order.length ? '<span class="mut">Sonraki tur </span><b id="rcd">' + secs(a.phaseEnds - App.now()) + '</b><span class="mut"> sn</span>' : '<span class="mut">' + (a.tw ? "Transfer penceresi bitti, ikinci yarı başlıyor…" : "Kadrolar tamam, lig başlıyor…") + "</span>") + "</div>";
   }
 
+  function swapHTML(a) {
+    var sw = a.swap;
+    if (!sw || sw.applied) return '<div class="card au-act"><b>Transfer yapanlar çıkaracağı oyuncuyu seçiyor</b> <span class="mut">(' + a.swapWait + " kişi)</span></div>";
+    var meP = pl(me()), F = D.FORMATIONS[a.formation], np = D.PLAYERS[sw.id];
+    return '<div class="card au-act on"><b class="turnt">' + esc(np.name) + " (" + np.ovr + ') senin! Kimi çıkarıyorsun?</b>' +
+      '<p class="mut" style="margin:6px 0 8px">Seçmezsen en zayıf oyuncun çıkar.</p><div class="swl">' + sw.slots.map(function (i) {
+        var op = D.PLAYERS[meP.squad.slots[i]];
+        return '<button class="sec wide" data-sw="' + i + '" style="margin-top:6px">' + esc(F.slots[i].lab) + " · " + (op ? esc(op.name) + " (" + op.ovr + ")" : "boş") + " çıksın</button>";
+      }).join("") + "</div></div>";
+  }
   function introHTML(a) {
     var rd = a.order[a.rIdx], t = rd.type;
     return '<div class="card au-intro"><div class="row" style="align-items:flex-start"><div><h3>' + (a.rIdx + 1) + '. tur başlıyor</h3><div class="mut">Sıradaki: <b style="color:var(--tx)">' + esc(roleName(a, rd)) + '</b></div></div>' +
@@ -209,7 +231,7 @@
     var pp = pl(teamSel) || pl(me()), sq = pp && pp.squad, cur = null;
     var ro = a.order[a.rIdx];
     if (ro && ro.kind !== "coach" && a.phase !== "draw") cur = ro.idx;
-    return '<h2>Kadrolar <span class="mut" style="font-size:16px">' + (sq ? sq.slots.filter(function (x) { return x != null; }).length : 0) + "/" + a.order.length + "</span></h2>" +
+    return '<h2>Kadrolar <span class="mut" style="font-size:16px">' + (sq ? sq.slots.filter(function (x) { return x != null; }).length : 0) + "/" + (a.tw ? 11 : a.order.length) + "</span></h2>" +
       '<div class="tabs" id="atabs">' + tabs + '</div><div class="card" style="margin-top:0">' + (sq ? App.squadPitch(sq, { cur: cur }) : "") + "</div>";
   }
 
@@ -219,7 +241,11 @@
     if (!a || !el) return;
     checkFx(a);
     var parts = [["h", headHTML(a)]];
-    if (a.phase === "draw") {
+    if (a.tw && a.phase === "draw") {
+      parts.push(["d", '<div class="card" style="text-align:center"><div class="mut">İlk yarı bitti</div><div class="roll">DEVRE ARASI</div><div class="mut">Transfer penceresi açılıyor…</div></div>' + twRulesHTML(a)]);
+    } else if (a.tw && a.phase === "swap") {
+      parts.push(["w", swapHTML(a)]);
+    } else if (a.phase === "draw") {
       parts.push(["d", '<div class="card" style="text-align:center"><div class="mut">Diziliş çekiliyor</div><div class="roll" id="roll">' + esc(a.formation) + '</div><div class="mut" id="dcd"></div>' +
         miniPitch(a.formation, true) + "</div>" + rulesHTML(a)]);
     } else if (a.phase === "intro") {
@@ -253,6 +279,8 @@
     var tabs = $("#atabs");
     if (tabs) tabs.onclick = function (e) { var b = e.target.closest("button[data-tm]"); if (b) { teamSel = b.dataset.tm; App.auctionUpdate(); } };
     var r = a.round;
+    var swl = document.querySelector(".swl");
+    if (swl) swl.onclick = function (e) { var b = e.target.closest("button[data-sw]"); if (b) { act({ type: "swap", slot: Number(b.dataset.sw) }); swl.innerHTML = '<p class="mut">Seçildi…</p>'; } };
     if (a.phase !== "bid" || !r) return;
     var bud = a.budget[me()], std = r.type === "std";
     if (std && r.turn !== me()) return;

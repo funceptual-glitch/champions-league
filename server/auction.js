@@ -15,7 +15,7 @@ const B = require("./bots.js");
 const FAST = process.env.CL_FAST === "1";
 const BUDGET = 100;
 const BUDGET_BIG = 140;   // 8 ve üzeri kişilik odalarda
-const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 25000, result: FAST ? 300 : 5000 };
+const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 25000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000 };
 const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, ST: 4 };
 
 function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
@@ -117,6 +117,62 @@ function pickOffer(a, rd, n, rand) {
 // Açık artırmada daha sık gelmesi istenen oyuncular (ağırlık: 1 normal, 3 = üç kat)
 const FAVOR = { "Alex de Souza": 3 };
 
+/* ---------- devre arası transfer penceresi ----------
+   Ligin ilk yarısı bitince açık artırma kadrosu olan oda burada kısa bir ara verir. Kaleci, defans, orta saha ve hücumdan
+   birer mevki için kapalı teklif turu yapılır. Parası kalan herkes katılabilir, her menajer en fazla 1 transfer yapar.
+   Teklif 0 = o oyuncuları istemiyorum. Kazanan, kadrosunda o mevkideki hangi oyuncuyu çıkaracağını seçer. */
+const LINES = [["GK"], ["CB", "LB", "RB", "LWB", "RWB"], ["DM", "CM", "AM"], ["LW", "RW", "ST"]];
+function startTransfer(room, rand, now) {
+  const old = room.auction, F = D.FORMATIONS[old.formation];
+  const used = new Set();
+  room.players.forEach(p => p.squad.slots.forEach(id => { if (id != null) used.add(id); }));
+  const order = [];
+  LINES.forEach(line => {
+    const idxs = F.slots.map((s, i) => i).filter(i => line.includes(F.slots[i].role));
+    if (!idxs.length) return;
+    const i = idxs[Math.floor(rand() * idxs.length)], sl = F.slots[i];
+    order.push({ kind: "slot", idx: i, role: sl.role, lab: sl.lab, type: "sealed" });
+  });
+  room.auction = {
+    tw: true, formation: old.formation, order, rIdx: -1, phase: "draw", phaseEnds: now + T.intro,
+    budget: old.budget, bstart: old.bstart, pers: old.pers, used, usedC: new Set(), round: null, last: null,
+    done: new Set(), swaps: {}
+  };
+  room.phase = "auction";
+}
+function twParticipants(room) {
+  const a = room.auction;
+  return room.players.filter(p => !a.done.has(p.id) && a.budget[p.id] >= 1).map(p => p.id);
+}
+// transfer: o mevkideki slotlar (kazanan hangisini çıkaracağını seçer)
+function twSlots(room, pid, role) {
+  const F = D.FORMATIONS[room.auction.formation];
+  return F.slots.map((s, i) => i).filter(i => F.slots[i].role === role);
+}
+function twApply(room, pid, slot) {
+  const a = room.auction, sw = a.swaps[pid], p = room.players.find(x => x.id === pid);
+  if (!sw || !p) return;
+  const old = p.squad.slots[slot];
+  p.squad.slots[slot] = sw.id; a.used.add(sw.id);
+  if (old != null) a.used.delete(old);   // çıkarılan oyuncu boşa düşer
+  sw.out = old; sw.slot = slot; sw.applied = true;
+}
+function twWeakest(room, pid, slots) {
+  const p = room.players.find(x => x.id === pid);
+  return slots.slice().sort((x, y) => (D.PLAYERS[p.squad.slots[x]] ? D.PLAYERS[p.squad.slots[x]].ovr : 0) - (D.PLAYERS[p.squad.slots[y]] ? D.PLAYERS[p.squad.slots[y]].ovr : 0))[0];
+}
+function swapCmd(room, pid, slot) {
+  const a = room.auction;
+  if (!a || !a.tw || a.phase !== "swap") return "Şu an seçim yapılamaz";
+  const sw = a.swaps[pid];
+  if (!sw || sw.applied) return "Seçecek oyuncun yok";
+  slot = Number(slot);
+  if (!sw.slots.includes(slot)) return "Bu oyuncu çıkarılamaz";
+  twApply(room, pid, slot);
+  if (!Object.values(a.swaps).some(x => !x.applied)) a.phaseEnds = Date.now();
+  return null;
+}
+
 function isBot(room, pid) { const p = room.players.find(x => x.id === pid); return !!(p && p.bot); }
 function setBot(room, now, rand) {
   const r = room.auction.round;
@@ -128,7 +184,13 @@ function startRound(room, now, rand) {
   const a = room.auction;
   a.rIdx++;
   const rd = a.order[a.rIdx];
-  const ids = room.players.map(p => p.id), n = ids.length;
+  const ids = a.tw ? twParticipants(room) : room.players.map(p => p.id), n = a.tw ? Math.min(7, ids.length + 1) : ids.length;
+  if (a.tw && !ids.length) {   // transfer: katılacak kimse kalmadı, tur atlanır
+    a.round = { type: "sealed", offered: [], order: [], active: [], bids: {}, high: 0, highBy: null, turn: null, turnEnds: 0, botAt: 0, botMax: {}, sealed: {}, sealedAt: {}, endsAt: 0, seq: [], pos: 0 };
+    a.last = { rIdx: a.rIdx, type: "sealed", order: [], items: [], bids: {}, skipped: true };
+    a.phase = "result"; a.phaseEnds = now + (FAST ? 50 : 1500);
+    return;
+  }
   const offered = pickOffer(a, rd, n, rand).map(o => ({ id: o.id, ovr: o.ovr, by: null, paid: 0 }));
   const bids = {}; ids.forEach(id => { bids[id] = rd.type === "single" ? null : 0; });
   const order = shuffle(ids, rand);   // bu turun teklif sırası (ekranda soldan sağa)
@@ -138,7 +200,7 @@ function startRound(room, now, rand) {
 }
 
 function beginBid(room, now, rand) {
-  const a = room.auction, r = a.round, ids = room.players.map(p => p.id), n = ids.length;
+  const a = room.auction, r = a.round, ids = r.order.slice();
   a.phase = "bid";
   if (r.type === "std") {
     r.active = r.order.slice();
@@ -156,6 +218,13 @@ function beginBid(room, now, rand) {
 
 function assign(room, pid, id) {
   const a = room.auction, rd = a.order[a.rIdx], p = room.players.find(x => x.id === pid);
+  if (a.tw) {   // transfer: kazanan çıkaracağı oyuncuyu seçer (tek seçenek varsa hemen değişir)
+    a.done.add(pid);
+    const slots = twSlots(room, pid, rd.role);
+    a.swaps[pid] = { id, slots, rIdx: a.rIdx, applied: false };
+    if (slots.length === 1) twApply(room, pid, slots[0]);
+    return;
+  }
   if (rd.kind === "coach") { p.squad.coach = id; a.usedC.add(id); }
   else { p.squad.slots[rd.idx] = id; a.used.add(id); }
 }
@@ -171,7 +240,7 @@ function resolveRanked(room, now, bids, order) {
   const a = room.auction, r = a.round;
   r.bids = {};
   order.forEach(pid => { r.bids[pid] = bids[pid] || 0; });
-  const ranked = order.slice().sort((x, y) => (r.bids[y] - r.bids[x]) || (order.indexOf(x) - order.indexOf(y)));
+  const ranked = order.slice().filter(pid => !a.tw || r.bids[pid] > 0).sort((x, y) => (r.bids[y] - r.bids[x]) || (order.indexOf(x) - order.indexOf(y)));
   const len = r.offered.length;
   ranked.forEach((pid, i) => {
     if (i >= len) return;
@@ -179,7 +248,7 @@ function resolveRanked(room, now, bids, order) {
     const cost = i === 0 ? b : b - Math.floor(b / 2);
     o.by = pid; o.paid = cost; a.budget[pid] -= cost; assign(room, pid, o.id);
   });
-  r.high = r.bids[ranked[0]]; r.highBy = ranked[0];
+  r.high = ranked.length ? r.bids[ranked[0]] : 0; r.highBy = ranked.length ? ranked[0] : null;
   endRound(room, now);
 }
 
@@ -214,6 +283,7 @@ function bid(room, pid, amount, now, rand) {
   amount = Math.floor(Number(amount));
   if (!(amount >= 0)) return "Geçersiz teklif";
   if (amount > a.budget[pid]) return "Bütçen yetmiyor";
+  if (r.order.indexOf(pid) < 0) return "Bu turda yoksun";
   if (r.type === "sealed") {
     if (pid in r.sealed) return "Teklifin zaten gönderildi";   // gönderilen kapalı teklif değiştirilemez
     r.sealed[pid] = amount;
@@ -293,13 +363,19 @@ function tick(room, now, rand, onDone) {
     if (r.type === "sealed") {
       let changed = false;
       room.players.forEach(p => {
-        if (p.bot && r.sealedAt[p.id] && now >= r.sealedAt[p.id] && !(p.id in r.sealed)) {
+        if (r.order.indexOf(p.id) >= 0 && p.bot && r.sealedAt[p.id] && now >= r.sealedAt[p.id] && !(p.id in r.sealed)) {
           const max = botMaxFor(room, p.id, rand);
-          r.sealed[p.id] = Math.min(a.budget[p.id], Math.round(max * (0.45 + rand() * 0.6)));
+          let amt = Math.min(a.budget[p.id], Math.round(max * (0.45 + rand() * 0.6)));
+          if (a.tw) {
+            const rd = a.order[a.rIdx], weak = twWeakest(room, p.id, twSlots(room, p.id, rd.role));
+            const cur = D.PLAYERS[p.squad.slots[weak]], best = r.offered.length ? r.offered[r.offered.length - 1].ovr : 0;
+            if (!cur || best <= cur.ovr + 1) amt = 0; else amt = Math.max(1, amt);
+          }
+          r.sealed[p.id] = amt;
           changed = true;
         }
       });
-      const all = room.players.every(p => p.id in r.sealed);
+      const all = r.order.every(pid => pid in r.sealed);
       if (all || now >= r.endsAt) { resolveRanked(room, now, r.sealed, r.order); return true; }
       return changed;
     }
@@ -311,6 +387,17 @@ function tick(room, now, rand, onDone) {
     if (r.botAt && now >= r.botAt) { r.botAt = 0; botAct(room, now, rand); return true; }
   }
   if (a.phase === "result" && now >= a.phaseEnds) {
+    // transfer: çıkarılacak oyuncuyu seçecek kazanan varsa seçim aşaması
+    if (a.tw && Object.values(a.swaps).some(x => !x.applied)) {
+      Object.keys(a.swaps).forEach(pid => { const sw = a.swaps[pid]; if (!sw.applied && isBot(room, pid)) twApply(room, pid, twWeakest(room, pid, sw.slots)); });
+      if (Object.values(a.swaps).some(x => !x.applied)) { a.phase = "swap"; a.phaseEnds = now + T.swap; return true; }
+    }
+    if (a.rIdx + 1 >= a.order.length) { a.phase = "done"; onDone(); }
+    else startRound(room, now, rand);
+    return true;
+  }
+  if (a.phase === "swap" && now >= a.phaseEnds) {
+    Object.keys(a.swaps).forEach(pid => { const sw = a.swaps[pid]; if (!sw.applied) twApply(room, pid, twWeakest(room, pid, sw.slots)); });
     if (a.rIdx + 1 >= a.order.length) { a.phase = "done"; onDone(); }
     else startRound(room, now, rand);
     return true;
@@ -333,6 +420,9 @@ function view(room, meId) {
   }
   return {
     budgetStart: a.bstart, allSealed: ALL_SEALED, formation: a.formation,
+    tw: !!a.tw, inTw: a.tw ? !a.done.has(meId) && a.budget[meId] >= 1 : false,
+    swap: a.tw && a.swaps[meId] ? { id: a.swaps[meId].id, slots: a.swaps[meId].slots, applied: a.swaps[meId].applied, out: a.swaps[meId].out } : null,
+    swapWait: a.tw ? Object.keys(a.swaps).filter(k => !a.swaps[k].applied).length : 0,
     // ihale türü yalnızca sırası gelen turda (giriş ekranıyla birlikte) açıklanır
     order: a.order.map((o, i) => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: i <= a.rIdx ? o.type : null })),
     rIdx: a.rIdx, phase: a.phase, phaseEnds: a.phaseEnds, budget: { [meId]: a.budget[meId] },   // herkes yalnızca kendi bütçesini görür turnMs: T.turn, drawMs: T.draw,
@@ -340,4 +430,4 @@ function view(room, meId) {
   };
 }
 
-module.exports = { BUDGET, start, tick, bid, passCmd, view };
+module.exports = { BUDGET, start, tick, bid, passCmd, view, startTransfer, swapCmd };

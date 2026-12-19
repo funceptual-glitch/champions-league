@@ -668,7 +668,10 @@
     if (!preDone) { preDone = true; if (window.SFX) { window.SFX.music(false); window.SFX.ambience(true); }
       try { fetch("/img/champion.mp4", { cache: "force-cache" }).catch(function () { /* */ }); } catch (xw) { /* */ } $("#pre").innerHTML = ""; $("#mt").style.display = ""; }
 
-    var idx = Math.floor((now - L.startAt) / slot);
+    // hangi maçtayız: başlama saati geçmiş son maç (ikinci yarı transferden sonra yeniden zamanlanabildiği için saate göre)
+    var idx = 0;
+    for (var qi = 0; qi < L.matches.length; qi++) if (L.matches[qi].s <= now && !L.matches[qi].hid) idx = qi;
+    if (L.matches[last] && now >= L.matches[last].s + slot) idx = last + 1;
     if (idx > last) idx = (L.matches[last] && L.matches[last].pk && now < L.endAt) ? last : last + 1;   // penaltılar sürerken maç ekranında kal
     if (now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
 
@@ -732,6 +735,10 @@
         if (gp.style.display === "none") { $("#mt").style.display = "none"; gp.style.display = ""; }
         if (gapKey !== secs + ":" + idx) {
           gapKey = secs + ":" + idx;
+          if (nm2.hid && L.tw && now >= L.tw - 1000 - L.gapMs) {
+            gp.innerHTML = '<div class="card draw"><div class="mut">İlk yarı bitti</div><div class="gno">DEVRE ARASI</div><div class="mut" style="margin-top:6px">Transfer penceresi açılıyor…</div></div>';
+            drawPanel(false); return;
+          }
           gp.innerHTML = '<div class="card draw"><div class="mut">' + (nm2.final ? (L.matches.some(function (x) { return x.sf; }) ? "Yarı finallerin kazananları" : "1. ve 2. eşit puanda bitirdi") : nm2.sf ? "Lig bitti, ilk 4 eleme oynar" : "Sıradaki maç") + '</div><div class="gno">' + (nm2.final ? "FİNAL" : nm2.sf ? "YARI FİNAL" : (idx + 2) + " / " + L.matches.filter(function (x) { return !x.final && !x.sf; }).length) + '</div>' +
             '<div class="nm"><span style="color:' + T[nm2.h].color + '">' + esc(T[nm2.h].name) + '</span> – <span style="color:' + T[nm2.a].color + '">' + esc(T[nm2.a].name) + '</span></div>' +
             '<div class="gcd">' + secs + '</div><div class="mut" style="margin-top:6px">Önceki maç: ' + esc(T[m.h].name) + " " + m.sc[0] + " – " + m.sc[1] + " " + esc(T[m.a].name) + "</div></div>";
