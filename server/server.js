@@ -314,6 +314,47 @@ function act(room, me, body) {
       me.ready = false;
       return null;
     }
+    case "pick": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      const idx = Number(body.slot), pid = Number(body.pid);
+      const err = B.checkPick(me.squad, idx, pid);
+      if (err) return err;
+      me.squad.slots[idx] = pid; me.ready = false;
+      return null;
+    }
+    case "clear": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      const idx = Number(body.slot);
+      if (idx >= 0 && idx < 11) me.squad.slots[idx] = null;
+      me.ready = false;
+      return null;
+    }
+    case "coach": return "T.D seçimi kaldırıldı";
+    case "coach_old": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      if (body.cid === null || body.cid === undefined) { me.squad.coach = null; me.ready = false; return null; }
+      const err = B.checkCoach(me.squad, Number(body.cid));
+      if (err) return err;
+      me.squad.coach = Number(body.cid); me.ready = false;
+      return null;
+    }
+    case "ready": {
+      if (!inDraft) return "Şu an değiştirilemez";
+      if (body.v) {
+        if (me.squad.slots.some(x => x == null)) return "Önce 11 oyuncuyu seç";
+        me.ready = true;
+        if (humansReady(room)) room.draftEndsAt = Math.min(room.draftEndsAt, Date.now() + 600);
+      } else me.ready = false;
+      return null;
+    }
+    case "bid": {
+      if (room.phase !== "auction") return "Şu an değiştirilemez";
+      return A.bid(room, me.id, body.amount, Date.now(), rand);
+    }
+    case "pass": {
+      if (room.phase !== "auction") return "Şu an değiştirilemez";
+      return A.passCmd(room, me.id, Date.now(), rand);
+    }
     case "swap": {
       if (room.phase !== "auction") return "Şu an seçim yapılamaz";
       return A.swapCmd(room, me.id, body.slot);
