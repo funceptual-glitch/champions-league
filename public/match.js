@@ -12,11 +12,17 @@
   var statSel = -1;
 
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+  var CUR = null;   // ekrandaki maç
+  function slotsOf(ti, m) {
+    m = m || CUR;
+    if (m && m.sq && (m.h === ti || m.a === ti)) return m.sq[m.h === ti ? 0 : 1];
+    return T[ti].squad.slots;
+  }
   function pname(ti, idx) {
     var t = T[ti]; if (!t || idx == null || idx < 0) return "?";
-    var pid = t.squad.slots[idx]; return pid == null ? "?" : App.short(D.PLAYERS[pid].name);
+    var pid = slotsOf(ti)[idx]; return pid == null ? "?" : App.short(D.PLAYERS[pid].name);
   }
-  function fullName(ti, idx) { var t = T[ti]; var pid = t.squad.slots[idx]; return D.PLAYERS[pid].name; }
+  function fullName(ti, idx) { var pid = slotsOf(ti)[idx]; return D.PLAYERS[pid].name; }
 
   /* ---------- kurulum ---------- */
   function setup() {
@@ -105,12 +111,12 @@
     return rows;
   }
   function statsFor(m, t) {
-    var s = { shots: [0, 0], on: [0, 0], corners: [0, 0], fouls: [0, 0], yc: [0, 0], rc: [0, 0], off: [0, 0], pens: [0, 0], poss: 50, passes: [0, 0] };
+    var s = { posts: [0, 0], shots: [0, 0], on: [0, 0], corners: [0, 0], fouls: [0, 0], yc: [0, 0], rc: [0, 0], off: [0, 0], pens: [0, 0], poss: 50, passes: [0, 0] };
     m.ev.forEach(function (e) {
       if (e[0] > t) return;
       var k = e[1], sd = e[2];
       if (k === "G") { s.shots[sd]++; s.on[sd]++; } else if (k === "S") { s.shots[sd]++; s.on[sd]++; }
-      else if (k === "O" || k === "P" || k === "B") s.shots[sd]++;
+      else if (k === "O" || k === "P" || k === "B") { s.shots[sd]++; if (k === "P") s.posts[sd]++; }
       else if (k === "C") s.corners[sd]++; else if (k === "F") s.fouls[sd]++; else if (k === "Y") s.yc[sd]++;
       else if (k === "R") s.rc[sd]++; else if (k === "X") s.off[sd]++; else if (k === "N") s.pens[sd]++;
     });
@@ -119,14 +125,14 @@
     if (nb > 0) s.poss = Math.round(acc / nb * 100);
     return s;
   }
-  function topBy(now, which) { // which: 3 = gol, 4 = asist
+  function topBy(now, which, kind) { // which: 3 = gol, 4 = asist; kind: G gol, P direk
     var map = {};
     L.matches.forEach(function (m) {
       if (now < m.s) return;
       var t = m.s + L.matchMs > now ? clamp((now - m.s) / L.matchMs * 90, 0, 90) : 90;
       m.ev.forEach(function (e) {
-        if (e[1] !== "G" || e[0] > t || e[which] < 0) return;
-        var ti = e[2] === 0 ? m.h : m.a, pid = T[ti].squad.slots[e[which]], key = ti + ":" + pid;
+        if (e[1] !== (kind || "G") || e[0] > t || e[which] < 0) return;
+        var ti = e[2] === 0 ? m.h : m.a, pid = slotsOf(ti, m)[e[which]], key = ti + ":" + pid;
         if (!map[key]) map[key] = { name: D.PLAYERS[pid].name, team: T[ti].name, n: 0 };
         map[key].n++;
       });
@@ -147,9 +153,9 @@
     if (mi < 0) return null;
     var m = L.matches[mi], sd = m.h === ti ? 0 : 1, live = now < m.s + L.matchMs;
     var t = live ? clamp((now - m.s) / L.matchMs * 90, 0, 90) : 90;
-    var sq = T[ti].squad, F = D.FORMATIONS[sq.formation], r = [], gf = 0, ga = 0;
+    var sq = T[ti].squad, F = D.FORMATIONS[sq.formation], r = [], gf = 0, ga = 0, msl = slotsOf(ti, m);
     F.slots.forEach(function (sl, i) {
-      var p = D.PLAYERS[sq.slots[i]], h = Math.sin((mi + 1) * 12.9898 + (i + 1) * 78.233 + ti * 3.17) * 43758.5453;
+      var p = D.PLAYERS[msl[i]], h = Math.sin((mi + 1) * 12.9898 + (i + 1) * 78.233 + ti * 3.17) * 43758.5453;
       r.push(6.1 + (p.ovr - 82) * 0.02 + ((h - Math.floor(h)) - .5) * .5);
     });
     var gk = -1; F.slots.forEach(function (sl, i) { if (sl.role === "GK") gk = i; });
@@ -197,7 +203,7 @@
         rows.map(function (r, i) {
           return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar({ name: r.name, id: r.i + 3 }) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
         }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu canlıdır: oynanan maçlar anlık skorla sayılır (<i class="lv"></i> maçta).</p></div>' +
-        kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok");
+        kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok") + kingHTML("Direkten dönenler", topBy(now, 3, "P"), "Henüz direk yok");
     } else if (tabNow === "stats") {
       var played = []; L.matches.forEach(function (m, i) { if (now >= m.s) played.push(i); });
       if (!played.length) { h = '<div class="card mut">İlk maç başlayınca istatistikler burada görünür.</div>'; }
@@ -212,7 +218,7 @@
         h = '<div class="card"><select id="ssel">' + played.map(function (i) {
           var mm = L.matches[i]; return '<option value="' + i + '"' + (i === sel ? " selected" : "") + ">" + (i + 1) + ". " + esc(T[mm.h].name) + " - " + esc(T[mm.a].name) + "</option>";
         }).join("") + '</select><div class="row" style="justify-content:space-between;margin-top:8px"><b style="color:' + T[m.h].color + '">' + esc(T[m.h].name) + '</b><b class="big" style="font:800 28px var(--fd);color:var(--acc)">' + sc[0] + " – " + sc[1] + '</b><b style="color:' + T[m.a].color + '">' + esc(T[m.a].name) + "</b></div>" +
-          line("Topla oynama", s.poss, 100 - s.poss, true) + line("Pas", s.passes[0], s.passes[1]) + line("Şut", s.shots[0], s.shots[1]) + line("İsabetli şut", s.on[0], s.on[1]) +
+          line("Topla oynama", s.poss, 100 - s.poss, true) + line("Pas", s.passes[0], s.passes[1]) + line("Şut", s.shots[0], s.shots[1]) + line("İsabetli şut", s.on[0], s.on[1]) + line("Direk", s.posts[0], s.posts[1]) +
           line("Korner", s.corners[0], s.corners[1]) + line("Faul", s.fouls[0], s.fouls[1]) + line("Sarı kart", s.yc[0], s.yc[1]) + line("Kırmızı kart", s.rc[0], s.rc[1]) + line("Ofsayt", s.off[0], s.off[1]) +
           "</div>";
       }
@@ -264,7 +270,7 @@
   /* ---------- maç değişimi ---------- */
   var FAC = { GK: .03, CB: .55, RB: .8, LB: .8, DM: .8, RWB: .95, LWB: .95, CM: 1, AM: 1.1, RW: 1.1, LW: 1.1, ST: 1.1 };
   function buildDots(ti, side) {
-    var sq = T[ti].squad, F = D.FORMATIONS[sq.formation], dots = [];
+    var sq = { formation: T[ti].squad.formation, slots: slotsOf(ti) }, F = D.FORMATIONS[sq.formation], dots = [];
     var nr = F.rows.length;
     F.slots.forEach(function (s, i) {
       var depth;
@@ -320,12 +326,13 @@
 
   function setMatch(idx, now) {
     var m = L.matches[idx];
+    CUR = m;
     V = {
       idx: idx, m: m, ei: 0, feed: [], half: false, full: false, shake: 0, flash: 0, parts: [], banner: null, card: null, poss: 0, push: [0, 0],
       log: [[], []], ball: { x: .5, y: .5, tx: .5, ty: .5, k: .05 }, trail: [], shots: [], crowd: 0, sparks: [], edge: null, act: false, actUntil: 0, dots: [buildDots(m.h, 0), buildDots(m.a, 1)], nextPass: 0, flipAt: 0, t: 0, last: 0,
       pa: m.bl.length ? m.bl[0][0] : .5, goalSay: 0
     };
-    [m.h, m.a].forEach(function (ti2) { T[ti2].squad.slots.forEach(function (pid) { var pl = pid != null && D.PLAYERS[pid]; if (pl && GOAL_VID[pl.name]) prefetchVideo(GOAL_VID[pl.name]); }); });
+    [m.h, m.a].forEach(function (ti2) { slotsOf(ti2, m).forEach(function (pid) { var pl = pid != null && D.PLAYERS[pid]; if (pl && GOAL_VID[pl.name]) prefetchVideo(GOAL_VID[pl.name]); }); });
     $("#hn").textContent = T[m.h].name; $("#an").textContent = T[m.a].name;
     $("#hc").style.background = T[m.h].color; $("#ac").style.background = T[m.a].color;
     $("#sc").textContent = "0 – 0";
@@ -475,7 +482,7 @@
         later(230, function () {
           burst(gx, .5, col, 130); V.shake = 16; V.flash = .5;
           banner("GOL!", pname(ti, e[3]) + "  " + Math.floor(e[0]) + "'", col, 2600, true, 3);
-          var gname = D.PLAYERS[T[ti].squad.slots[e[3]]].name, gcount = 0;
+          var gname = D.PLAYERS[slotsOf(ti)[e[3]]].name, gcount = 0;
           var upto = m.ev.indexOf(e); m.ev.forEach(function (x, xi) { if (xi <= upto && x[1] === "G" && x[2] === side && x[3] === e[3]) gcount++; });
           goalCard(gname, e, ti, col);
           V.crowd = V.t + 2000; V.crowdCol = col;

@@ -163,7 +163,9 @@ function startLeague(room) {
   const matches = fixtures.map((f, i) => {
     if (i >= half) return { h: f[0], a: f[1], s: startAt + i * slot + TW_EST_MS, ev: [], bl: [], sc: [0, 0], pend: true };
     const res = simulate(room.players[f[0]].squad, room.players[f[1]].squad, hashSeed(room.code + ":m" + i + ":" + room.created));
-    return { h: f[0], a: f[1], s: startAt + i * slot, ev: res.ev, bl: res.blocks, sc: res.score };
+    const m = { h: f[0], a: f[1], s: startAt + i * slot, ev: res.ev, bl: res.blocks, sc: res.score };
+    if (half < fixtures.length) m.sq = [room.players[f[0]].squad.slots.slice(), room.players[f[1]].squad.slots.slice()];   // transferden önceki kadro
+    return m;
   });
   room.league = { startAt, matchMs: matchMs, gapMs: GAP_MS, penLead: PEN_LEAD, penStep: PEN_STEP, matches };
   if (half < fixtures.length) {
@@ -186,6 +188,7 @@ function resumeLeague(room) {
     if (!m.pend) return;
     const res = simulate(room.players[m.h].squad, room.players[m.a].squad, hashSeed(room.code + ":m" + i + ":" + room.created + ":2"));
     Object.assign(m, { s: t0 + (k++) * slot, ev: res.ev, bl: res.blocks, sc: res.score });
+    m.sq = [room.players[m.h].squad.slots.slice(), room.players[m.a].squad.slots.slice()];
     delete m.pend;
   });
   delete L.tw;

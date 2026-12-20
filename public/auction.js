@@ -90,10 +90,11 @@
       "En sondaki kişi, en yüksek teklifi aşarsa onu alır. Eşitlikte önce teklif veren kazanır.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır)."]
   };
   var TW_RULES = ["Ligin ilk yarısı bitti. Açık artırmadan parası kalanlar kadrosundan 1 oyuncuyu değiştirebilir.",
-    "Kaleci, defans, orta saha ve hücumdan birer mevki için kapalı teklif turu yapılır.",
-    "Herkes gizli teklif verir. En yüksek teklif en iyi oyuncuyu, ikinci en yüksek ikinci en iyiyi alır.",
-    "Teklif vermezsen ya da pas geçersen o turdan oyuncu almazsın, paran gitmez.",
-    "Oyuncu alınca o mevkideki hangi oyuncunu çıkaracağını seçersin. Her menajer en fazla 1 transfer yapar."];
+    "KL, STP, DOS, MO, OOS ve SF için birer standart artırma turu yapılır (dizilişte olmayan mevki atlanır). Her turda 1 oyuncu çıkar.",
+    "Sırayla teklif verirsin. İstemiyorsan \"Katılmıyorum\"a bas: o turdan çıkarsın, oyuncu almazsın, paran gitmez.",
+    "Oyuncuyu sadece teklif veren alır: en yüksek teklifi veren kazanır ve teklifinin tamamını öder.",
+    "Kazanınca o mevkideki hangi oyuncunu çıkaracağını seçersin. Elindeki daha iyiyse \"Elimdekini tutuyorum\" de, paran iade edilir ve sonraki turlara katılabilirsin.",
+    "Her menajer en fazla 1 transfer yapar."];
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function twRulesHTML(a) {
     return '<div class="card"><h3 style="margin-bottom:6px">Devre arası transfer penceresi</h3><ul class="au-rules">' + TW_RULES.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
@@ -126,7 +127,7 @@
         if (got) small = got.paid + C + " ödedi";
       } else if (r.type === "std") {
         var active = r.active.indexOf(p.id) >= 0; out = !active;
-        st = !active ? '<span class="mut">Pas geçti</span>' : r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + C + "</b>" : '<span class="mut">—</span>';
+        st = !active ? '<span class="mut">' + (a.tw ? "Katılmadı" : "Pas geçti") + "</span>" : r.bids[p.id] > 0 ? '<b class="bd">' + r.bids[p.id] + C + "</b>" : '<span class="mut">—</span>';
       } else if (r.type === "sealed") {
         var ol = p.id === me() && opt && opt.k === a.rIdx, sub = (r.submitted && r.submitted[p.id]) || ol, mv = ol ? opt.v : r.mine;
         st = sub ? (p.id === me() ? '<b class="bd">' + mv + C + "</b>" : '<b class="bd">✓</b>') : '<span class="mut">Bekliyor</span>';
@@ -147,12 +148,19 @@
   }
 
   var opt = null;   // gönderilen teklifin sunucudan onay gelmeden önceki yerel hali
-  function holdBtn() { return '<button class="sec sp hold" id="apass"><i class="hf"></i><span>Pas geç (basılı tut)</span></button>'; }
+  function holdBtn(a) { return '<button class="sec sp hold" id="apass"><i class="hf"></i><span>' + (a && a.tw ? "Katılmıyorum" : "Pas geç") + ' (basılı tut)</span></button>'; }
+  // transfer: o mevkideki kendi oyuncuların (teklif vermeden önce karşılaştırmak için)
+  function mineLine(a) {
+    var rd = a.order[a.rIdx], p = pl(me()); if (!a.tw || !rd || !p || !p.squad) return "";
+    var F = D.FORMATIONS[a.formation], list = [];
+    F.slots.forEach(function (sl, i) { if (sl.role === rd.role) { var x = D.PLAYERS[p.squad.slots[i]]; if (x) list.push(esc(x.name) + " <b>" + x.ovr + "</b>"); } });
+    return list.length ? '<p class="mut" style="margin:0 0 8px">Senin ' + esc(rd.lab) + ": " + list.join(", ") + "</p>" : "";
+  }
 
   function actionHTML(a) {
     var r = a.round, you = me(), bud = a.budget[you], key = a.rIdx + ":" + r.type + ":" + r.turn + ":" + r.high;
     if (a.tw && r.order.indexOf(you) < 0) {
-      return '<div class="card au-act"><b>Bu turda yoksun.</b> <span class="mut">' + (a.swap ? "Transferini yaptın." : "Bütçen kalmadığı için transfer yapamıyorsun.") + " Diğerlerinin teklifi bekleniyor…</span></div>";
+      return '<div class="card au-act"><b>Bu turda yoksun.</b> <span class="mut">' + (a.swap && !a.swap.kept ? "Transferini yaptın." : "Bütçen kalmadığı için transfer yapamıyorsun.") + " Diğerleri bekleniyor…</span></div>";
     }
     if (r.type === "sealed") {
       var sent = (r.mine !== null && r.mine !== undefined) || (opt && opt.k === a.rIdx);
@@ -166,7 +174,7 @@
       myBid = Math.max(0, Math.min(myBid, bud));
       return '<div class="card au-act on"><div class="row"><b class="turnt">Gizli teklifini ver</b><span class="mut sp" style="text-align:right"><span class="tmr2"></span> sn</span></div>' +
         '<p class="mut" style="margin:6px 0 0">' + (a.tw ? "Bu oyunculardan birini istemiyorsan pas geç, paran gitmez. Gönderdiğin teklif değiştirilemez." : "Süre bitince teklifler açılır. Gönderdiğin teklif değiştirilemez, vermezsen 0" + C + " sayılır.") + '</p>' +
-        stepperHTML(true) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn() + '<button class="sp" id="abid">Teklifi gönder <span id="bv2">' + myBid + "</span>" + C + "</button></div></div>";
+        stepperHTML(true) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn(a) + '<button class="sp" id="abid">Teklifi gönder <span id="bv2">' + myBid + "</span>" + C + "</button></div></div>";
     }
     var mine = r.turn === you;
     if (r.type === "single") {
@@ -180,25 +188,26 @@
       myBid = Math.max(0, Math.min(myBid, bud));
       return '<div class="card au-act on">' + seqTxt + '<div class="row"><b class="turnt">Sıra sende (tek teklif)</b><span class="mut sp" style="text-align:right">' +
         (r.highBy ? "En yüksek: " + r.high + C + " (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr"></span> sn</span></div>' +
-        stepperHTML(true) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn() + '<button class="sp" id="abid">Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
+        stepperHTML(true) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn(a) + '<button class="sp" id="abid">Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
         '<p class="mut" style="margin:8px 0 0">Tek hakkın var. Pas geçmek için "Pas geç"e basılı tut (0' + C + ' teklif sayılır).</p></div>';
     }
     // standart
     var active = r.active.indexOf(you) >= 0;
     if (!active) {
       var got = r.offered.filter(function (o) { return o.by === you; })[0];
+      if (a.tw) return '<div class="card au-act"><b>Bu tura katılmadın.</b> <span class="mut">Paran duruyor. Diğerleri bekleniyor…</span></div>';
       return '<div class="card au-act"><b>Pas geçtin.</b> ' + (got ? esc(entity(a.order[a.rIdx].kind, got.id).name) + " (" + got.ovr + ") senin oldu, " + got.paid + C + " ödedin." : "") + ' <span class="mut">Diğerleri bekleniyor…</span></div>';
     }
     if (!mine) {
-      return '<div class="card au-act"><span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde.</span>' +
+      return '<div class="card au-act">' + mineLine(a) + '<span class="mut">Sıra</span> <b>' + esc(pname(r.turn)) + '</b> <span class="mut">kişisinde.</span>' +
         (r.high ? " En yüksek teklif: <b>" + r.high + C + "</b> (" + esc(r.highBy === you ? "sen" : pname(r.highBy)) + ")." : " Henüz teklif yok.") + "</div>";
     }
     var min = r.high + 1, canBid = bud >= min;
     if (key !== bidKey) { bidKey = key; myBid = min; }
     myBid = Math.max(min, Math.min(myBid, Math.max(min, bud)));
-    return '<div class="card au-act on"><div class="row"><b class="turnt">Sıra sende</b><span class="mut sp" style="text-align:right">' +
+    return '<div class="card au-act on">' + mineLine(a) + '<div class="row"><b class="turnt">Sıra sende</b><span class="mut sp" style="text-align:right">' +
       (r.high ? "En yüksek: " + r.high + C + " (" + esc(pname(r.highBy)) + ")" : "Henüz teklif yok") + ' · <span class="tmr"></span> sn</span></div>' +
-      stepperHTML(canBid) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn() +
+      stepperHTML(canBid) + '<div class="row" style="margin-top:10px;gap:8px">' + holdBtn(a) +
       '<button class="sp" id="abid"' + (canBid ? "" : " disabled") + '>Teklif ver <span id="bv2">' + myBid + "</span>" + C + "</button></div>" +
       (canBid ? "" : '<p class="mut" style="margin:8px 0 0">Bütçen bu teklife yetmiyor, pas geçebilirsin.</p>') + "</div>";
   }
@@ -212,10 +221,10 @@
     if (!sw || sw.applied) return '<div class="card au-act"><b>Transfer yapanlar çıkaracağı oyuncuyu seçiyor</b> <span class="mut">(' + a.swapWait + " kişi)</span></div>";
     var meP = pl(me()), F = D.FORMATIONS[a.formation], np = D.PLAYERS[sw.id];
     return '<div class="card au-act on"><b class="turnt">' + esc(np.name) + " (" + np.ovr + ') senin! Kimi çıkarıyorsun?</b>' +
-      '<p class="mut" style="margin:6px 0 8px">Seçmezsen en zayıf oyuncun çıkar.</p><div class="swl">' + sw.slots.map(function (i) {
+      '<p class="mut" style="margin:6px 0 8px">Seçmezsen: daha iyiyse en zayıf oyuncunun yerine girer, değilse elindeki kalır ve paran iade edilir.</p><div class="swl">' + sw.slots.map(function (i) {
         var op = D.PLAYERS[meP.squad.slots[i]];
         return '<button class="sec wide" data-sw="' + i + '" style="margin-top:6px">' + esc(F.slots[i].lab) + " · " + (op ? esc(op.name) + " (" + op.ovr + ")" : "boş") + " çıksın</button>";
-      }).join("") + "</div></div>";
+      }).join("") + '<button class="wide" data-sw="-1" style="margin-top:10px">Elimdekini tutuyorum (' + (sw.paid || 0) + C + " iade)</button></div></div>";
   }
   function introHTML(a) {
     var rd = a.order[a.rIdx], t = rd.type;
