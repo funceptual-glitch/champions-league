@@ -15,6 +15,7 @@ const B = require("./bots.js");
 const FAST = process.env.CL_FAST === "1";
 const BUDGET = 100;
 const BUDGET_BIG = 140;   // 8 ve üzeri kişilik odalarda
+const TW_OFFER = 2;   // transferde her turda çıkan oyuncu sayısı
 const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 25000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000 };
 const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, ST: 4 };
 
@@ -122,7 +123,7 @@ const FAVOR = { "Alex de Souza": 3 };
    standart (açık) artırma turu, her turda 1 oyuncu. Parası kalan herkes katılabilir; "Katılmıyorum" diyen o turdan
    çıkar, para ödemez. Sadece teklif veren oyuncu alabilir. Her menajer en fazla 1 transfer yapar; kazanan kimi
    çıkaracağını seçer ya da vazgeçip parasını geri alır (sonraki turlara yine katılabilir). */
-const TW_ROLES = ["GK", "CB", "DM", "CM", "AM", "ST"];   // KL, STP, DOS, MO, OOS, SF (dizilişte olmayan mevki atlanır)
+const TW_ROLES = ["GK", "CB", "LB", "RB", "LWB", "RWB", "DM", "CM", "AM", "LW", "RW", "ST"];   // dizilişteki her mevkiden 1 tur
 function startTransfer(room, rand, now) {
   const old = room.auction, F = D.FORMATIONS[old.formation];
   const used = new Set();
@@ -169,6 +170,15 @@ function twDefault(room, pid) {   // seçim yapılmadıysa: daha iyiyse en zayı
   const a = room.auction, sw = a.swaps[pid], rd = a.order[sw.rIdx];
   if (twGain(room, pid, rd.role, D.PLAYERS[sw.id].ovr) > 0) twApply(room, pid, twWeakest(room, pid, sw.slots)); else twKeep(room, pid);
 }
+function twPick(room, now, id) {   // en iyi oyuncu en yüksek teklifin, kalan ikinci en yüksek teklif verenin
+  const a = room.auction, r = a.round, w = r.win, ru = r.ru;
+  const o = r.offered.find(x => x.id === id && !x.by) || r.offered.filter(x => !x.by).slice(-1)[0];
+  o.by = w; o.paid = r.bids[w]; a.budget[w] -= o.paid; assign(room, w, o.id);
+  const o2 = r.offered.find(x => !x.by);
+  if (o2 && ru !== null && r.bids[ru] <= a.budget[ru]) { o2.by = ru; o2.paid = r.bids[ru]; a.budget[ru] -= o2.paid; assign(room, ru, o2.id); }
+  r.win = null;
+  endRound(room, now);
+}
 function twWeakest(room, pid, slots) {
   const p = room.players.find(x => x.id === pid);
   return slots.slice().sort((x, y) => (D.PLAYERS[p.squad.slots[x]] ? D.PLAYERS[p.squad.slots[x]].ovr : 0) - (D.PLAYERS[p.squad.slots[y]] ? D.PLAYERS[p.squad.slots[y]].ovr : 0))[0];
@@ -203,8 +213,8 @@ function startRound(room, now, rand) {
     a.phase = "result"; a.phaseEnds = now + (FAST ? 50 : 1500);
     return;
   }
-  let offered = pickOffer(a, rd, a.tw ? Math.max(3, n) : n, rand).map(o => ({ id: o.id, ovr: o.ovr, by: null, paid: 0 }));
-  if (a.tw) offered = offered.slice(-1);   // transfer: her turda tek oyuncu, en yüksek teklifi veren alır
+  let offered = pickOffer(a, rd, a.tw ? Math.max(4, n) : n, rand).map(o => ({ id: o.id, ovr: o.ovr, by: null, paid: 0 }));
+  if (a.tw) offered = offered.slice(-TW_OFFER);   // transfer: her turda 2 oyuncu; kazanan seçer, kalanı ikinci en yüksek teklif alır
   const bids = {}; ids.forEach(id => { bids[id] = rd.type === "single" ? null : 0; });
   const order = shuffle(ids, rand);   // bu turun teklif sırası (ekranda soldan sağa)
   a.round = { type: rd.type, offered, order, active: order.slice(), bids, high: 0, highBy: null, turn: null, turnEnds: 0, botAt: 0, botMax: {},
@@ -268,10 +278,13 @@ function resolveRanked(room, now, bids, order) {
 function settle(room, now) {
   const a = room.auction, r = a.round;
   const left = r.offered.filter(o => !o.by);
-  if (a.tw) {   // transfer: sadece teklif veren alır
-    const w = r.active[0], o = left[left.length - 1];
-    if (r.active.length === 1 && o && r.highBy === w && r.bids[w] > 0) { o.by = w; o.paid = r.bids[w]; a.budget[w] -= o.paid; assign(room, w, o.id); }
-    return endRound(room, now);
+  if (a.tw) {   // transfer: sadece teklif veren alır; en yüksek teklif iyi oyuncuyu, ikinci en yüksek teklif diğerini alır
+    const w = r.active[0];
+    if (!(r.active.length === 1 && left.length && r.highBy === w && r.bids[w] > 0)) return endRound(room, now);
+    let ru = null;   // ikinci en yüksek teklif (çekilmiş olsa da teklif vermiş olan)
+    r.order.forEach(pid => { if (pid !== w && r.bids[pid] > 0 && (ru === null || r.bids[pid] > r.bids[ru])) ru = pid; });
+    r.win = w; r.ru = ru; r.turn = null;
+    return twPick(room, now, left[left.length - 1].id);
   }
   if (r.active.length === 1 && left.length) {
     const w = r.active[0], o = left[left.length - 1];   // en iyi kalan oyuncu
@@ -284,9 +297,7 @@ function pass(room, pid, now, rand) {
   const a = room.auction, r = a.round;
   const i = r.active.indexOf(pid);
   if (i < 0) return;
-  if (a.tw) {   // transfer: "Katılmıyorum" = bu turdan çık, oyuncu yok, para gitmez
-    r.bids[pid] = 0;
-    if (r.highBy === pid) { r.highBy = null; r.high = 0; }
+  if (a.tw) {   // transfer: çekilir; hiç teklif vermediyse oyuncu almaz, verdiyse ikinci oyuncuya aday kalır
     r.active.splice(i, 1);
     if (!r.active.length) return endRound(room, now);
     if (r.active.length === 1 && r.highBy === r.active[0]) return settle(room, now);
