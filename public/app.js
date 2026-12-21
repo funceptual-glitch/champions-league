@@ -127,6 +127,7 @@
     if (firstState && !samples.length) App.offset = s.now - Date.now();
     firstState = false;
     App.st = s;
+    if (s && s.champRec) keepChamps([s.champRec]);
     if (s.phase !== lastPhase) {
       if (lastPhase === "league" || lastPhase === "done") { if (App.leagueStop) App.leagueStop(); }
       if (lastPhase === "auction" && App.auctionStop) App.auctionStop();
@@ -208,9 +209,30 @@
     m.onclick = function (e) { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
     document.body.appendChild(m); return m;
   }
+  // telefondaki yedek: sunucu sıfırlanırsa kayıtlar buradan geri yüklenir
+  function localChamps() { try { return JSON.parse(localStorage.getItem("cl_champs") || "[]"); } catch (x) { return []; } }
+  function keepChamps(list) {
+    var cur = localChamps(), ids = {}; cur.forEach(function (c) { ids[c.id] = 1; });
+    var add = (list || []).filter(function (c) { return c && c.id && !ids[c.id]; });
+    if (!add.length) return;
+    cur = cur.concat(add).sort(function (a, b) { return a.at - b.at; }).slice(-150);
+    try { localStorage.setItem("cl_champs", JSON.stringify(cur)); } catch (x) { /* */ }
+  }
+  // sunucudaki listeyi al, telefonda olup sunucuda olmayanları geri gönder, iki tarafı eşitle
+  function syncChamps() {
+    var get = function () { return fetch("/api/champs", { cache: "no-store" }).then(function (r) { return r.json(); }); };
+    return get().then(function (d) {
+      var have = {}; (d.all || []).forEach(function (c) { have[c.id] = 1; });
+      keepChamps(d.all);
+      var miss = localChamps().filter(function (c) { return !have[c.id]; });
+      if (!miss.length) return d;
+      return post("/api/champs", { list: miss }).then(function (r) { return r && r.added ? get() : d; }).catch(function () { return d; });
+    });
+  }
+  setTimeout(function () { syncChamps().catch(function () { /* */ }); }, 1500);
   function showChamps() {
     var m = modal('<h3>🏆 Şampiyonlar</h3><p class="mut">Yükleniyor…</p>');
-    fetch("/api/champs", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+    syncChamps().then(function (d) {
       var c = m.querySelector(".mdc");
       if (!d.table.length) { c.innerHTML = '<h3>🏆 Şampiyonlar</h3><p class="mut">Henüz kayıtlı şampiyonluk yok. İlk kupayı kim kaldıracak?</p><button class="wide" data-x>Kapat</button>'; return; }
       var medal = ["🥇", "🥈", "🥉"];
@@ -221,7 +243,7 @@
         '<h4 style="margin:14px 0 6px">Son şampiyonlar</h4><ul class="chl">' + d.recent.map(function (r) {
           var dt = new Date(r.at);
           return "<li><b>" + esc(r.name) + "</b>" + (r.unbeaten ? ' <span class="unb">YENİLMEZ</span>' : "") + '<span class="mut"> · ' + dt.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " · " + r.players + " kişi</span></li>";
-        }).join("") + "</ul>" + (d.stored ? "" : '<p class="mut" style="font-size:12px">Kalıcı kayıt ayarlı değil: sunucu yeniden başlayınca liste sıfırlanır.</p>') +
+        }).join("") + "</ul>" +
         '<button class="wide" data-x style="margin-top:10px">Kapat</button>';
     }).catch(function () { var c = m.querySelector(".mdc"); c.innerHTML = '<h3>🏆 Şampiyonlar</h3><p class="mut">Liste alınamadı, biraz sonra tekrar dene.</p><button class="wide" data-x>Kapat</button>'; });
   }

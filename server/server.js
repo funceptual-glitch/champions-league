@@ -83,6 +83,7 @@ function view(room, me) {
     })
   };
   if (room.league) o.league = leagueView(room.league, o.now);
+  if (room.phase === "done" && room.champRec) o.champRec = room.champRec;   // telefonlar yedek olarak saklar
   if (me.spec) o.spec = true;
   else if (room.auction && room.phase === "auction") o.auction = A.view(room, me.id);
   o.specs = (room.specs || []).length;
@@ -261,7 +262,8 @@ function recordChamp(room) {
     if (!p || (p.bot && !p.left)) return;
     const humans = room.players.filter(x => !x.bot || x.left).length;
     if (humans < 2) return;   // tek başına botlara karşı oynanan oyun sayılmaz
-    R.addChamp({ id: room.code + ":" + room.created, name: p.name, at: Date.now(), unbeaten: !!c.unbeaten, pts: c.pts, players: room.players.length, mode: room.mode });
+    room.champRec = { id: room.code + ":" + room.created, name: p.name, at: Date.now(), unbeaten: !!c.unbeaten, pts: c.pts, players: room.players.length, mode: room.mode };
+    R.addChamp(room.champRec);
   } catch (e) { console.log("şampiyon kaydı:", e.message); }
 }
 
@@ -485,6 +487,9 @@ const server = http.createServer((req, res) => {
       broadcast(room);
       send(res, 200, { code: room.code, id: p.id, token: p.token });
     });
+  }
+  if (pathname === "/api/champs" && req.method === "POST") {
+    return readBody(req, (err, b) => send(res, 200, { added: err ? 0 : R.mergeFromClient(b && b.list) }));
   }
   if (pathname === "/api/champs") return send(res, 200, R.summary());
   if (pathname === "/api/state") {

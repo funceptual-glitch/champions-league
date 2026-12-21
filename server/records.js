@@ -9,6 +9,8 @@ const FILE = "champions.json";
 const API = "https://api.github.com";
 
 let data = { v: 1, champs: [] };
+// kodla birlikte gelen kayıtlar (güncellemelerde silinmez): elle eklenen geçmiş şampiyonluklar
+try { data.champs = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "data", "champions-seed.json"), "utf8")); } catch (e) { data.champs = []; }
 let gistId = process.env.GIST_ID || "";
 let ready = false, saving = false, again = false;
 
@@ -70,9 +72,24 @@ async function save() {
 }
 // rec: { id, name, at, unbeaten, pts, players }
 function addChamp(rec) {
-  if (data.champs.some(c => c.id === rec.id)) return;
+  if (data.champs.some(c => c.id === rec.id)) return false;
   data.champs.push(rec);
+  data.champs.sort((a, b) => a.at - b.at);
   save();
+  return true;
+}
+// telefonlardaki yedekten geri yükleme: sunucu sıfırlandıysa kayıtlar telefonlardan geri gelir
+function mergeFromClient(list) {
+  if (!Array.isArray(list)) return 0;
+  let n = 0;
+  const now = Date.now();
+  list.slice(0, 500).forEach(c => {
+    if (!c || typeof c.id !== "string" || c.id.length > 60 || typeof c.name !== "string") return;
+    const name = c.name.trim().slice(0, 20), at = Number(c.at);
+    if (!name || !(at > 1735689600000 && at <= now + 60000)) return;   // 2025 sonrası, gelecekte değil
+    if (addChamp({ id: c.id, name, at, unbeaten: !!c.unbeaten, pts: Number(c.pts) || 0, players: Math.min(20, Number(c.players) || 0), mode: String(c.mode || "").slice(0, 10) })) n++;
+  });
+  return n;
 }
 const key = n => String(n || "").trim().toLocaleLowerCase("tr");
 function summary() {
@@ -86,7 +103,8 @@ function summary() {
   });
   const table = [...by.values()].sort((a, b) => b.n - a.n || b.unb - a.unb || a.last - b.last);
   const recent = data.champs.slice(-12).reverse().map(c => ({ name: c.name, at: c.at, unbeaten: !!c.unbeaten, pts: c.pts, players: c.players }));
-  return { table, recent, total: data.champs.length, stored: !!TOKEN, ready };
+  const all = data.champs.map(c => ({ id: c.id, name: c.name, at: c.at, unbeaten: !!c.unbeaten, pts: c.pts, players: c.players, mode: c.mode }));
+  return { table, recent, all, total: data.champs.length, stored: !!TOKEN, ready };
 }
 
-module.exports = { load, addChamp, summary };
+module.exports = { load, addChamp, mergeFromClient, summary };
