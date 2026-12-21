@@ -5,3 +5,6 @@ services:
     plan: free
     buildCommand: echo ok
     startCommand: node server/server.js
+    envVars:
+      - key: GIST_TOKEN
+        sync: false

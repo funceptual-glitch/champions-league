@@ -86,9 +86,11 @@ function pickW(items, wf, r) {
   return items[items.length - 1];
 }
 
-const ATT_RATE = 0.42;
+const ATT_RATE = 0.405;
+const VAR_P = 0.08, VAR_CANCEL = 0.3, VAR_MIN = 3;   // VAR: gollerin ~%8'i incelenir, %30'u iptal; karar 3 dk (oyun dakikası) sonra
 
-function simulate(sqA, sqB, seed) {
+function simulate(sqA, sqB, seed, opt) {
+  opt = opt || {};
   const r = rng(seed);
   const T = [prepTeam(sqA), prepTeam(sqB)];
   // ev sahibi avantajı: fikstürde ilk yazılan takım (sqA) biraz daha güçlü oynar; lig çift devreli olduğu için herkese eşit düşer
@@ -98,7 +100,7 @@ function simulate(sqA, sqB, seed) {
   const blocks = [];
   let bPoss = 0, bPass = [0, 0], bMin = 0;
 
-  const add = (t, type, side, a, b, lane) => ev.push([Math.round(t * 100) / 100, type, side, a == null ? -1 : a, b == null ? -1 : b, lane == null ? -1 : lane]);
+  const add = (t, type, side, a, b, lane) => ev.push([Math.round(Math.min(t, END - .01) * 100) / 100, type, side, a == null ? -1 : a, b == null ? -1 : b, lane == null ? -1 : lane]);
 
   function alive(i) { return T[i].lu.filter(x => x.alive); }
 
@@ -139,6 +141,12 @@ function simulate(sqA, sqB, seed) {
     }
   }
   function score(t, att, sh, ass, lane) {
+    // VAR: nadiren (yaklaşık 12 golde bir) gol incelemeye gider; çoğu geçerli, bazıları iptal
+    if (t + VAR_MIN < END - .2 && r() < VAR_P) {
+      add(t, "V", att, sh.i, -1, lane);
+      if (r() < VAR_CANCEL) { add(t + VAR_MIN, "W", att, sh.i, -1, lane); return; }
+      t += VAR_MIN;
+    }
     sc[att]++;
     add(t, "G", att, sh.i, ass ? ass.i : -1, lane);
   }
@@ -154,14 +162,17 @@ function simulate(sqA, sqB, seed) {
     else add(t + .1, "O", att, sh.i, -1, -1);
   }
 
-  for (let m = 1; m <= 90; m++) {
+  // uzatma dakikaları (90+): maçın olaylarına göre 1-5 dk; finalde berabere biterse 2x15 uzatma
+  let st = 0, et = false, END = 90;
+  for (let m = 1; m <= END; m++) {
+    if (m === 90 && !st) { st = 1 + Math.min(4, Math.floor(ev.filter(e => e[1] === "F" || e[1] === "G" || e[1] === "Y").length / 13 + r() * 2.2)); END = 90 + st; }
     // çarpanlar
     const mult = [0, 1].map(i => {
       const t = T[i];
       let a = t.cA, d = t.cD, mm = t.cM;
       const diff = sc[i] - sc[1 - i];
       if (m >= 75 && diff > 0) { a *= .95; d *= 1.04; }
-      const fat = 1 - .1 * Math.max(0, 1.15 - t.avgPhy / 100) * Math.max(0, (m - 55) / 35);
+      const fat = 1 - .1 * Math.max(0, 1.15 - t.avgPhy / 100) * Math.min(1.6, Math.max(0, (m - 55) / 35));
       const rr = Math.pow(.65, reds[i]);   // kırmızı kart: eksik kalan takım belirgin şekilde zayıflar
       return { a: a * fat * rr, d: d * fat * rr, m: mm * fat * rr };
     });
@@ -217,14 +228,15 @@ function simulate(sqA, sqB, seed) {
       if (ev[k][1] === "C" && !ev[k].done) { ev[k].done = true; corner(ev[k][0], ev[k][2]); }
     }
 
-    if (m % 5 === 0) {
+    if (m === END && opt.et && !et && sc[0] === sc[1]) { et = true; END += 30; }
+    if (m % 5 === 0 || m === END) {
       blocks.push([Math.round(bPoss / bMin * 100) / 100, bPass[0], bPass[1]]);
       bPoss = 0; bMin = 0; bPass = [0, 0];
     }
   }
   ev.sort((a, b) => a[0] - b[0]);
   ev.forEach(e => { delete e.done; });
-  return { ev, blocks, score: [sc[0], sc[1]] };
+  return { ev, blocks, score: [sc[0], sc[1]], st, et, d: END };
 }
 
 module.exports = { simulate, prepTeam, rng };

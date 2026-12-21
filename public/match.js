@@ -90,16 +90,27 @@
   }
 
   /* ---------- puan durumu ve istatistik ---------- */
-  function finished(now) { return L.matches.filter(function (m) { return now >= m.s + L.matchMs; }); }
-  function standings(now, all) {
+  // maç süresi: uzatma dakikaları (90+) ve finaldeki 2x15 uzatma, normal maç saatiyle aynı hızda akar
+  function DUR(m) { return m.d || 90; }
+  function dur(m) { return L.matchMs * DUR(m) / 90; }
+  function mEnd(m) { return m.s + dur(m); }
+  function minAt(m, now) { return clamp((now - m.s) / L.matchMs * 90, 0, DUR(m)); }
+  function minLab(m, t) {
+    var st = m.st || 0;
+    if (t < 90 || !st) return String(Math.floor(Math.min(t, 90)));
+    if (t < 90 + st) return "90+" + (Math.floor(t - 90) + 1);
+    return String(Math.min(120, Math.floor(90 + t - 90 - st)));
+  }
+  function finished(now) { return L.matches.filter(function (m) { return now >= mEnd(m); }); }
+  function standings(now, all, skip) {
     var rows = T.map(function (t, i) { return { i: i, name: t.name, o: 0, g: 0, b: 0, m: 0, a: 0, y: 0, p: 0 }; });
-    L.matches.forEach(function (m) {
-      if (m.final || m.sf) return;   // yarı final ve final puan tablosuna sayılmaz
+    L.matches.forEach(function (m, mi) {
+      if (m.final || m.sf || m.hid || mi === skip) return;   // yarı final ve final puan tablosuna sayılmaz
       var x = m.sc[0], y = m.sc[1], live = false;
-      if (!all && now < m.s + L.matchMs) {
+      if (!all && now < mEnd(m)) {
         if (now < m.s) return;
         // oynanan maç: o ana kadar atılan goller sayılır (canlı tablo)
-        var mn = (now - m.s) / L.matchMs * 90; x = 0; y = 0; live = true;
+        var mn = minAt(m, now); x = 0; y = 0; live = true;
         m.ev.forEach(function (e) { if (e[1] === "G" && e[0] <= mn) { if (e[2] === 0) x++; else y++; } });
       }
       var h = rows[m.h], a = rows[m.a];
@@ -109,6 +120,46 @@
     });
     rows.sort(function (p, q) { return q.p - p.p || (q.a - q.y) - (p.a - p.y) || q.a - p.a || p.name.localeCompare(q.name); });
     return rows;
+  }
+  // seri: bitmiş lig maçlarına göre üst üste galibiyet ya da galibiyetsizlik
+  function streakOf(ti, now, upto) {
+    var res = [];
+    L.matches.forEach(function (m, mi) {
+      if (m.final || m.hid || (upto != null && mi > upto) || now < mEnd(m) || (m.h !== ti && m.a !== ti)) return;
+      var me2 = m.h === ti ? 0 : 1, a = m.sc[me2], b = m.sc[1 - me2];
+      res.push(a > b ? "G" : a === b ? "B" : "M");
+    });
+    var w = 0, nw = 0, k;
+    for (k = res.length - 1; k >= 0 && res[k] === "G"; k--) w++;
+    for (k = res.length - 1; k >= 0 && res[k] !== "G"; k--) nw++;
+    return { w: w, nw: nw };
+  }
+  function streakTag(st) {
+    if (st.w >= 3) return '<span class="strk w" title="Üst üste galibiyet">🔥' + st.w + "</span>";
+    if (st.nw >= 4) return '<span class="strk l" title="Kazanamıyor">🥶' + st.nw + "</span>";
+    return "";
+  }
+  // kadro gücü (o maçtaki 11'in ortalaması)
+  function teamOvr(ti, m) {
+    var sl = slotsOf(ti, m), t = 0, n = 0;
+    sl.forEach(function (pid) { var p = pid != null && D.PLAYERS[pid]; if (p) { t += p.ovr; n++; } });
+    return n ? t / n : 0;
+  }
+  // tablodaki yükseliş/düşüş: en son başlayan maçtan önceki sıralamaya göre
+  function rankMoves(now, rows) {
+    var cur = -1; L.matches.forEach(function (m, mi) { if (!m.final && !m.hid && now >= m.s) cur = mi; });
+    if (cur < 0) return {};
+    var prev = {}, base = T.map(function (t, i) { return { i: i, name: t.name, p: 0, d: 0, a: 0 }; });
+    L.matches.forEach(function (m, mi) {
+      if (m.final || m.hid || mi >= cur) return;
+      var x = m.sc[0], y = m.sc[1], h = base[m.h], a = base[m.a];
+      h.a += x; a.a += y; h.d += x - y; a.d += y - x;
+      if (x > y) h.p += 3; else if (x < y) a.p += 3; else { h.p++; a.p++; }
+    });
+    base.sort(function (p, q) { return q.p - p.p || q.d - p.d || q.a - p.a || p.name.localeCompare(q.name); });
+    prev = {}; base.forEach(function (r, i) { prev[r.i] = i; });
+    var mv = {}; rows.forEach(function (r, i) { mv[r.i] = prev[r.i] - i; });
+    return mv;
   }
   function statsFor(m, t) {
     var s = { posts: [0, 0], shots: [0, 0], on: [0, 0], corners: [0, 0], fouls: [0, 0], yc: [0, 0], rc: [0, 0], off: [0, 0], pens: [0, 0], poss: 50, passes: [0, 0] };
@@ -129,7 +180,7 @@
     var map = {};
     L.matches.forEach(function (m) {
       if (now < m.s) return;
-      var t = m.s + L.matchMs > now ? clamp((now - m.s) / L.matchMs * 90, 0, 90) : 90;
+      var t = mEnd(m) > now ? minAt(m, now) : DUR(m);
       m.ev.forEach(function (e) {
         if (e[1] !== (kind || "G") || e[0] > t || e[which] < 0) return;
         var ti = e[2] === 0 ? m.h : m.a, pid = slotsOf(ti, m)[e[which]], key = ti + ":" + pid;
@@ -151,8 +202,8 @@
     var mi = -1;
     for (var i = 0; i < L.matches.length; i++) { var mm = L.matches[i]; if ((mm.h === ti || mm.a === ti) && now >= mm.s) mi = i; }
     if (mi < 0) return null;
-    var m = L.matches[mi], sd = m.h === ti ? 0 : 1, live = now < m.s + L.matchMs;
-    var t = live ? clamp((now - m.s) / L.matchMs * 90, 0, 90) : 90;
+    var m = L.matches[mi], sd = m.h === ti ? 0 : 1, live = now < mEnd(m);
+    var t = live ? minAt(m, now) : DUR(m);
     var sq = T[ti].squad, F = D.FORMATIONS[sq.formation], r = [], gf = 0, ga = 0, msl = slotsOf(ti, m);
     F.slots.forEach(function (sl, i) {
       var p = D.PLAYERS[msl[i]], h = Math.sin((mi + 1) * 12.9898 + (i + 1) * 78.233 + ti * 3.17) * 43758.5453;
@@ -198,10 +249,11 @@
       h = '<ul class="feed" id="feed"></ul>'; el.innerHTML = h; el._h = null; renderFeed(); return;
     }
     if (tabNow === "table") {
-      var rows = standings(now);
-      h = '<div class="card"><table><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>Av</th><th>P</th></tr>' +
+      var rows = standings(now), mv = rankMoves(now, rows);
+      h = '<div class="card"><table class="lt"><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>Av</th><th>P</th></tr>' +
         rows.map(function (r, i) {
-          return '<tr class="' + (T[r.i].id === me ? "me" : "") + '"><td>' + (i + 1) + "</td><td>" + App.avatar({ name: r.name, id: r.i + 3 }) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
+          var d = mv[r.i] || 0, arr = d > 0 ? '<b class="mvu">▲' + d + "</b>" : d < 0 ? '<b class="mvd">▼' + (-d) + "</b>" : "";
+          return '<tr class="' + (T[r.i].id === me ? "me" : "") + (d > 0 ? " up" : d < 0 ? " dn" : "") + '" style="--dy:' + (-d) + '"><td>' + (i + 1) + arr + "</td><td>" + (i === 0 && r.o ? "👑" : "") + App.avatar({ name: r.name, id: r.i + 3 }) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + streakTag(streakOf(r.i, now)) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
         }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu canlıdır: oynanan maçlar anlık skorla sayılır (<i class="lv"></i> maçta).</p></div>' +
         kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok") + kingHTML("Direkten dönenler", topBy(now, 3, "P"), "Henüz direk yok");
     } else if (tabNow === "stats") {
@@ -209,7 +261,7 @@
       if (!played.length) { h = '<div class="card mut">İlk maç başlayınca istatistikler burada görünür.</div>'; }
       else {
         var sel = (statSel >= 0 && played.indexOf(statSel) >= 0) ? statSel : played[played.length - 1];
-        var m = L.matches[sel], t = m.s + L.matchMs > now ? clamp((now - m.s) / L.matchMs * 90, 0, 90) : 90, s = statsFor(m, t);
+        var m = L.matches[sel], t = mEnd(m) > now ? minAt(m, now) : DUR(m), s = statsFor(m, t);
         var sc = [0, 0]; m.ev.forEach(function (e) { if (e[1] === "G" && e[0] <= t) sc[e[2]]++; });
         var line = function (name, a, b, pct) {
           var tot = (a + b) || 1, wa = pct ? a : a / tot * 100;
@@ -224,7 +276,7 @@
       }
     } else if (tabNow === "fix") {
       h = '<div class="card">' + L.matches.map(function (m, i) {
-        var done = now >= m.s + L.matchMs, live = now >= m.s && !done;
+        var done = now >= mEnd(m), live = now >= m.s && !done;
         var mid = done ? m.sc[0] + " – " + m.sc[1] : live ? "● canlı" : "vs";
         if (done && m.pen) mid += " (p " + m.pen[0] + "–" + m.pen[1] + ")";
         return '<div class="fx ' + (live ? "cur" : "") + '"><span class="mut">' + (m.final ? "F" : m.sf ? "YF" : i + 1) + "</span><span>" + esc(T[m.h].name) + '</span><span class="s">' + mid + '</span><span class="r">' + esc(T[m.a].name) + "</span></div>";
@@ -256,6 +308,8 @@
       case "S": return ["Kurtarış! " + pname(oi, e[4]) + ", " + pname(ti, e[3]) + " şutunu çeldi", ""];
       case "O": return [pname(ti, e[3]) + " şutu auta gönderdi", ""];
       case "P": return ["Direkten döndü! " + pname(ti, e[3]), ""];
+      case "V": return ["Top ağlarda ama VAR inceliyor… (" + pname(ti, e[3]) + ")", "m"];
+      case "W": return ["VAR kararı: gol iptal! " + pname(ti, e[3]) + " (" + tn + ")", "m"];
       case "B": return [pname(ti, e[3]) + " şutu bloke edildi", "m"];
       case "C": return ["Korner (" + tn + ")", "m"];
       case "F": return ["Faul: " + pname(ti, e[3]) + " (" + tn + ")", "m"];
@@ -338,13 +392,13 @@
     $("#sc").textContent = "0 – 0";
     drawEvl();
     initCanvas();
-    var el = now - m.s, min = clamp(el / L.matchMs * 90, 0, 90);
+    var el = now - m.s, min = minAt(m, now);
     if (el > 2500) { // sonradan katıldı ya da yenilendi: geçmişi sessizce işle
       while (V.ei < m.ev.length && m.ev[V.ei][0] <= min) { processEvent(m.ev[V.ei++], true); }
-      if (min >= 45) V.half = true; if (min >= 90) V.full = true;
+      if (min >= 45) V.half = true; if (min >= 90) V.st = true; if (min >= 90 + (m.st || 0)) V.etOn = true; if (min >= DUR(m)) V.full = true;
       var sc = [0, 0]; m.ev.forEach(function (e) { if (e[1] === "G" && e[0] <= min) sc[e[2]]++; });
       $("#sc").textContent = sc[0] + " – " + sc[1];
-      feedAdd(Math.floor(min), "Maça sonradan katıldın", "m");
+      feedAdd(minLab(m, min), "Maça sonradan katıldın", "m");
       V.introDone = el >= 6000;      // girişe 6 saniyeden az kaldıysa giriş sesi yine de çalınır
       tryIntro();
     } else {
@@ -353,6 +407,7 @@
       else if (m.sf) banner("YARI FİNAL", null, "#ffd23f", 2200, false);
       SFX.longWhistle(); tryIntro();
     }
+    leaderNow = null; checkLeader(true);
     if (tabNow === "match") drawPanel(true);
   }
 
@@ -373,17 +428,29 @@
       el.innerHTML = V.log[sd].map(function (x) { return "<div>" + (sd === 0 ? x.i + " " + esc(x.n) + " <b>" + x.m + "'</b>" : "<b>" + x.m + "'</b> " + esc(x.n) + " " + x.i) + "</div>"; }).join("");
     });
   }
+  var leaderNow = null;
+  function checkLeader(silent) {
+    var rows = standings(App.now()); if (!rows.length) return;
+    var top = rows[0], tie = rows[1] && rows[1].p === top.p && (rows[1].a - rows[1].y) === (top.a - top.y) && rows[1].a === top.a;
+    if (tie || !top.o) return;
+    if (leaderNow !== null && leaderNow !== top.i && !silent) {
+      var nm = T[top.i].name;
+      later(2900, function () { feedAdd(V && V.m ? minLab(V.m, minAt(V.m, App.now())) : "", "YENİ LİDER: " + nm + "!", "g"); banner("YENİ LİDER", "👑 " + nm, "#ffd23f", 2200, true, 2); });
+    }
+    leaderNow = top.i;
+  }
   function processEvent(e, silent) {
     var m = V.m, tx = eventText(m, e);
     if (e[1] === "G" || e[1] === "R") {
       var lti = e[2] === 0 ? m.h : m.a;
-      V.log[e[2]].push({ i: e[1] === "G" ? "⚽" : "🟥", n: pname(lti, e[3]), m: Math.max(1, Math.floor(e[0])) });
+      V.log[e[2]].push({ i: e[1] === "G" ? "⚽" : "🟥", n: pname(lti, e[3]), m: e[0] < 1 ? "1" : minLab(m, e[0]) });
       drawEvl();
     }
-    if (tx[0]) feedAdd(Math.floor(e[0]) + (e[0] < 1 ? 0 : 0), tx[0], tx[1]);
+    if (tx[0]) feedAdd(minLab(m, e[0]), tx[0], tx[1]);
     if (e[1] === "G") {
       var sc = [0, 0]; m.ev.forEach(function (x) { if (x[1] === "G" && x[0] <= e[0]) sc[x[2]]++; });
       $("#sc").textContent = sc[0] + " – " + sc[1];
+      if (!m.final) checkLeader(silent);
     }
     if (!silent) animEvent(e);
   }
@@ -459,6 +526,18 @@
       V.ball.k = .18; V.ball.tx = gx; V.ball.ty = lane === 0 ? (side === 0 ? .02 : .98) : lane === 2 ? (side === 0 ? .98 : .02) : .05;
       return;
     }
+    if (k === "V") {   // VAR: top ağlarda, karar bekleniyor
+      V.ball.k = .3; V.ball.tx = gx; V.ball.ty = .5;
+      banner("VAR İNCELENİYOR", pname(ti, e[3]) + " · ekran başında hakem…", "#9fd8ff", 4200, true, 3);
+      SFX.whistle(1, .25); SFX.say("VAR inceleniyor");
+      return;
+    }
+    if (k === "W") {
+      V.banner = null;
+      banner("GOL İPTAL", "VAR kararı · " + T[ti].name, "#ff7a7a", 2200, true, 3); V.shake = 6;
+      SFX.whistle(2, .2); setTimeout(function () { SFX.miss(); }, 200);
+      return;
+    }
     if (k === "N") {
       V.ball.k = .2; V.ball.tx = side === 0 ? .87 : .13; V.ball.ty = .5;
       banner("PENALTI!", null, "#ff5d5d", 1800, true, 2); SFX.whistle(2, .3); SFX.say("Penaltı!");
@@ -480,13 +559,14 @@
       if (k === "G") {
         V.ball.tx = gx; V.ball.ty = .5 + (Math.random() - .5) * .12;
         later(230, function () {
+          if (V.banner && V.banner.t === "VAR İNCELENİYOR") V.banner = null;
           burst(gx, .5, col, 130); V.shake = 16; V.flash = .5;
-          banner("GOL!", pname(ti, e[3]) + "  " + Math.floor(e[0]) + "'", col, 2600, true, 3);
+          banner("GOL!", pname(ti, e[3]) + "  " + minLab(m, e[0]) + "'", col, 2600, true, 3);
           var gname = D.PLAYERS[slotsOf(ti)[e[3]]].name, gcount = 0;
           var upto = m.ev.indexOf(e); m.ev.forEach(function (x, xi) { if (xi <= upto && x[1] === "G" && x[2] === side && x[3] === e[3]) gcount++; });
           goalCard(gname, e, ti, col);
           V.crowd = V.t + 2000; V.crowdCol = col;
-          var goalSfx = function () { SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler",  gname === "Ricardo Quaresma" ? "quaresma" : gcount === 3 ? "hat" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : ""); };
+          var goalSfx = function () { SFX.goal(V.idx * 7 + Math.floor(e[0] * 3), gname === "Arda Güler",  gcount === 3 ? "hat" : gname === "Ricardo Quaresma" ? "quaresma" : gname === "Cristiano Ronaldo" ? "cr7" : gname === "Lionel Messi" ? "messi" : ""); };
           var gv = GOAL_VID[gname];
           if (gv) playGoalVideo(gv);
           goalSfx();
@@ -557,7 +637,7 @@
     var b = V.ball, m = V.m;
     V.t += dt;
     if (V.act && V.t > V.actUntil) V.act = false;
-    var bi = Math.min(m.bl.length - 1, Math.floor(clamp((now - m.s) / L.matchMs * 90, 0, 89.9) / 5));
+    var bi = Math.min(m.bl.length - 1, Math.floor(minAt(m, now) / 5));
     V.pa = bi >= 0 ? m.bl[bi][0] : .5;
     if (V.t > V.flipAt) { V.flipAt = V.t + 900 + Math.random() * 900; if (!V.act) V.poss = Math.random() < V.pa ? 0 : 1; }
     if (!V.act) {
@@ -678,13 +758,13 @@
     // hangi maçtayız: başlama saati geçmiş son maç (ikinci yarı transferden sonra yeniden zamanlanabildiği için saate göre)
     var idx = 0;
     for (var qi = 0; qi < L.matches.length; qi++) if (L.matches[qi].s <= now && !L.matches[qi].hid) idx = qi;
-    if (L.matches[last] && now >= L.matches[last].s + slot) idx = last + 1;
+    if (L.matches[last] && now >= mEnd(L.matches[last]) + L.gapMs) idx = last + 1;
     if (idx > last) idx = (L.matches[last] && L.matches[last].pk && now < L.endAt) ? last : last + 1;   // penaltılar sürerken maç ekranında kal
     if (now >= L.endAt + 1200) idx = last + 1; // son maçtan sonra aradaki boşluk yok, doğrudan şampiyon
 
     if (idx <= last) {
       if (idx !== curIdx) { curIdx = idx; $("#mt").style.display = ""; $("#gap").style.display = "none"; gapKey = -1; setMatch(idx, now); }
-      var m = L.matches[idx], el = now - m.s, over = el >= L.matchMs, min = clamp(el / L.matchMs * 90, 0, 90);
+      var m = L.matches[idx], el = now - m.s, over = el >= dur(m), min = minAt(m, now);
       var dt = Math.min(50, V.last ? ts - V.last : 16); V.last = ts;
       // olayları ateşle
       var jump = false;
@@ -694,7 +774,14 @@
         jump = true;
       }
       if (!V.half && min >= 45) { V.half = true; feedAdd(45, "Devre arası", "m"); banner("DEVRE ARASI", null, "#9fb3ff", 1400, false); SFX.longWhistle(); SFX.say("Devre arası"); }
-      if (!V.full && min >= 90) {
+      if (!V.st && min >= 90 && m.st) {   // 4. hakem uzatma tabelasını kaldırır
+        V.st = true; feedAdd(90, "4. hakem: +" + m.st + " dakika uzatma", "m"); banner("+" + m.st, "Uzatma dakikaları", "#7CFF9B", 1600, true, 2); SFX.whistle(1, .2);
+      }
+      if (m.et && !V.etOn && min >= 90 + (m.st || 0)) {   // final berabere: 2x15 uzatma
+        V.etOn = true; feedAdd(90, "Normal süre berabere bitti, 2x15 dakika uzatma oynanacak!", "g"); banner("UZATMA", "2 x 15 dakika", "#ffd23f", 2200, true, 3); SFX.longWhistle(); SFX.say("Uzatmalara gidiyoruz!");
+      }
+      if (m.et && V.etOn && !V.etHalf && min >= 105 + (m.st || 0)) { V.etHalf = true; feedAdd(105, "Uzatmanın ilk yarısı bitti", "m"); banner("UZATMA DEVRE ARASI", null, "#9fb3ff", 1300, false); SFX.whistle(2, .3); }
+      if (!V.full && min >= DUR(m)) {
         V.full = true; var sc = m.sc;
         feedAdd(90, "Maç sona erdi: " + T[m.h].name + " " + sc[0] + " – " + sc[1] + " " + T[m.a].name, "g");
         if (m.pen && m.pk) {
@@ -708,15 +795,29 @@
           $("#sc").textContent = sc[0] + " – " + sc[1] + " (" + m.pen[0] + "–" + m.pen[1] + ")";
         } else banner(m.final ? "FİNAL BİTTİ" : m.sf ? "YARI FİNAL BİTTİ" : "MAÇ SONU", null, "#ffd23f", 1800, false);
         // 3 ve üzeri farkla yenilen biri varsa, sıradaki maça geçiş arasında özel ses çalar (bitiş düdüğü çalmaz)
-        var big = Math.abs(sc[0] - sc[1]) >= 3 && idx < last && el < L.matchMs + 2500;
+        var big = Math.abs(sc[0] - sc[1]) >= 3 && idx < last && el < dur(m) + 2500;
         if (!big) SFX.longWhistle();
         if (big) SFX.hush();   // gol sesi / spiker sürüyorsa kes, özel klip temiz çalsın
         if (!(big && SFX.clip("doktor", 1))) SFX.say("Maç bitti");
         panelAt = 0;
+        if (!m.final) {
+          var wsd = sc[0] > sc[1] ? 0 : sc[1] > sc[0] ? 1 : -1;
+          // dev avcısı: kadro gücü 10+ düşük olan kazandı
+          if (wsd >= 0) {
+            var wt = wsd === 0 ? m.h : m.a, lt = wsd === 0 ? m.a : m.h, gap2 = teamOvr(lt, m) - teamOvr(wt, m);
+            if (gap2 >= 10) later(2200, function () { feedAdd(minLab(m, DUR(m) - .01), "DEV AVCISI! " + T[wt].name + ", kendinden " + Math.round(gap2) + " güç fazlası olan " + T[lt].name + " takımını devirdi!", "g"); banner("DEV AVCISI!", T[wt].name + " devi devirdi", "#7CFF9B", 2600, true, 3); SFX.cheer(.9); });
+          }
+          // seri bitti: 3+ maçlık galibiyet serisi bu maçta sona erdiyse
+          [m.h, m.a].forEach(function (ti2, sd2) {
+            if (wsd === sd2) return;
+            var before = streakOf(ti2, Infinity, idx - 1).w;
+            if (before >= 3) later(wsd >= 0 && teamOvr(wsd === 0 ? m.a : m.h, m) - teamOvr(wsd === 0 ? m.h : m.a, m) >= 10 ? 5000 : 2400, function () { feedAdd(minLab(m, DUR(m) - .01), T[ti2].name + " takımının " + before + " maçlık galibiyet serisi sona erdi", "m"); banner("SERİ BİTTİ", T[ti2].name + " · " + before + " maçlık seri", "#ff9f5a", 2200, false, 2); });
+          });
+        }
       }
       // penaltı atışları: maç bittikten sonra sırayla, herkes aynı anda görür
       if (over && m.pk && V.full && V.pk != null) {
-        var pel = el - L.matchMs - (L.penLead || 2500), pst = L.penStep || 1800;
+        var pel = el - dur(m) - (L.penLead || 2500), pst = L.penStep || 1800;
         while (pel >= 0 && V.pk < m.pk.length && V.pk <= Math.floor(pel / pst)) {
           penKick(m, m.pk[V.pk], V.pk, pel - V.pk * pst > 2500);
           V.pk++;
@@ -729,7 +830,7 @@
           SFX.longWhistle(); SFX.cheer(1.2);
         }
       }
-      $("#clk").textContent = over ? (m.pk && !V.pkDone ? "Penaltılar" : "Maç sonu") : Math.floor(min) + "'";
+      $("#clk").textContent = over ? (m.pk && !V.pkDone ? "Penaltılar" : "Maç sonu") : minLab(m, min) + "'" + (m.et && V.etOn ? " · uz." : "");
       var nx = $("#nx");
       if (over && idx < last) {
         var nm = L.matches[idx + 1];
@@ -780,8 +881,31 @@
       $("#unb").onclick = function () { SFX.unlock(); u.innerHTML = ""; };
     } else if (!need && u.firstChild) u.innerHTML = "";
   }
+  // kadro açılış töreni: zayıftan güçlüye, her kadroda oyuncular güçsüzden yıldıza doğru açılır
+  var rvKey = null;
+  function revealHTML(k) {
+    var order = T.map(function (t, i) { return i; }).sort(function (a, b) { return teamOvr(a) - teamOvr(b) || a - b; });
+    var ti = order[k], t = T[ti], sq = t.squad, F = D.FORMATIONS[sq.formation], per = L.rvPer || 2200;
+    var list = sq.slots.map(function (pid, i) { return { p: D.PLAYERS[pid], lab: F.slots[i].lab }; }).filter(function (x) { return x.p; });
+    var byOvr = list.slice().sort(function (a, b) { return a.p.ovr - b.p.ovr; }), star = byOvr[byOvr.length - 1];
+    var step = (per * 0.62) / Math.max(1, list.length);
+    var cells = list.map(function (x) {
+      var r = byOvr.indexOf(x), dl = Math.round(120 + r * step);
+      return '<div class="rvc t-' + App.tier(x.p.ovr) + (x === star ? " star" : "") + '" style="animation-delay:' + dl + 'ms">' + App.avatar(x.p) + "<b>" + esc(App.short(x.p.name)) + "</b><small>" + esc(x.lab) + " · " + x.p.ovr + "</small></div>";
+    }).join("");
+    return '<div class="card rv" style="--tc:' + t.color + '"><div class="mut">Kadro açılışı · ' + (k + 1) + "/" + T.length + '</div>' +
+      '<div class="rvh">' + App.avatar({ name: t.name, id: ti + 3 }) + "<b>" + esc(t.name) + '</b><span class="rvo" style="animation-delay:' + Math.round(per * .7) + 'ms">' + teamOvr(ti).toFixed(1) + "</span></div>" +
+      '<div class="mut" style="margin:2px 0 8px">' + esc(sq.formation) + "</div><div class=\"rvg\">" + cells + "</div>" +
+      (star ? '<div class="rvs" style="animation-delay:' + Math.round(per * .75) + 'ms">⭐ Yıldız: ' + esc(star.p.name) + " (" + star.p.ovr + ")</div>" : "") + "</div>";
+  }
   function drawPre(now) {
     var pre = $("#pre"); if (!pre) return;
+    if (L.rvAt && L.rvPer && now < L.rvAt + T.length * L.rvPer) {
+      var k = Math.max(0, Math.floor((now - L.rvAt) / L.rvPer));
+      if (rvKey !== k || !pre.firstChild) { rvKey = k; pre.innerHTML = revealHTML(k); if (k === T.length - 1) SFX.whistle(1, .2); else try { SFX.pass(); } catch (x) { /* */ } }
+      $("#mt").style.display = "none"; drawPanel(false); return;
+    }
+    rvKey = null;
     var left = Math.max(0, Math.ceil((L.startAt - now) / 1000));
     if (!pre.firstChild || now - preTick > 90) {
       preTick = now;

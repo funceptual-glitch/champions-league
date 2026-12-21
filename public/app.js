@@ -169,6 +169,7 @@
       '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
       '<button class="wide sec" id="jn" style="margin-top:14px">Odaya katıl</button></div>' +
       '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>' +
+      '<div class="hbtns"><button class="sec" id="chb">🏆 Şampiyonlar</button><button class="sec" id="tub">❓ Nasıl oynanır</button></div>' +
       '<div class="card"><button class="sec wide rost-h" id="rtog"><span>Oyuncu listesi</span><span>' + (Ro.open ? "−" : "+") + '</span></button>' +
       '<div id="rbody"' + (Ro.open ? "" : ' style="display:none"') + ">" + (Ro.open ? rosterHTML() : "") + "</div></div>";
     $("#rtog").onclick = function () {
@@ -182,6 +183,9 @@
       Ro.tab = b.dataset.rt; $("#rbody").innerHTML = rosterHTML();
       var tb = $("#rtabs"); var on = tb && tb.querySelector(".on"); if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: "nearest", inline: "center" }); } catch (x) { /* */ } }
     };
+    $("#chb").onclick = showChamps;
+    $("#tub").onclick = function () { showTutorial(0); };
+    try { if (!localStorage.getItem("cl_tut")) { localStorage.setItem("cl_tut", "1"); setTimeout(function () { showTutorial(0); }, 400); } } catch (x) { /* */ }
     function nick() { var n = $("#nick").value.trim(); if (!n) { toast("Önce bir takma ad yaz"); return null; } saveNick(n); return n; }
     $("#mk").onclick = function () {
       var n = nick(); if (!n) return;
@@ -197,6 +201,48 @@
       }).catch(function (e) { toast(e.message); });
     };
   }
+  /* ---------- şampiyonlar (kalıcı kayıt) ---------- */
+  function modal(html) {
+    var m = document.createElement("div"); m.className = "mdl";
+    m.innerHTML = '<div class="mdc">' + html + "</div>";
+    m.onclick = function (e) { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
+    document.body.appendChild(m); return m;
+  }
+  function showChamps() {
+    var m = modal('<h3>🏆 Şampiyonlar</h3><p class="mut">Yükleniyor…</p>');
+    fetch("/api/champs", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+      var c = m.querySelector(".mdc");
+      if (!d.table.length) { c.innerHTML = '<h3>🏆 Şampiyonlar</h3><p class="mut">Henüz kayıtlı şampiyonluk yok. İlk kupayı kim kaldıracak?</p><button class="wide" data-x>Kapat</button>'; return; }
+      var medal = ["🥇", "🥈", "🥉"];
+      c.innerHTML = '<h3>🏆 Şampiyonlar</h3><table class="cht"><tr><th></th><th>Menajer</th><th>Kupa</th></tr>' +
+        d.table.map(function (r, i) {
+          return "<tr><td>" + (medal[i] || i + 1) + "</td><td>" + esc(r.name) + (r.unb ? ' <span class="unb" title="Yenilmez şampiyonluk">YENİLMEZ' + (r.unb > 1 ? " ×" + r.unb : "") + "</span>" : "") + '</td><td class="pt">' + r.n + "</td></tr>";
+        }).join("") + "</table>" +
+        '<h4 style="margin:14px 0 6px">Son şampiyonlar</h4><ul class="chl">' + d.recent.map(function (r) {
+          var dt = new Date(r.at);
+          return "<li><b>" + esc(r.name) + "</b>" + (r.unbeaten ? ' <span class="unb">YENİLMEZ</span>' : "") + '<span class="mut"> · ' + dt.toLocaleDateString("tr-TR", { day: "numeric", month: "short" }) + " · " + r.players + " kişi</span></li>";
+        }).join("") + "</ul>" + (d.stored ? "" : '<p class="mut" style="font-size:12px">Kalıcı kayıt ayarlı değil: sunucu yeniden başlayınca liste sıfırlanır.</p>') +
+        '<button class="wide" data-x style="margin-top:10px">Kapat</button>';
+    }).catch(function () { var c = m.querySelector(".mdc"); c.innerHTML = '<h3>🏆 Şampiyonlar</h3><p class="mut">Liste alınamadı, biraz sonra tekrar dene.</p><button class="wide" data-x>Kapat</button>'; });
+  }
+  /* ---------- kısa öğretici ---------- */
+  var TUT = [
+    ["⚽ Hoş geldin!", "Arkadaşlarınla kadro kurup lig oynadığın bir menajerlik oyunu. Biri oda kurar, diğerleri 4 haneli oda numarasıyla katılır. Eksik kişinin yerine bot eklenebilir."],
+    ["🧩 Kadro türleri", "<b>Kendi kadronu kur:</b> dizilişini ve 11'ini kendin seçersin.<br><b>Rastgele kadro:</b> kadro ve diziliş kurayla gelir.<br><b>Açık artırma:</b> herkes aynı bütçeyle oyuncular için yarışır."],
+    ["💰 Açık artırma", "Kaleciden forvete her mevki için bir tur yapılır. <b>Standart turda</b> sırayla teklif verirsin; pas geçersen kalan en düşük oyuncuyu alır, teklifinin yarısını geri alırsın. <b>Kapalı teklifte</b> herkes gizli teklif verir. <b>Tek teklifte</b> herkes bir kez açık teklif verir."],
+    ["🔁 Devre arası transferi", "Açık artırma modunda ligin ilk yarısı bitince transfer penceresi açılır. Oyun oyuncularına fiyat teklif eder, istersen birini satarsın. Sonra her mevki için turlar yapılır; parası olan 1 oyuncu alıp kimi çıkaracağını seçer. İstemeyen \"Katılmıyorum\" der."],
+    ["🏆 Lig ve şampiyonluk", "Herkes herkesle iç ve dış sahada oynar. Galibiyet 3, beraberlik 1 puan. 1. ve 2. eşit puanla biterse final oynanır; final berabere biterse 2x15 uzatma, yine eşitse penaltılar. Şampiyonluklar ana ekrandaki 🏆 Şampiyonlar listesine kalıcı olarak yazılır."]
+  ];
+  function showTutorial(i) {
+    var old = document.querySelector(".mdl.tut"); if (old) old.remove();
+    var t = TUT[i], last = i === TUT.length - 1;
+    var m = modal('<div class="tdots">' + TUT.map(function (x, k) { return '<i class="' + (k === i ? "on" : "") + '"></i>'; }).join("") + "</div><h3>" + t[0] + '</h3><p class="tx">' + t[1] + "</p>" +
+      '<div class="tnav">' + (i > 0 ? '<button class="sec" data-tp>Geri</button>' : '<button class="sec" data-x>Atla</button>') + '<button data-tn>' + (last ? "Başla" : "İleri") + "</button></div>");
+    m.classList.add("tut");
+    m.querySelector("[data-tn]").onclick = function () { m.remove(); if (!last) showTutorial(i + 1); };
+    var bp = m.querySelector("[data-tp]"); if (bp) bp.onclick = function () { m.remove(); showTutorial(i - 1); };
+  }
+  App.showTutorial = showTutorial;
   function start(r) {
     App.sess = { code: r.code, id: r.id, token: r.token };
     saveSess(App.sess); firstState = true; lastPhase = null;
@@ -351,7 +397,7 @@
     return { x: x, y: y };
   }
   // Oyuncu avatarı: public/photos/<ad>.jpg varsa fotoğraf, yoksa baş harfli renkli daire
-  function tier(o) { return o >= 90 ? "g" : o >= 82 ? "s" : "b"; }   // altın / gümüş / bronz
+  function tier(o) { return o >= 95 ? "g t-e" : o >= 90 ? "g" : o >= 82 ? "s" : "b"; }   // efsane (95+) / altın / gümüş / bronz
   App.tier = tier;
   function avatar(p) {
     var ini = p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();

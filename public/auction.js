@@ -90,6 +90,7 @@
       "En sondaki kişi, en yüksek teklifi aşarsa onu alır. Eşitlikte önce teklif veren kazanır.", "En yüksek teklif verenin ödemesi tam, diğerleri teklifinin yarısını geri alır (aşağı yuvarlanır)."]
   };
   var TW_RULES = ["Ligin ilk yarısı bitti. Açık artırmadan parası kalanlar kadrosundan 1 oyuncuyu değiştirebilir.",
+    "Önce satış: oyun oyuncularına fiyat teklif eder. İstersen birini satıp parasını alırsın; o mevkiye yenisini almazsan havuzdan zayıf bir oyuncu girer.",
     "Dizilişteki her mevki için birer standart artırma turu yapılır. Her turda 2 oyuncu çıkar.",
     "Sırayla teklif verirsin. Hiç teklif vermeden \"Katılmıyorum\"a basarsan o turdan çıkarsın, oyuncu almazsın, paran gitmez.",
     "Oyuncuyu sadece teklif veren alır: en yüksek teklif iyi oyuncuyu, ikinci en yüksek teklif diğer oyuncuyu alır. Herkes kendi son teklifini öder.",
@@ -221,6 +222,20 @@
     return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> " + (a.rIdx + 1 < a.order.length ? '<span class="mut">Sonraki tur </span><b id="rcd">' + secs(a.phaseEnds - App.now()) + '</b><span class="mut"> sn</span>' : '<span class="mut">' + (a.tw ? "Transfer penceresi bitti, ikinci yarı başlıyor…" : "Kadrolar tamam, lig başlıyor…") + "</span>") + "</div>";
   }
 
+  function sellHTML(a) {
+    var sl = a.sell || {}, cd = '<span class="mut slcd" style="float:right">' + secs(a.phaseEnds - App.now()) + " sn</span>";
+    if (sl.sold) {
+      var sp = D.PLAYERS[sl.sold.id];
+      return '<div class="card au-act"><b>' + esc(sp.name) + " " + sl.sold.price + C + " karşılığında satıldı.</b> " + cd + '<p class="mut" style="margin:6px 0 0">Bütçen: <b style="color:var(--tx)">' + a.budget[me()] + C + "</b> · O mevkiye bu pencerede yenisini al, almazsan havuzdan zayıf bir oyuncu girer. Diğerleri bekleniyor (" + sl.wait + ")…</p></div>";
+    }
+    if (sl.done || !sl.offers || !sl.offers.length) return '<div class="card au-act"><b>Satış yapmıyorsun.</b> ' + cd + ' <span class="mut">Diğerleri bekleniyor (' + (sl.wait || 0) + ")…</span></div>";
+    var F = D.FORMATIONS[a.formation];
+    return '<div class="card au-act on"><b class="turnt">Satış teklifleri</b>' + cd + '<p class="mut" style="margin:6px 0 8px">Oyun bu fiyatları teklif ediyor. En fazla 1 oyuncu satabilirsin, parası hemen bütçene eklenir.</p><div class="sll">' +
+      sl.offers.slice().sort(function (x, y) { return y.price - x.price; }).map(function (o) {
+        var p = D.PLAYERS[o.id];
+        return '<div class="ac t-' + App.tier(p.ovr) + '" style="margin:6px 0"><div class="nm">' + App.avatar(p) + p.flag + " " + esc(p.name) + "<small>" + esc(F.slots[o.slot].lab) + '</small></div><div class="ov">' + p.ovr + '</div><div class="st"><button class="sec" data-sl="' + o.slot + '" style="padding:6px 12px">' + o.price + C + " karşılığında sat</button></div></div>";
+      }).join("") + '</div><button class="wide" data-sl="-1" style="margin-top:10px">Satmıyorum</button></div>';
+  }
   function swapHTML(a) {
     var sw = a.swap;
     if (!sw || sw.applied) return '<div class="card au-act"><b>Transfer yapanlar çıkaracağı oyuncuyu seçiyor</b> <span class="mut">(' + a.swapWait + " kişi)</span></div>";
@@ -257,6 +272,8 @@
     var parts = [["h", headHTML(a)]];
     if (a.tw && a.phase === "draw") {
       parts.push(["d", '<div class="card" style="text-align:center"><div class="mut">İlk yarı bitti</div><div class="roll">DEVRE ARASI</div><div class="mut">Transfer penceresi açılıyor…</div></div>' + twRulesHTML(a)]);
+    } else if (a.tw && a.phase === "sell") {
+      parts.push(["s", sellHTML(a)]);
     } else if (a.tw && a.phase === "swap") {
       parts.push(["w", swapHTML(a)]);
     } else if (a.phase === "draw") {
@@ -293,6 +310,8 @@
     var tabs = $("#atabs");
     if (tabs) tabs.onclick = function (e) { var b = e.target.closest("button[data-tm]"); if (b) { teamSel = b.dataset.tm; App.auctionUpdate(); } };
     var r = a.round;
+    var sll = document.querySelector(".au-act.on");
+    if (sll && a.phase === "sell") sll.onclick = function (e) { var b = e.target.closest("button[data-sl]"); if (b) { b.disabled = true; act({ type: "sell", slot: Number(b.dataset.sl) }); } };
     var swl = document.querySelector(".swl");
     if (swl) swl.onclick = function (e) { var b = e.target.closest("button[data-sw]"); if (b) { act({ type: "swap", slot: Number(b.dataset.sw) }); swl.innerHTML = '<p class="mut">Seçildi…</p>'; } };
     if (a.phase !== "bid" || !r) return;
@@ -340,6 +359,8 @@
         else { roll.textContent = a.formation; roll.classList.add("fin"); }
       }
       if (cd) cd.textContent = secs(left) + " saniye içinde başlıyor";
+    } else if (a.phase === "sell") {
+      var sc2 = document.querySelector(".slcd"); if (sc2) sc2.textContent = secs(a.phaseEnds - now) + " sn";
     } else if (a.phase === "intro") {
       var ic = $("#icd"); if (ic) ic.textContent = secs(a.phaseEnds - now);
     } else if (a.phase === "bid" && a.round) {

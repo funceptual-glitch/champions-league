@@ -254,7 +254,8 @@
       // gol5 yalnızca özel oyuncu (Arda Güler) gol atınca çalar, diğer goller gol1-gol4 arasından seçilir
       var gn = Object.keys(clips).filter(function (k) { return /^gol\d*$/.test(k) && k !== "gol5"; }).sort();
       // öncelik: hat-trick > Cristiano Ronaldo / Messi > Arda Güler (gol5) > rastgele gol1-4
-      var name = (who === "quaresma" && clips.quaresma) ? "quaresma" : (who === "hat" && clips.hatrick) ? "hatrick" : (who === "cr7" && clips.ronaldo) ? "ronaldo" : (who === "messi" && clips.messi) ? "messi" :
+      if (who === "hat" && !clips.hatrick) loadClip("hatrick");   // yüklenmediyse bir sonraki sefere hazır olsun
+      var name = (who === "hat" && clips.hatrick) ? "hatrick" : (who === "quaresma" && clips.quaresma) ? "quaresma" : (who === "cr7" && clips.ronaldo) ? "ronaldo" : (who === "messi" && clips.messi) ? "messi" :
         (special && clips.gol5) ? "gol5" : (gn.length ? gn[Math.abs(seed | 0) % gn.length] : null);
       if (name && clips[name]) {
         // kendi klibin çalarken diğer sesler kısık kalır ki spiker net duyulsun
