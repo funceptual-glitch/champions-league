@@ -255,7 +255,7 @@
           var d = mv[r.i] || 0, arr = d > 0 ? '<b class="mvu">▲' + d + "</b>" : d < 0 ? '<b class="mvd">▼' + (-d) + "</b>" : "";
           return '<tr class="' + (T[r.i].id === me ? "me" : "") + (d > 0 ? " up" : d < 0 ? " dn" : "") + '" style="--dy:' + (-d) + '"><td>' + (i + 1) + arr + "</td><td>" + (i === 0 && r.o ? "👑" : "") + App.avatar({ name: r.name, id: r.i + 3 }) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + streakTag(streakOf(r.i, now)) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
         }).join("") + '</table><p class="mut" style="margin:8px 0 0">Puan durumu canlıdır: oynanan maçlar anlık skorla sayılır (<i class="lv"></i> maçta).</p></div>' +
-        kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok") + kingHTML("Direkten dönenler", topBy(now, 3, "P"), "Henüz direk yok");
+        kingHTML("Gol krallığı", topBy(now, 3), "Henüz gol yok") + kingHTML("Asist krallığı", topBy(now, 4), "Henüz asist yok");
     } else if (tabNow === "stats") {
       var played = []; L.matches.forEach(function (m, i) { if (now >= m.s) played.push(i); });
       if (!played.length) { h = '<div class="card mut">İlk maç başlayınca istatistikler burada görünür.</div>'; }
@@ -267,12 +267,18 @@
           var tot = (a + b) || 1, wa = pct ? a : a / tot * 100;
           return '<div class="sbar"><div class="l">' + a + (pct ? "%" : "") + '</div><div class="n">' + name + '</div><div class="r">' + b + (pct ? "%" : "") + '</div><div class="tr"><i style="width:' + wa + '%;background:' + T[m.h].color + '"></i><i style="width:' + (100 - wa) + '%;background:' + T[m.a].color + '"></i></div></div>';
         };
-        h = '<div class="card"><select id="ssel">' + played.map(function (i) {
+        var selH = '<select id="ssel">' + played.map(function (i) {
           var mm = L.matches[i]; return '<option value="' + i + '"' + (i === sel ? " selected" : "") + ">" + (i + 1) + ". " + esc(T[mm.h].name) + " - " + esc(T[mm.a].name) + "</option>";
-        }).join("") + '</select><div class="row" style="justify-content:space-between;margin-top:8px"><b style="color:' + T[m.h].color + '">' + esc(T[m.h].name) + '</b><b class="big" style="font:800 28px var(--fd);color:var(--acc)">' + sc[0] + " – " + sc[1] + '</b><b style="color:' + T[m.a].color + '">' + esc(T[m.a].name) + "</b></div>" +
+        }).join("") + "</select>";
+        var body = '<div class="row" style="justify-content:space-between;margin-top:8px"><b style="color:' + T[m.h].color + '">' + esc(T[m.h].name) + '</b><b class="big" style="font:800 28px var(--fd);color:var(--acc)">' + sc[0] + " – " + sc[1] + '</b><b style="color:' + T[m.a].color + '">' + esc(T[m.a].name) + "</b></div>" +
           line("Topla oynama", s.poss, 100 - s.poss, true) + line("Pas", s.passes[0], s.passes[1]) + line("Şut", s.shots[0], s.shots[1]) + line("İsabetli şut", s.on[0], s.on[1]) + line("Direk", s.posts[0], s.posts[1]) +
-          line("Korner", s.corners[0], s.corners[1]) + line("Faul", s.fouls[0], s.fouls[1]) + line("Sarı kart", s.yc[0], s.yc[1]) + line("Kırmızı kart", s.rc[0], s.rc[1]) + line("Ofsayt", s.off[0], s.off[1]) +
-          "</div>";
+          line("Korner", s.corners[0], s.corners[1]) + line("Faul", s.fouls[0], s.fouls[1]) + line("Sarı kart", s.yc[0], s.yc[1]) + line("Kırmızı kart", s.rc[0], s.rc[1]) + line("Ofsayt", s.off[0], s.off[1]);
+        var tail = kingHTML("Direk", topBy(now, 3, "P"), "Henüz direkten dönen şut yok");
+        // seçim kutusu yalnızca maç listesi değişince yeniden çizilir: açıkken canlı maç güncellense bile seçimin kaybolmaz
+        var sk = played.join(",") + "|" + sel, sb = $("#sbody"), st2 = $("#stail");
+        if (el._sk === sk && sb && st2 && $("#ssel")) { App.setHTML(sb, body); App.setHTML(st2, tail); return; }
+        el._sk = sk;
+        h = '<div class="card">' + selH + '<div id="sbody">' + body + '</div></div><div id="stail">' + tail + "</div>";
       }
     } else if (tabNow === "fix") {
       h = '<div class="card">' + L.matches.map(function (m, i) {
@@ -286,6 +292,7 @@
       h = '<div class="tabs">' + T.map(function (t, i) { return '<button class="' + (i === lineupTeam ? "on" : "") + '" data-team="' + i + '">' + esc(t.name) + "</button>"; }).join("") + "</div>" +
         '<div class="card">' + App.squadPitch(sq, { power: true }) + "</div>";
     }
+    if (tabNow !== "stats") el._sk = null;
     if (el._h === h) return;   // aynıysa yeniden çizme, resimler yanıp sönmesin
     el._h = h; el.innerHTML = h;
   }
