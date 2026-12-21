@@ -284,7 +284,7 @@
     } else if (tabNow === "squads") {
       var tm = T[lineupTeam] || T[0], rt = ratingsFor(T[lineupTeam] ? lineupTeam : 0, now), sq = tm.squad, F = D.FORMATIONS[sq.formation];
       h = '<div class="tabs">' + T.map(function (t, i) { return '<button class="' + (i === lineupTeam ? "on" : "") + '" data-team="' + i + '">' + esc(t.name) + "</button>"; }).join("") + "</div>" +
-        '<div class="card">' + App.squadPitch(sq) + "</div>";
+        '<div class="card">' + App.squadPitch(sq, { power: true }) + "</div>";
     }
     if (el._h === h) return;   // aynıysa yeniden çizme, resimler yanıp sönmesin
     el._h = h; el.innerHTML = h;
@@ -884,8 +884,8 @@
   // kadro açılış töreni: zayıftan güçlüye, her kadroda oyuncular güçsüzden yıldıza doğru açılır
   var rvKey = null;
   function revealHTML(k) {
-    var order = T.map(function (t, i) { return i; }).sort(function (a, b) { return teamOvr(a) - teamOvr(b) || a - b; });
-    var ti = order[k], t = T[ti], sq = t.squad, F = D.FORMATIONS[sq.formation], per = L.rvPer || 2200;
+    var order = T.map(function (t, i) { return i; }).sort(function (a, b) { return App.sqPower(T[a].squad) - App.sqPower(T[b].squad) || a - b; });
+    var ti = order[k], t = T[ti], sq = t.squad, F = D.FORMATIONS[sq.formation], per = L.rvPer || 3000;
     var list = sq.slots.map(function (pid, i) { return { p: D.PLAYERS[pid], lab: F.slots[i].lab }; }).filter(function (x) { return x.p; });
     var byOvr = list.slice().sort(function (a, b) { return a.p.ovr - b.p.ovr; }), star = byOvr[byOvr.length - 1];
     var step = (per * 0.62) / Math.max(1, list.length);
@@ -894,7 +894,7 @@
       return '<div class="rvc t-' + App.tier(x.p.ovr) + (x === star ? " star" : "") + '" style="animation-delay:' + dl + 'ms">' + App.avatar(x.p) + "<b>" + esc(App.short(x.p.name)) + "</b><small>" + esc(x.lab) + " · " + x.p.ovr + "</small></div>";
     }).join("");
     return '<div class="card rv" style="--tc:' + t.color + '"><div class="mut">Kadro açılışı · ' + (k + 1) + "/" + T.length + '</div>' +
-      '<div class="rvh">' + App.avatar({ name: t.name, id: ti + 3 }) + "<b>" + esc(t.name) + '</b><span class="rvo" style="animation-delay:' + Math.round(per * .7) + 'ms">' + teamOvr(ti).toFixed(1) + "</span></div>" +
+      '<div class="rvh">' + App.avatar({ name: t.name, id: ti + 3 }) + "<b>" + esc(t.name) + '</b><span class="rvo" style="animation-delay:' + Math.round(per * .7) + 'ms">' + App.sqPower(sq).toFixed(1) + "</span></div>" +
       '<div class="mut" style="margin:2px 0 8px">' + esc(sq.formation) + "</div><div class=\"rvg\">" + cells + "</div>" +
       (star ? '<div class="rvs" style="animation-delay:' + Math.round(per * .75) + 'ms">⭐ Yıldız: ' + esc(star.p.name) + " (" + star.p.ovr + ")</div>" : "") + "</div>";
   }

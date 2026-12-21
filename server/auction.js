@@ -134,12 +134,12 @@ function startTransfer(room, rand, now) {
     if (i < 0) return;
     order.push({ kind: "slot", idx: i, role, lab: F.slots[i].lab, type: "std" });
   });
-  // satış teklifleri: oyun her oyuncuna bir fiyat önerir (piyasa değerinin yaklaşık yarısı); istersen birini satarsın
+  // satış teklifleri: oyun her oyuncuna bir fiyat önerir ; istersen birini satarsın
   const offers = {};
   room.players.forEach(p => {
     offers[p.id] = p.squad.slots.map((id, slot) => {
       const pl = id != null && D.PLAYERS[id];
-      return pl ? { slot, id, price: Math.max(1, Math.round(pl.price * (0.45 + rand() * 0.2))) } : null;
+      return pl ? { slot, id, price: Math.max(2, Math.round(pl.price * (0.7 + rand() * 0.2))) } : null;   // piyasa değerinin %70-90'ı
     }).filter(Boolean);
   });
   room.auction = {

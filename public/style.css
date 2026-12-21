@@ -354,8 +354,6 @@ table td .av i { font-size: 10px; }
 .mvu, .mvd { display: block; font-size: 9px; line-height: 1; }
 .mvu { color: #6be38a; } .mvd { color: #ff7070; }
 table.lt tr.up td, table.lt tr.dn td { animation: rowmv .9s cubic-bezier(.2,.8,.2,1) both; }
-table.lt tr.up td { box-shadow: inset 3px 0 0 #6be38a; }
-table.lt tr.dn td { box-shadow: inset 3px 0 0 #ff7070; }
 @keyframes rowmv { from { transform: translateY(calc(var(--dy) * 100%)); opacity: .5; } to { transform: none; opacity: 1; } }
 /* efsane kart çerçevesi (95+): altının üstüne hareketli parıltı */
 .pc.t-e { position: relative; }
@@ -391,3 +389,6 @@ table.lt tr.dn td { box-shadow: inset 3px 0 0 #ff7070; }
 .tut .tx { line-height: 1.5; color: var(--tx); min-height: 110px; }
 .tdots { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; } .tdots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); } .tdots i.on { background: var(--acc); }
 .tnav { display: flex; gap: 8px; margin-top: 14px; } .tnav button { flex: 1; }
+.sqh { position: relative; }
+.sqp { position: absolute; left: 50%; transform: translateX(-50%); font-size: 14px; color: var(--mut); }
+.sqp b { font: 800 24px var(--fd); color: var(--acc); margin-left: 4px; }

@@ -405,6 +405,12 @@
     return '<span class="av' + (p.ovr ? " t-" + tier(p.ovr) : "") + '" style="background:hsl(' + hue + ',45%,32%)"><i>' + esc(ini) + '</i><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" loading="lazy" onerror="this.remove()"></span>';
   }
   /* salt okunur saha dizilişi (kadro kurma ekranındaki gibi): fotoğraflı oyuncular */
+  // takım gücü: ilk 11'in ortalama gücü (kadro tanıtımı ve Kadrolar sekmesi aynı hesabı kullanır)
+  App.sqPower = function (sq) {
+    var t = 0, n = 0;
+    (sq.slots || []).forEach(function (pid) { var p = pid != null && D.PLAYERS[pid]; if (p) { t += p.ovr; n++; } });
+    return n ? t / n : 0;
+  };
   App.squadPitch = function (sq, o) {
     o = o || {};
     var F = D.FORMATIONS[sq.formation], html = "";
@@ -415,7 +421,7 @@
         '<div class="c' + (p ? " t-" + tier(p.ovr) : "") + '">' + (p ? '<em>' + esc(p.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase()) + '</em><img src="/photos/' + D.slug(p.name) + '.jpg" alt="" onerror="this.remove()"><b class="ob">' + p.ovr + "</b>" : sl.lab) + "</div><span>" + (p ? esc(App.short(p.name)) : "boş") + "</span>" +
         (rt != null ? '<span class="rt ' + (rt >= 9 ? "mx" : rt >= 7.5 ? "hi" : rt >= 6.3 ? "md" : "lo") + '">' + rt.toFixed(1) + "</span>" : "") + "</div>";
     });
-    return '<div class="row" style="margin:4px 0"><b style="font:800 24px var(--fd)">' + esc(sq.formation) + "</b></div>" +
+    return '<div class="row sqh" style="margin:4px 0"><b style="font:800 24px var(--fd)">' + esc(sq.formation) + "</b>" + (o.power ? '<span class="sqp">Güç <b>' + App.sqPower(sq).toFixed(1) + "</b></span>" : "") + "</div>" +
       '<div class="pitch ro">' + html + "</div>";
   };
   App.setHTML = function (el, h) { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };   // aynıysa yeniden çizme

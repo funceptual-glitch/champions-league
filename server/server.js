@@ -157,8 +157,8 @@ function startLeague(room) {
   });
   const n = room.players.length;
   const fixtures = makeFixtures(n, r);
-  // kadro açılış töreni: her menajerin kadrosu sırayla açılır (kişi başı ~2.2 sn), sonra fikstür çekilir
-  const rvPer = TEST_FAST ? 300 : 2200, rvAt = Date.now() + 600;
+  // kadro açılış töreni: her menajerin kadrosu sırayla açılır (kişi başı 3 sn), sonra fikstür çekilir
+  const rvPer = TEST_FAST ? 300 : 3000, rvAt = Date.now() + 600;
   const startAt = rvAt + n * rvPer + DRAW_MS;
   const matchMs = TEST_FAST ? MATCH_MS : (n >= 7 ? 30000 : MATCH_MS);   // 7 ve üstü kişide maçlar 30 sn
   const slot = matchMs + GAP_MS;
