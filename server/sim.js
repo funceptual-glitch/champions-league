@@ -239,4 +239,38 @@ function simulate(sqA, sqB, seed, opt) {
   return { ev, blocks, score: [sc[0], sc[1]], st, et, d: END };
 }
 
-module.exports = { simulate, prepTeam, rng };
+/* ---------- güç dengesi ----------
+   Takım gücü = ilk 11'in ortalama gücü (ekranda yazan değer). Güç farkına göre güçlü takımın sonucu:
+     2-4 fark: %50 galibiyet   4-6: %68   6-8: %75   8 ve üzeri: her zaman galibiyet
+   2'den az farkta maç tamamen doğal oynanır. Önce sonuç türü (galibiyet/beraberlik/mağlubiyet) bu oranlarla seçilir,
+   sonra maç doğal motorla oynatılıp bu sonucu veren bir maç bulunur: goller, kartlar, olaylar her zaman gerçek
+   bir maçtan gelir, skorlar doğal dağılır; en fazla 5 gol fark ve 8 toplam gol (9-0 gibi skorlar çıkmaz). */
+const FAIR = [   // [alt sınır, galibiyet, beraberlik, mağlubiyet] (güçlü takım için)
+  [8, 1, 0, 0],
+  [6, .75, .15, .10],
+  [4, .68, .18, .14],
+  [2, .50, .25, .25]
+];
+function teamPower(sq) {
+  let t = 0, n = 0;
+  sq.slots.forEach(id => { const p = id != null && D.PLAYERS[id]; if (p) { t += p.ovr; n++; } });
+  return n ? t / n : 0;
+}
+function play(sqA, sqB, seed, opt) {
+  const gap = teamPower(sqA) - teamPower(sqB), g = Math.abs(gap), strong = gap >= 0 ? 0 : 1;
+  const row = FAIR.find(x => g >= x[0]);
+  if (!row) return simulate(sqA, sqB, seed, opt);
+  const u = rng((seed ^ 0x5bd1e995) >>> 0)();
+  const want = u < row[1] ? 1 : u < row[1] + row[2] ? 0 : -1;   // güçlü için: 1 kazanır, 0 berabere, -1 kaybeder
+  let win = null;
+  for (let k = 0; k < 600; k++) {
+    const res = simulate(sqA, sqB, (seed + k * 7919) >>> 0, opt);
+    const d = res.score[strong] - res.score[1 - strong], o = d > 0 ? 1 : d < 0 ? -1 : 0;
+    const sane = Math.abs(d) <= 5 && res.score[0] + res.score[1] <= 8;   // 9-0 gibi saçma skorlar olmasın
+    if (o === want && sane) return res;
+    if (o === 1 && sane && !win) win = res;
+  }
+  return win || simulate(sqA, sqB, seed, opt);   // istenen sonuç bulunamazsa (çok nadir) güçlünün kazandığı maç
+}
+
+module.exports = { simulate, play, teamPower, prepTeam, rng };

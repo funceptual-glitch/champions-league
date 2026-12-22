@@ -7,7 +7,7 @@ const path = require("path");
 const crypto = require("crypto");
 const D = require("../public/data.js");
 const B = require("./bots.js");
-const { simulate, rng } = require("./sim.js");
+const { play: simulate, rng } = require("./sim.js");   // play: güç dengeli maç (bkz. sim.js)
 const A = require("./auction.js");
 const R = require("./records.js");
 R.load();

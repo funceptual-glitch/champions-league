@@ -391,7 +391,7 @@
     V = {
       idx: idx, m: m, ei: 0, feed: [], half: false, full: false, shake: 0, flash: 0, parts: [], banner: null, card: null, poss: 0, push: [0, 0],
       log: [[], []], ball: { x: .5, y: .5, tx: .5, ty: .5, k: .05 }, trail: [], shots: [], crowd: 0, sparks: [], edge: null, act: false, actUntil: 0, dots: [buildDots(m.h, 0), buildDots(m.a, 1)], nextPass: 0, flipAt: 0, t: 0, last: 0,
-      pa: m.bl.length ? m.bl[0][0] : .5, goalSay: 0
+      pa: m.bl.length ? m.bl[0][0] : .5, goalSay: 0, pl: [], car: null, fl: null
     };
     [m.h, m.a].forEach(function (ti2) { slotsOf(ti2, m).forEach(function (pid) { var pl = pid != null && D.PLAYERS[pid]; if (pl && GOAL_VID[pl.name]) prefetchVideo(GOAL_VID[pl.name]); }); });
     $("#hn").textContent = T[m.h].name; $("#an").textContent = T[m.a].name;
@@ -518,7 +518,7 @@
     var k = e[1], side = e[2], m = V.m, ti = side === 0 ? m.h : m.a;
     var col = T[ti].color, gx = side === 0 ? 1 : 0, lane = e[5] >= 0 ? e[5] : 1;
     var sx = side === 0 ? .72 : .28, sy = laneY(side, lane);
-    V.act = true; V.actUntil = V.t + 1500;
+    V.act = true; V.actUntil = V.t + 1500; V.lastK = k; V.lastSide = side;
     if (k === "F" || k === "Y" || k === "R" || k === "X") {
       var ci = e[3];
       var dot = V.dots[side][ci]; if (dot) { V.ball.k = .12; V.ball.tx = dot.sx; V.ball.ty = dot.sy; dot.hl = 1; }
@@ -631,14 +631,120 @@
       x += dx * pull; y += dy * pull;
       y += (V.ball.y - y) * .1;
     }
+    if (d.car) {   // top ayağında: ileri doğru sürer
+      var fx = i === 0 ? 1 : -1;
+      x = d.sx + fx * .035; y = d.sy + (d.y - d.sy) * .05;
+    } else if (d.press && V.car) {   // en yakın rakip pres: top sürene doğru koşar
+      var cd = V.dots[V.car.side][V.car.idx];
+      if (cd && cd.sx != null) { x += (cd.sx - x) * .75; y += (cd.sy - y) * .75; }
+    } else if (d.run && poss) {   // boşa kaçma koşusu
+      x += (i === 0 ? 1 : -1) * .07; y += (d.run - y) * .4;
+    }
     if (d.ov && V.t < d.ov.until) { x += (d.ov.x - x) * .8; y += (d.ov.y - y) * .8; }
     return { x: clamp(x, .02, .98), y: clamp(y, .05, .95) };
   }
   function moveDots() {
     for (var i = 0; i < 2; i++) V.dots[i].forEach(function (d) {
       var t = dotTarget(i, d);
-      if (d.sx == null) { d.sx = t.x; d.sy = t.y; } else { d.sx += (t.x - d.sx) * .09; d.sy += (t.y - d.sy) * .09; }
+      var sp = d.car ? .05 : d.press ? .07 : .09;
+      if (d.sx == null) { d.sx = t.x; d.sy = t.y; } else { d.sx += (t.x - d.sx) * sp; d.sy += (t.y - d.sy) * sp; }
     });
+  }
+  /* ---------- maç akışı (görsel): top süren oyuncu, pas zincirleri, kanat ortaları, araya girme ve pres ----------
+     Sonuçlar ve olaylar sunucudan gelir; burası sadece olaylar arasındaki oyunun gerçekçi görünmesini sağlar. */
+  function clearPlay() {
+    if (V.car) { var cd = V.dots[V.car.side][V.car.idx]; if (cd) cd.car = false; }
+    V.car = null; V.fl = null;
+    V.dots.forEach(function (ds) { ds.forEach(function (d) { d.press = false; d.run = 0; }); });
+  }
+  function nearest(side, x, y, skipGK) {
+    var best = -1, bd = 9;
+    V.dots[side].forEach(function (d, j) {
+      if (d.sx == null || (skipGK && d.role === "GK")) return;
+      var dd = (d.sx - x) * (d.sx - x) * 1.6 + (d.sy - y) * (d.sy - y);
+      if (dd < bd) { bd = dd; best = j; }
+    });
+    return best;
+  }
+  function setCarrier(side, idx, hold) {
+    if (V.car) { var od = V.dots[V.car.side][V.car.idx]; if (od) od.car = false; }
+    V.car = { side: side, idx: idx }; V.poss = side;
+    var d = V.dots[side][idx]; d.car = true; d.hl = Math.max(d.hl, .35);
+    V.carUntil = V.t + (hold || (260 + Math.random() * 520) * (SIDE_L.indexOf(d.role) >= 0 || SIDE_R.indexOf(d.role) >= 0 ? 1.4 : 1));
+    // en yakın rakip pres yapar, önündeki 1-2 arkadaş boşa koşar
+    V.dots.forEach(function (ds) { ds.forEach(function (q) { q.press = false; q.run = 0; }); });
+    var pr = nearest(1 - side, d.sx, d.sy, true); if (pr >= 0) V.dots[1 - side][pr].press = true;
+    var dir = side === 0 ? 1 : -1, ahead = V.dots[side].filter(function (q) { return q !== d && q.role !== "GK" && (q.sx - d.sx) * dir > .05; });
+    ahead.sort(function () { return Math.random() - .5; }).slice(0, 2).forEach(function (q) { q.run = clamp(q.y + (Math.random() - .5) * .25, .1, .9); });
+  }
+  function passTo(side, idx, opts) {
+    var from = V.car ? V.dots[V.car.side][V.car.idx] : null, to = V.dots[side][idx];
+    var x0 = V.ball.x, y0 = V.ball.y, dist = Math.sqrt((to.sx - x0) * (to.sx - x0) * 2.6 + (to.sy - y0) * (to.sy - y0));
+    if (V.car && from) from.car = false;
+    V.car = null;
+    V.fl = { side: side, idx: idx, t0: V.t, dur: opts && opts.cross ? 700 + Math.random() * 200 : 170 + dist * 620, cross: opts && opts.cross, x0: x0, y0: y0 };
+    var tc = T[side === 0 ? V.m.h : V.m.a].color;
+    if (!opts || !opts.cut) { V.pl.push({ x0: x0, y0: y0, x1: to.sx, y1: to.sy, t0: V.t, c: tc }); if (V.pl.length > 4) V.pl.shift(); }
+    SFX.pass();
+  }
+  function choosePass(side, d) {
+    var dir = side === 0 ? 1 : -1, ax = side === 0 ? d.sx : 1 - d.sx, tot = 0, ws = [];
+    V.dots[side].forEach(function (q, j) {
+      var w = 0;
+      if (q !== d && q.sx != null && (q.role !== "GK" || (ax < .3 && Math.random() < .3))) {
+        var dx = (q.sx - d.sx) * dir, dist = Math.sqrt((q.sx - d.sx) * (q.sx - d.sx) * 2.6 + (q.sy - d.sy) * (q.sy - d.sy));
+        if (dist > .07) w = Math.exp(-Math.pow(dist - .22, 2) / .02) * (1 + clamp(dx, -.15, .4) * 4) * (q.run ? 1.6 : 1);
+      }
+      ws.push(w); tot += w;
+    });
+    var u = Math.random() * tot;
+    for (var j = 0; j < ws.length; j++) { u -= ws[j]; if (u <= 0 && ws[j] > 0) return j; }
+    return -1;
+  }
+  function playFlow() {
+    var b = V.ball;
+    if (!V.car && !V.fl) {   // olaydan sonra: topa en yakın, top sahibi takımdan biri alır
+      var sd = V.poss == null ? (Math.random() < V.pa ? 0 : 1) : V.poss;
+      // şut, gol, kurtarış, direk ya da aut sonrası top savunan takıma geçer (kaleci ya da santra)
+      if (/^[GSOPBVW]$/.test(V.lastK || "")) sd = 1 - V.lastSide;
+      if (V.lastK === "G" || V.lastK === "W") { b.x = b.tx = .5; b.y = b.ty = .5; }
+      V.lastK = null;
+      var ni = nearest(sd, b.x, b.y, false);
+      if (ni >= 0) setCarrier(sd, ni, 350);
+      return;
+    }
+    if (V.fl) {   // top havada / yerde yolda
+      var f = V.fl, to = V.dots[f.side][f.idx], p = clamp((V.t - f.t0) / f.dur, 0, 1), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      b.tx = f.x0 + (to.sx - f.x0) * e; b.ty = f.y0 + (to.sy - f.y0) * e; b.k = .6;
+      if (p >= 1) {
+        V.fl = null;
+        if (f.cross && Math.random() < .55) {   // orta: kafayla uzaklaştırılır
+          var cl = nearest(1 - f.side, to.sx, to.sy, true);
+          if (cl >= 0) { V.poss = 1 - f.side; passTo(1 - f.side, cl, { cut: true }); return; }
+        }
+        setCarrier(f.side, f.idx);
+      }
+      return;
+    }
+    // top ayakta: sür, sonra pas / orta / kaybet
+    var c = V.dots[V.car.side][V.car.idx];
+    b.tx = c.sx + (V.car.side === 0 ? .012 : -.012); b.ty = c.sy + .008; b.k = .35;
+    if (V.t < V.carUntil) return;
+    var side = V.car.side, ax = side === 0 ? c.sx : 1 - c.sx, wide = c.sy < .26 || c.sy > .74;
+    // top kaybı olasılığı: top sahipliği oranına göre (az topla oynayan daha çok kaybeder)
+    var keep = side === 0 ? V.pa : 1 - V.pa, lose = .1 + (1 - keep) * .3 + (ax > .7 ? .08 : 0);
+    if (wide && ax > .68 && Math.random() < .45) {   // kanattan orta: ceza sahasındaki en ileri arkadaş
+      var tgt = -1, bx = -1;
+      V.dots[side].forEach(function (q, j) { var qa = side === 0 ? q.sx : 1 - q.sx; if (q !== c && q.role !== "GK" && q.sy > .3 && q.sy < .7 && qa > bx) { bx = qa; tgt = j; } });
+      if (tgt >= 0) { passTo(side, tgt, { cross: true }); return; }
+    }
+    var j = choosePass(side, c);
+    if (j < 0) { V.carUntil = V.t + 200; return; }
+    if (Math.random() < lose) {   // araya girme: pas yolunun ortasına en yakın rakip
+      var q = V.dots[side][j], mx = (c.sx + q.sx) / 2, my = (c.sy + q.sy) / 2, ic = nearest(1 - side, mx, my, true);
+      if (ic >= 0) { V.poss = 1 - side; passTo(1 - side, ic, { cut: true }); V.dots[1 - side][ic].hl = 1; return; }
+    }
+    passTo(side, j);
   }
   function updateV(dt, now) {
     var b = V.ball, m = V.m;
@@ -646,19 +752,13 @@
     if (V.act && V.t > V.actUntil) V.act = false;
     var bi = Math.min(m.bl.length - 1, Math.floor(minAt(m, now) / 5));
     V.pa = bi >= 0 ? m.bl[bi][0] : .5;
-    if (V.t > V.flipAt) { V.flipAt = V.t + 900 + Math.random() * 900; if (!V.act) V.poss = Math.random() < V.pa ? 0 : 1; }
-    if (!V.act) {
-      if (V.t > V.nextPass) {
-        V.nextPass = V.t + 520 + Math.random() * 520;
-        var team = V.dots[V.poss], d = team[1 + Math.floor(Math.random() * 10)];
-        b.tx = d.sx; b.ty = d.sy; b.k = .14;
-        SFX.pass();
-      }
-    }
+    if (V.act) { clearPlay(); }
+    else playFlow();
     var ox = b.x, oy = b.y;
     b.x += (b.tx - b.x) * b.k; b.y += (b.ty - b.y) * b.k;
     var sp = Math.sqrt((b.x - ox) * (b.x - ox) * 2.6 + (b.y - oy) * (b.y - oy));
     b.z = (b.z || 0) + (Math.min(1, sp * 14) - (b.z || 0)) * .25;
+    if (V.fl && V.fl.cross) { var cp = clamp((V.t - V.fl.t0) / V.fl.dur, 0, 1); b.z = Math.max(b.z, Math.sin(cp * Math.PI) * 1.6); }
     V.trail.push({ x: b.x, y: b.y }); if (V.trail.length > 8) V.trail.shift();
     for (var i = 0; i < 2; i++) V.push[i] += ((V.poss === i ? 1 : 0) - V.push[i]) * .03;
     V.parts.forEach(function (p) { p.vy += .22; p.x += p.vx; p.y += p.vy; p.life -= p.dec; });
@@ -682,6 +782,11 @@
     if (V.shake > .5) c.translate((Math.random() - .5) * V.shake, (Math.random() - .5) * V.shake);
     if (V.bg) c.drawImage(V.bg, 0, 0, w, h);
     var r = Math.max(5, w * .016);
+    (V.pl || []).forEach(function (pl) {   // son paslar: silik kesikli çizgiler
+      var ag = (V.t - pl.t0) / 1700; if (ag >= 1) return;
+      c.save(); c.globalAlpha = (1 - ag) * .45; c.strokeStyle = pl.c; c.lineWidth = 1.6; c.setLineDash([4, 5]);
+      c.beginPath(); c.moveTo(pl.x0 * w, pl.y0 * h); c.lineTo(pl.x1 * w, pl.y1 * h); c.stroke(); c.restore();
+    });
     V.shots.forEach(function (sh) {
       var ag = (V.t - sh.t0) / 1100; if (ag >= 1) return;
       c.save(); c.globalAlpha = (1 - ag) * .9; c.strokeStyle = sh.c; c.lineWidth = sh.w; c.lineCap = "round"; c.shadowColor = sh.c; c.shadowBlur = 10;
