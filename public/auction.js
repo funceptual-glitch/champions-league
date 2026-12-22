@@ -106,32 +106,48 @@
       '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. Kaleciden forvete doğru gidilir. ' + (a.allSealed ? "11 turun hepsi kapalı tekliftir: herkes teklifini gizlice verir, en yüksek teklif oyuncuyu alır." : "11 turun 7\'si standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Kaleci turu her zaman kapalı tekliftir, diğerlerinin hangi turda geleceği önceden bilinmez, tur başlarken öğrenirsin.") + ' Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir. Harcamadığın para boşa gitmez: ligin ilk yarısından sonra devre arası transfer penceresinde kullanabilirsin.</p>' + rulesList("std") + "</div>";
   }
 
-  // kart açılışı: tur ilk göründüğünde kartlar arka yüzleri (istatistikler) görünerek gelir,
-  // en düşük güçten en yükseğe doğru dönerek açılır; efsane (95+) açılınca kutlama olur
-  var FLIP_HOLD = 700, FLIP_STEP = 420, FLIP_DUR = 620, flipAt = {};
+  // kart açılışı: tur ilk göründüğünde FIFA tarzı dik kartlar arka yüzleri (istatistikler) görünerek ızgarada durur,
+  // en düşük güçten en yükseğe doğru tek tek dönerek açılır; efsane (95+) daha yavaş açılır ve kutlanır.
+  // Açılış bitince kartlar her zamanki listeye dönüşür.
+  var FLIP_HOLD = 1000, FLIP_DUR = 850, LEG_DUR = 1250, flipPlan = {};
   var TIER_NAME = { b: "BRONZ", s: "GÜMÜŞ", g: "ALTIN", "g t-e": "EFSANE" };
+  function planFor(rk, list) {
+    if (flipPlan[rk]) return flipPlan[rk];
+    var ord = list.slice().sort(function (x, y) { return x.ovr - y.ovr; });
+    var step = Math.min(700, Math.round(4400 / Math.max(1, ord.length - 1))), t = FLIP_HOLD, dl = {}, last = 0;
+    ord.forEach(function (o) {
+      var leg = o.ovr >= 95; dl[o.id] = t; last = t + (leg ? LEG_DUR : FLIP_DUR);
+      if (leg) setTimeout(legendFx, t + LEG_DUR * .55);
+      t += step + (leg ? 400 : 0);
+    });
+    var pl2 = flipPlan[rk] = { at: App.now(), dl: dl, total: last + 900 };
+    setTimeout(function () { if (App.auctionUpdate) App.auctionUpdate(); }, pl2.total + 30);
+    return pl2;
+  }
+  function revealHTML(kind, list, plan) {
+    var el2 = App.now() - plan.at;
+    return '<div class="fgrid">' + list.map(function (o) {
+      var e = entity(kind, o.id), tr = App.tier(o.ovr), d = plan.dl[o.id] - el2, leg = o.ovr >= 95;
+      var st = App.statsHTML(e).replace(/ BOY <b>\d+<\/b>/, "");
+      return '<div class="fc t-' + tr + (leg ? " lg" : "") + '"><div class="in" style="--d:' + Math.round(d) + "ms;--fd:" + (leg ? LEG_DUR : FLIP_DUR) + 'ms">' +
+        '<div class="fa"><div class="fo">' + o.ovr + "</div><div class=\"fp\">" + App.avatar(e) + '</div><div class="fn">' + e.flag + " " + esc(App.short(e.name)) + '</div><div class="ft">' + subLine(kind, e) + "</div></div>" +
+        '<div class="fb"><div class="fbt">' + TIER_NAME[tr] + '</div><div class="fbq">?</div><div class="fbs">' + st + '</div><div class="ft">' + subLine(kind, e) + "</div></div>" +
+        "</div></div>";
+    }).join("") + "</div>";
+  }
   function offeredHTML(a, kind, list) {
-    var rk = (a.tw ? "tw" : "") + a.rIdx, now = App.now(), anim = a.phase === "bid" && kind !== "coach";
-    if (anim && !flipAt[rk]) { flipAt[rk] = now; scheduleLegend(list); }
-    var el2 = anim ? now - flipAt[rk] : 1e9;
-    FLIP_STEP = Math.min(420, Math.round(2600 / Math.max(1, list.length - 1)));   // en fazla ~4 sn: kart çoksa daha hızlı açılır
-    var rank = list.map(function (o, i) { return i; }).sort(function (x, y) { return list[x].ovr - list[y].ovr || x - y; });
-    return '<div class="au-list">' + list.map(function (o, i) {
+    var rk = (a.tw ? "tw" : "") + a.rIdx;
+    if (a.phase === "bid" && kind !== "coach") {
+      var plan = planFor(rk, list);
+      if (App.now() - plan.at < plan.total) return revealHTML(kind, list, plan);
+    }
+    return '<div class="au-list">' + list.map(function (o) {
       var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + C + "</span></div>" : "";
-      var tr = App.tier(o.ovr), d = FLIP_HOLD + rank.indexOf(i) * FLIP_STEP - el2, fl = d > -FLIP_DUR;
-      var back = fl ? '<div class="bk"><div class="bq">?</div><div class="bt">' + TIER_NAME[tr] + " · " + subLine(kind, e) + '</div><div class="bs">' + statsLine(kind, e) + "</div></div>" : "";
-      return '<div class="ac t-' + tr + " " + (o.by ? "tk " : "") + (o.by === me() ? "mine " : "") + (fl ? "fl" : "") + '"' + (fl ? ' style="--d:' + Math.round(d) + 'ms"' : "") + '><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
-        '<div class="st">' + statsLine(kind, e) + "</div>" + taken + back + "</div>";
+      return '<div class="ac t-' + App.tier(o.ovr) + " " + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
+        '<div class="st">' + statsLine(kind, e) + "</div>" + taken + "</div>";
     }).join("") + "</div>";
   }
   // efsane kart açıldığı anda: ekran titrer, altın konfeti, tribün coşar
-  function scheduleLegend(list) {
-    var sorted = list.slice().sort(function (x, y) { return x.ovr - y.ovr; });
-    sorted.forEach(function (o, k) {
-      if (o.ovr < 95) return;
-      setTimeout(legendFx, FLIP_HOLD + k * FLIP_STEP + FLIP_DUR / 2);
-    });
-  }
   function legendFx() {
     document.body.classList.remove("lgshake"); void document.body.offsetWidth; document.body.classList.add("lgshake");
     setTimeout(function () { document.body.classList.remove("lgshake"); }, 700);
