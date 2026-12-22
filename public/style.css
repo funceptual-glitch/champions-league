@@ -392,3 +392,26 @@ table.lt tr.up td, table.lt tr.dn td { animation: rowmv .9s cubic-bezier(.2,.8,.
 .sqh { position: relative; }
 .sqp { position: absolute; left: 50%; transform: translateX(-50%); font-size: 14px; color: var(--mut); }
 .sqp b { font: 800 24px var(--fd); color: var(--acc); margin-left: 4px; }
+/* açık artırma: kart çerçeveleri (tam çerçeve) */
+.au-list .ac.t-b { border-color: rgba(205,138,74,.55); }
+.au-list .ac.t-s { border-color: rgba(201,214,234,.55); }
+.au-list .ac.t-g { border-color: rgba(255,212,59,.6); box-shadow: 0 0 10px rgba(255,212,59,.15); }
+.au-list .ac.t-e { border-color: #ffe27a; box-shadow: 0 0 14px rgba(255,226,122,.35), 0 0 22px rgba(190,130,255,.25); }
+/* kart açılışı: arka yüz istatistikler, dönerek ön yüz */
+.au-list .ac.fl { animation: cflip 620ms ease-in-out var(--d) both; backface-visibility: hidden; }
+.ac .bk { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 10px 12px; border-radius: inherit;
+  background: radial-gradient(120% 140% at 15% 0%, #23305c, #0e1530 70%); animation: bkoff 620ms linear var(--d) both; }
+.ac.t-b .bk { box-shadow: inset 0 0 0 2px var(--tb); } .ac.t-s .bk { box-shadow: inset 0 0 0 2px var(--ts); }
+.ac.t-g .bk { box-shadow: inset 0 0 0 2px var(--tg); } .ac.t-e .bk { box-shadow: inset 0 0 0 2px #ffe27a, inset 0 0 22px rgba(190,130,255,.45); }
+.ac .bk .bq { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 800 38px/1 var(--fd); color: rgba(255,255,255,.18); }
+.ac .bk .bt { font: 700 11px var(--fd); letter-spacing: 1px; color: var(--mut); }
+.ac.t-g .bk .bt, .ac.t-e .bk .bt { color: var(--tg); }
+.ac .bk .bs { font-size: 12px; color: var(--mut); padding-right: 40px; } .ac .bk .bs b { color: var(--tx); }
+@keyframes cflip { 0% { transform: perspective(800px) rotateY(0); } 50% { transform: perspective(800px) rotateY(90deg); } 51% { transform: perspective(800px) rotateY(-90deg); } 100% { transform: perspective(800px) rotateY(0); } }
+@keyframes bkoff { 0%, 50% { opacity: 1; visibility: visible; } 50.01%, 100% { opacity: 0; visibility: hidden; } }
+/* efsane kutlaması */
+body.lgshake #au { animation: lgsh .6s ease-out; }
+@keyframes lgsh { 0%,100% { transform: none; } 15% { transform: translate(-6px, 3px); } 30% { transform: translate(6px, -3px); } 45% { transform: translate(-4px, 2px); } 60% { transform: translate(3px, -2px); } 80% { transform: translate(-1px, 1px); } }
+.lgconf { position: fixed; inset: 0; pointer-events: none; z-index: 9500; overflow: hidden; }
+.lgconf i { position: absolute; top: -12px; width: 7px; height: 12px; border-radius: 2px; animation: lgfall linear both; }
+@keyframes lgfall { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--x), 105vh) rotate(720deg); opacity: .9; } }

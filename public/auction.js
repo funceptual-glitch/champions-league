@@ -106,12 +106,44 @@
       '<p class="mut" style="margin:0 0 8px">Bütçen ' + (a.budgetStart || 100) + C + '. Kaleciden forvete doğru gidilir. ' + (a.allSealed ? "11 turun hepsi kapalı tekliftir: herkes teklifini gizlice verir, en yüksek teklif oyuncuyu alır." : "11 turun 7\'si standart, 2\'si kapalı teklif, 2\'si tek tekliftir. Kaleci turu her zaman kapalı tekliftir, diğerlerinin hangi turda geleceği önceden bilinmez, tur başlarken öğrenirsin.") + ' Teklif sırası her tur rastgele belirlenir ve kutular soldan sağa bu sırayla dizilir. Harcamadığın para boşa gitmez: ligin ilk yarısından sonra devre arası transfer penceresinde kullanabilirsin.</p>' + rulesList("std") + "</div>";
   }
 
+  // kart açılışı: tur ilk göründüğünde kartlar arka yüzleri (istatistikler) görünerek gelir,
+  // en düşük güçten en yükseğe doğru dönerek açılır; efsane (95+) açılınca kutlama olur
+  var FLIP_HOLD = 700, FLIP_STEP = 420, FLIP_DUR = 620, flipAt = {};
+  var TIER_NAME = { b: "BRONZ", s: "GÜMÜŞ", g: "ALTIN", "g t-e": "EFSANE" };
   function offeredHTML(a, kind, list) {
-    return '<div class="au-list">' + list.map(function (o) {
+    var rk = (a.tw ? "tw" : "") + a.rIdx, now = App.now(), anim = a.phase === "bid" && kind !== "coach";
+    if (anim && !flipAt[rk]) { flipAt[rk] = now; scheduleLegend(list); }
+    var el2 = anim ? now - flipAt[rk] : 1e9;
+    FLIP_STEP = Math.min(420, Math.round(2600 / Math.max(1, list.length - 1)));   // en fazla ~4 sn: kart çoksa daha hızlı açılır
+    var rank = list.map(function (o, i) { return i; }).sort(function (x, y) { return list[x].ovr - list[y].ovr || x - y; });
+    return '<div class="au-list">' + list.map(function (o, i) {
       var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + C + "</span></div>" : "";
-      return '<div class="ac t-' + App.tier(o.ovr) + ' ' + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
-        '<div class="st">' + statsLine(kind, e) + "</div>" + taken + "</div>";
+      var tr = App.tier(o.ovr), d = FLIP_HOLD + rank.indexOf(i) * FLIP_STEP - el2, fl = d > -FLIP_DUR;
+      var back = fl ? '<div class="bk"><div class="bq">?</div><div class="bt">' + TIER_NAME[tr] + " · " + subLine(kind, e) + '</div><div class="bs">' + statsLine(kind, e) + "</div></div>" : "";
+      return '<div class="ac t-' + tr + " " + (o.by ? "tk " : "") + (o.by === me() ? "mine " : "") + (fl ? "fl" : "") + '"' + (fl ? ' style="--d:' + Math.round(d) + 'ms"' : "") + '><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
+        '<div class="st">' + statsLine(kind, e) + "</div>" + taken + back + "</div>";
     }).join("") + "</div>";
+  }
+  // efsane kart açıldığı anda: ekran titrer, altın konfeti, tribün coşar
+  function scheduleLegend(list) {
+    var sorted = list.slice().sort(function (x, y) { return x.ovr - y.ovr; });
+    sorted.forEach(function (o, k) {
+      if (o.ovr < 95) return;
+      setTimeout(legendFx, FLIP_HOLD + k * FLIP_STEP + FLIP_DUR / 2);
+    });
+  }
+  function legendFx() {
+    document.body.classList.remove("lgshake"); void document.body.offsetWidth; document.body.classList.add("lgshake");
+    setTimeout(function () { document.body.classList.remove("lgshake"); }, 700);
+    var box = document.createElement("div"); box.className = "lgconf";
+    for (var i = 0; i < 46; i++) {
+      var c = document.createElement("i");
+      c.style.left = Math.random() * 100 + "%"; c.style.animationDelay = Math.random() * 400 + "ms";
+      c.style.animationDuration = 1400 + Math.random() * 1200 + "ms"; c.style.background = ["#ffe27a", "#ffc93c", "#fff3b0", "#c99bff"][i % 4];
+      c.style.setProperty("--x", (Math.random() * 120 - 60) + "px"); box.appendChild(c);
+    }
+    document.body.appendChild(box); setTimeout(function () { box.remove(); }, 3200);
+    try { SFX.cheer(1.2); } catch (x) { /* */ }
   }
 
   // her katılımcının kutusu
