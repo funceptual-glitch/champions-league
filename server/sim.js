@@ -256,10 +256,31 @@ function teamPower(sq) {
   sq.slots.forEach(id => { const p = id != null && D.PLAYERS[id]; if (p) { t += p.ovr; n++; } });
   return n ? t / n : 0;
 }
+// hücum hattı (forvet, kanat, 10 numara) ve savunma (kaleci, defans, ön libero) ortalamaları
+const ATT_R = ["ST", "LW", "RW", "AM"], DEF_R = ["GK", "CB", "LB", "RB", "LWB", "RWB", "DM"];
+function linePower(sq, roles) {
+  const F = D.FORMATIONS[sq.formation]; let t = 0, n = 0;
+  sq.slots.forEach((id, i) => { const p = id != null && D.PLAYERS[id]; if (p && F && roles.includes(F.slots[i].role)) { t += p.ovr; n++; } });
+  return n ? t / n : 0;
+}
+// gol patlaması: hücumu çok güçlü takım bazı maçlarda 3+ gol atar (rakibin savunması zayıfsa daha sık)
+function burstChance(att, oppDef) {
+  if (att < 86) return 0;
+  return Math.min(.16, (att - 85) * .022) * Math.max(.4, Math.min(1.3, .7 + (att - oppDef) / 15));
+}
 function play(sqA, sqB, seed, opt) {
   const gap = teamPower(sqA) - teamPower(sqB), g = Math.abs(gap), strong = gap >= 0 ? 0 : 1;
   const row = FAIR.find(x => g >= x[0]);
-  if (!row) return simulate(sqA, sqB, seed, opt);
+  const r0 = rng((seed ^ 0x2c1b3c6d) >>> 0), sqs = [sqA, sqB];
+  const burst = [0, 1].map(i => r0() < burstChance(linePower(sqs[i], ATT_R), linePower(sqs[1 - i], DEF_R)));
+  if (!row) {   // yakın güç: sonuç doğal; sadece gol patlaması varsa o takımın 3+ attığı bir maç seçilir
+    if (!burst[0] && !burst[1]) return simulate(sqA, sqB, seed, opt);
+    for (let k = 0; k < 300; k++) {
+      const res = simulate(sqA, sqB, (seed + k * 7919) >>> 0, opt);
+      if ((!burst[0] || res.score[0] >= 3) && (!burst[1] || res.score[1] >= 3) && res.score[0] + res.score[1] <= 9) return res;
+    }
+    return simulate(sqA, sqB, seed, opt);
+  }
   const u = rng((seed ^ 0x5bd1e995) >>> 0)();
   const want = u < row[1] ? 1 : u < row[1] + row[2] ? 0 : -1;   // güçlü için: 1 kazanır, 0 berabere, -1 kaybeder
   // güç farkı büyüdükçe daha farklı ve daha gollü skorlar serbest: 10'dan az fark en fazla 5 gol fark, 10-14 fark 6, 14+ fark 7
@@ -268,11 +289,12 @@ function play(sqA, sqB, seed, opt) {
   for (let k = 0; k < 600; k++) {
     const res = simulate(sqA, sqB, (seed + k * 7919) >>> 0, opt);
     const d = res.score[strong] - res.score[1 - strong], o = d > 0 ? 1 : d < 0 ? -1 : 0;
-    const sane = Math.abs(d) <= maxD && res.score[0] + res.score[1] <= maxT;   // skor sınırı güç farkına göre
-    if (o === want && sane) return res;
+    const sane = Math.abs(d) <= maxD && res.score[0] + res.score[1] <= maxT + (burst[0] || burst[1] ? 1 : 0);   // skor sınırı güç farkına göre
+    const boom = k < 400 ? (!burst[0] || res.score[0] >= 3) && (!burst[1] || res.score[1] >= 3) : true;   // gol patlaması (bulunamazsa vazgeçilir)
+    if (o === want && sane && boom) return res;
     if (o === 1 && sane && !win) win = res;
   }
   return win || simulate(sqA, sqB, seed, opt);   // istenen sonuç bulunamazsa (çok nadir) güçlünün kazandığı maç
 }
 
-module.exports = { simulate, play, teamPower, prepTeam, rng };
+module.exports = { simulate, play, teamPower, linePower, prepTeam, rng };
