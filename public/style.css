@@ -410,7 +410,15 @@ table.lt tr.up td, table.lt tr.dn td { animation: rowmv .9s cubic-bezier(.2,.8,.
 .fc.t-e { --frame: linear-gradient(160deg, #fbf1d2, #cdb47a); --ink: #fff4dc;
   --bg: radial-gradient(55% 35% at 72% 26%, rgba(255,190,130,.6), transparent 70%), radial-gradient(70% 40% at 20% 80%, rgba(120,200,255,.25), transparent 70%),
         conic-gradient(from 210deg at 62% 38%, #1f0b4d, #5a22c4, #c47bff, #6a2bd8, #2a0f66, #1f0b4d); }
-.fc .fa { color: var(--ink); }
+.fc .fa { color: var(--ink); animation: fcFront var(--fdur) linear var(--d) both; }
+/* iPhone Safari arka yüzü gizlemeyi fotoğraflarda atlayabiliyor: yüzleri dönüşün ortasında kendimiz değiştiriyoruz */
+@keyframes fcFront { 0%, 44.9% { visibility: hidden; } 45%, 100% { visibility: visible; } }
+@keyframes fcBack { 0%, 44.9% { visibility: visible; } 45%, 100% { visibility: hidden; } }
+@keyframes fcFrontL { 0%, 56.9% { visibility: hidden; } 57%, 100% { visibility: visible; } }
+@keyframes fcBackL { 0%, 56.9% { visibility: visible; } 57%, 100% { visibility: hidden; } }
+.fc.lg .fa { animation-name: fcFrontL; } .fc.lg .fb { animation-name: fcBackL; }
+.au-list.ain { animation: lstin .35s ease-out; }
+@keyframes lstin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .fc .fsh { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.4) 45%, transparent 60%); background-size: 260% 100%; animation: shine 3.4s linear infinite; pointer-events: none; mix-blend-mode: overlay; }
 .fc .fl { position: absolute; left: 11%; top: 12%; display: flex; flex-direction: column; align-items: center; z-index: 2; }
 .fc .fo { font: 800 23px/0.95 var(--fd); }
@@ -426,7 +434,7 @@ table.lt tr.up td, table.lt tr.dn td { animation: rowmv .9s cubic-bezier(.2,.8,.
 .fc .fst b { font: 800 10.5px/1.15 var(--fd); }
 .fc .ffl { position: absolute; left: 0; right: 0; top: 85%; text-align: center; font-size: 11px; line-height: 1; }
 /* arka yüz: aynı kalkan, koyu zemin ve sınıf rengi */
-.fc .fb { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.fc .fb { transform: rotateY(180deg); animation: fcBack var(--fdur) linear var(--d) both; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .fc .fb > :not(.fbg) { position: relative; z-index: 1; }
 .fc.t-b .fb { --tc: #e0a56b; } .fc.t-s .fb { --tc: #dfe6f1; } .fc.t-g .fb { --tc: var(--tg); } .fc.t-e .fb { --tc: #c99bff; }
 .fc .fb .fbg { background: radial-gradient(90% 55% at 50% 28%, color-mix(in srgb, var(--tc) 32%, transparent), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 5px, transparent 5px 10px), linear-gradient(180deg, #1b2550, #0a0f26); }

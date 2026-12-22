@@ -120,8 +120,10 @@
       if (leg) setTimeout(legendFx, t + LEG_DUR * .55);
       t += step + (leg ? 400 : 0);
     });
-    var pl2 = flipPlan[rk] = { at: App.now(), dl: dl, total: last + 900 };
-    setTimeout(function () { if (App.auctionUpdate) App.auctionUpdate(); }, pl2.total + 30);
+    var pl2 = flipPlan[rk] = { at: Date.now(), dl: dl, total: last + 900 };   // telefonun kendi saati: sunucu saat eşitlemesi kaydırmasın
+    (function back() {   // açılış bitince listeye dön; gecikirse tekrar dene
+      setTimeout(function () { if (App.auctionUpdate) App.auctionUpdate(); if (document.querySelector(".fgrid") && Date.now() - pl2.at < pl2.total + 5000) back(); }, Math.max(60, pl2.total - (Date.now() - pl2.at)) + 80);
+    })();
     return pl2;
   }
   // FIFA tarzı kart: ön yüz (güç, mevki, bayrak, fotoğraf, isim, 6 özellik), arka yüz (sınıf, istatistikler)
@@ -142,16 +144,17 @@
       "</div></div>";
   }
   function revealHTML(kind, list, plan) {
-    var el2 = App.now() - plan.at;
+    var el2 = Date.now() - plan.at;
     return '<div class="fgrid">' + list.map(function (o) { return fifaCard(kind, o, plan.dl[o.id] - el2, o.ovr >= 95); }).join("") + "</div>";
   }
   function offeredHTML(a, kind, list) {
-    var rk = App.st.code + ":" + (a.tw ? "tw" : "") + a.rIdx + ":" + list.map(function (o) { return o.id; }).join(",");
+    var rk = App.st.code + ":" + (a.tw ? "tw" : "") + a.rIdx + ":" + list.map(function (o) { return o.id; }).join(","), fresh = false;
     if (a.phase === "bid" && kind !== "coach") {
-      var plan = planFor(rk, list);
-      if (App.now() - plan.at < plan.total) return revealHTML(kind, list, plan);
+      var plan = planFor(rk, list), el3 = Date.now() - plan.at;
+      if (el3 < plan.total) return revealHTML(kind, list, plan);
+      fresh = el3 < plan.total + 1200;
     }
-    return '<div class="au-list">' + list.map(function (o) {
+    return '<div class="au-list' + (fresh ? " ain" : "") + '">' + list.map(function (o) {
       var e = entity(kind, o.id), taken = o.by ? '<div class="stamp"><b>ALINDI</b><span>' + esc(o.by === me() ? "Sen" : pname(o.by)) + " · " + o.paid + C + "</span></div>" : "";
       return '<div class="ac t-' + App.tier(o.ovr) + " " + (o.by ? "tk " : "") + (o.by === me() ? "mine" : "") + '"><div class="nm">' + App.avatar(e) + e.flag + " " + esc(e.name) + "<small>" + subLine(kind, e) + '</small></div><div class="ov">' + o.ovr + "</div>" +
         '<div class="st">' + statsLine(kind, e) + "</div>" + taken + "</div>";
