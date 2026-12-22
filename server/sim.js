@@ -244,7 +244,7 @@ function simulate(sqA, sqB, seed, opt) {
      2-4 fark: %50 galibiyet   4-6: %68   6-8: %75   8 ve üzeri: her zaman galibiyet
    2'den az farkta maç tamamen doğal oynanır. Önce sonuç türü (galibiyet/beraberlik/mağlubiyet) bu oranlarla seçilir,
    sonra maç doğal motorla oynatılıp bu sonucu veren bir maç bulunur: goller, kartlar, olaylar her zaman gerçek
-   bir maçtan gelir, skorlar doğal dağılır; en fazla 5 gol fark ve 8 toplam gol (9-0 gibi skorlar çıkmaz). */
+   bir maçtan gelir, skorlar doğal dağılır; fark büyüdükçe daha farklı skorlar çıkabilir (en fazla 5/6/7 gol fark). */
 const FAIR = [   // [alt sınır, galibiyet, beraberlik, mağlubiyet] (güçlü takım için)
   [8, 1, 0, 0],
   [6, .75, .15, .10],
@@ -262,11 +262,13 @@ function play(sqA, sqB, seed, opt) {
   if (!row) return simulate(sqA, sqB, seed, opt);
   const u = rng((seed ^ 0x5bd1e995) >>> 0)();
   const want = u < row[1] ? 1 : u < row[1] + row[2] ? 0 : -1;   // güçlü için: 1 kazanır, 0 berabere, -1 kaybeder
+  // güç farkı büyüdükçe daha farklı ve daha gollü skorlar serbest: 10'dan az fark en fazla 5 gol fark, 10-14 fark 6, 14+ fark 7
+  const maxD = g < 10 ? 5 : g < 14 ? 6 : 7, maxT = g < 10 ? 8 : g < 14 ? 9 : 10;
   let win = null;
   for (let k = 0; k < 600; k++) {
     const res = simulate(sqA, sqB, (seed + k * 7919) >>> 0, opt);
     const d = res.score[strong] - res.score[1 - strong], o = d > 0 ? 1 : d < 0 ? -1 : 0;
-    const sane = Math.abs(d) <= 5 && res.score[0] + res.score[1] <= 8;   // 9-0 gibi saçma skorlar olmasın
+    const sane = Math.abs(d) <= maxD && res.score[0] + res.score[1] <= maxT;   // skor sınırı güç farkına göre
     if (o === want && sane) return res;
     if (o === 1 && sane && !win) win = res;
   }
