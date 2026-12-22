@@ -397,32 +397,46 @@ table.lt tr.up td, table.lt tr.dn td { animation: rowmv .9s cubic-bezier(.2,.8,.
 .au-list .ac.t-s { border-color: rgba(201,214,234,.55); }
 .au-list .ac.t-g { border-color: rgba(255,212,59,.6); box-shadow: 0 0 10px rgba(255,212,59,.15); }
 .au-list .ac.t-e { border-color: #ffe27a; box-shadow: 0 0 14px rgba(255,226,122,.35), 0 0 22px rgba(190,130,255,.25); }
-/* kart açılışı: FIFA tarzı dik kartlar, arka yüz istatistikler, dönerek açılır */
-.fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0; perspective: 900px; }
-.fc { aspect-ratio: 3 / 4.2; }
-.fc .in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: fcflip var(--fd) cubic-bezier(.45,.05,.3,1) var(--d) both; }
-.fc .fa, .fc .fb { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 14px; overflow: hidden;
-  display: flex; flex-direction: column; align-items: center; padding: 8px 6px; border: 2px solid var(--line); }
-.fc .fa { background: linear-gradient(165deg, #22305a, #0f1633 75%); }
-.fc .fb { transform: rotateY(180deg); justify-content: center; gap: 6px;
-  background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 6px, transparent 6px 12px), radial-gradient(120% 90% at 50% 0%, #2a3a72, #0c1330 75%); }
-.fc.t-b .fa, .fc.t-b .fb { border-color: var(--tb); }
-.fc.t-s .fa, .fc.t-s .fb { border-color: var(--ts); }
-.fc.t-g .fa, .fc.t-g .fb { border-color: var(--tg); box-shadow: 0 0 12px rgba(255,212,59,.35); }
-.fc.t-b .fa { background: linear-gradient(165deg, #4a3020, #1a1530 75%); }
-.fc.t-s .fa { background: linear-gradient(165deg, #3a4660, #141a34 75%); }
-.fc.t-g .fa { background: linear-gradient(165deg, #5a4a14, #1a1a33 75%); }
-.fc.t-e .fa, .fc.t-e .fb { border-color: #ffe27a; box-shadow: 0 0 16px rgba(255,226,122,.55), 0 0 26px rgba(190,130,255,.4); }
-.fc.t-e .fa { background: linear-gradient(165deg, #6a4f12, #3a2266 55%, #140f30); }
-.fc .fo { align-self: flex-start; font: 800 26px/1 var(--fd); color: var(--acc); margin-left: 2px; }
-.fc.t-s .fo { color: #e6edf8; } .fc.t-b .fo { color: #f0b47a; }
-.fc .fp { margin-top: -6px; } .fc .fp .av { width: 58px; height: 58px; font-size: 18px; }
-.fc .fn { font-weight: 700; font-size: 12px; text-align: center; margin-top: 6px; line-height: 1.15; }
-.fc .ft { font-size: 10px; color: var(--mut); text-align: center; margin-top: 2px; }
-.fc .fbt { font: 800 12px var(--fd); letter-spacing: 1.5px; color: var(--mut); }
-.fc.t-g .fbt, .fc.t-e .fbt { color: var(--tg); } .fc.t-s .fbt { color: var(--ts); } .fc.t-b .fbt { color: var(--tb); }
-.fc .fbq { font: 800 34px/1 var(--fd); color: rgba(255,255,255,.2); }
-.fc .fbs { font-size: 10.5px; line-height: 1.5; color: var(--mut); text-align: center; } .fc .fbs b { color: var(--tx); }
+/* kart açılışı: FIFA tarzı kalkan kartlar, her sınıfın kendi rengi ve deseni */
+.fgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin: 10px 0; perspective: 1000px; }
+.fc { aspect-ratio: 3 / 4.35; --cut: polygon(9% 4%, 22% 4%, 30% 0, 70% 0, 78% 4%, 91% 4%, 100% 10%, 100% 86%, 92% 92%, 64% 96%, 50% 100%, 36% 96%, 8% 92%, 0 86%, 0 10%); }
+.fc .in { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; animation: fcflip var(--fdur) cubic-bezier(.45,.05,.3,1) var(--d) both; }
+.fc .fa, .fc .fb { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; clip-path: var(--cut); background: var(--frame); }
+.fc .fbg { position: absolute; inset: 3.5%; clip-path: var(--cut); background: var(--bg); }
+/* sınıf renkleri: çerçeve, zemin, yazı */
+.fc.t-b { --frame: linear-gradient(160deg, #f1c08e, #a8652e); --ink: #2b1406; --bg: repeating-linear-gradient(45deg, rgba(255,255,255,.07) 0 2px, transparent 2px 9px), linear-gradient(165deg, #d79a62 0%, #9c5a2a 55%, #5f3213 100%); }
+.fc.t-s { --frame: linear-gradient(160deg, #ffffff, #aab4c4); --ink: #18202c; --bg: radial-gradient(circle at 1px 1px, rgba(255,255,255,.45) 1px, transparent 1.6px) 0 0 / 7px 7px, linear-gradient(165deg, #f4f7fb 0%, #b7c1cf 50%, #76829a 100%); }
+.fc.t-g { --frame: linear-gradient(160deg, #fff6c8, #c99a24); --ink: #2a1c03; --bg: repeating-conic-gradient(from 0deg at 50% 28%, rgba(255,255,255,.16) 0 5deg, transparent 5deg 16deg), linear-gradient(165deg, #ffeaa0 0%, #e9b83c 48%, #a3700f 100%); }
+.fc.t-e { --frame: linear-gradient(160deg, #fbf1d2, #cdb47a); --ink: #fff4dc;
+  --bg: radial-gradient(55% 35% at 72% 26%, rgba(255,190,130,.6), transparent 70%), radial-gradient(70% 40% at 20% 80%, rgba(120,200,255,.25), transparent 70%),
+        conic-gradient(from 210deg at 62% 38%, #1f0b4d, #5a22c4, #c47bff, #6a2bd8, #2a0f66, #1f0b4d); }
+.fc .fa { color: var(--ink); }
+.fc .fsh { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.4) 45%, transparent 60%); background-size: 260% 100%; animation: shine 3.4s linear infinite; pointer-events: none; mix-blend-mode: overlay; }
+.fc .fl { position: absolute; left: 11%; top: 12%; display: flex; flex-direction: column; align-items: center; z-index: 2; }
+.fc .fo { font: 800 23px/0.95 var(--fd); }
+.fc .fpos { font: 800 10px/1.2 var(--fd); letter-spacing: .5px; }
+.fc .fph { position: absolute; left: 24%; right: 3%; top: 6%; height: 52%; display: grid; place-items: center; }
+.fc .fph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center;
+  -webkit-mask-image: radial-gradient(ellipse 62% 70% at 50% 42%, #000 55%, transparent 100%); mask-image: radial-gradient(ellipse 62% 70% at 50% 42%, #000 55%, transparent 100%); }
+.fc .fph i { font: 800 22px var(--fd); font-style: normal; opacity: .35; }
+.fc .fn { position: absolute; left: 6%; right: 6%; top: 57%; text-align: center; font: 800 12px/1.1 var(--fd); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc .fst { position: absolute; left: 7%; right: 7%; top: 66.5%; display: grid; grid-template-columns: repeat(var(--n), 1fr); text-align: center; }
+.fc .fst span { display: flex; flex-direction: column; align-items: center; }
+.fc .fst i { font: 700 6.5px/1.25 var(--fd); font-style: normal; opacity: .8; }
+.fc .fst b { font: 800 10.5px/1.15 var(--fd); }
+.fc .ffl { position: absolute; left: 0; right: 0; top: 85%; text-align: center; font-size: 11px; line-height: 1; }
+/* arka yüz: aynı kalkan, koyu zemin ve sınıf rengi */
+.fc .fb { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.fc .fb > :not(.fbg) { position: relative; z-index: 1; }
+.fc.t-b .fb { --tc: #e0a56b; } .fc.t-s .fb { --tc: #dfe6f1; } .fc.t-g .fb { --tc: var(--tg); } .fc.t-e .fb { --tc: #c99bff; }
+.fc .fb .fbg { background: radial-gradient(90% 55% at 50% 28%, color-mix(in srgb, var(--tc) 32%, transparent), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 5px, transparent 5px 10px), linear-gradient(180deg, #1b2550, #0a0f26); }
+.fc .fbe { font-size: 26px; line-height: 1; color: var(--tc); text-shadow: 0 0 12px var(--tc); }
+.fc .fbt { font: 800 12px var(--fd); letter-spacing: 2px; color: var(--tc); }
+.fc .fbp { font: 700 10px var(--fd); color: var(--mut); }
+.fc .fbs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; font-size: 9px; color: var(--mut); margin-top: 2px; }
+.fc .fbs span { display: flex; gap: 3px; align-items: baseline; } .fc .fbs b { font: 800 11px var(--fd); color: #fff; }
+.fc.t-e .in { filter: drop-shadow(0 0 7px rgba(190,130,255,.65)); }
+.fc.t-g .in { filter: drop-shadow(0 0 5px rgba(255,212,59,.35)); }
 @keyframes fcflip { 0% { transform: rotateY(180deg) scale(1); } 45% { transform: rotateY(90deg) scale(1.12); } 100% { transform: rotateY(0) scale(1); } }
 .fc.lg .in { animation-name: fclg; }
 @keyframes fclg { 0% { transform: rotateY(180deg) scale(1); } 30% { transform: rotateY(180deg) scale(1.08); } 65% { transform: rotateY(60deg) scale(1.22); } 100% { transform: rotateY(0) scale(1); } }

@@ -124,19 +124,29 @@
     setTimeout(function () { if (App.auctionUpdate) App.auctionUpdate(); }, pl2.total + 30);
     return pl2;
   }
+  // FIFA tarzı kart: ön yüz (güç, mevki, bayrak, fotoğraf, isim, 6 özellik), arka yüz (sınıf, istatistikler)
+  function fStats(e) {
+    return e.pos[0] === "GK" && e.pos.length === 1 ? [["KRT", e.gk], ["PAS", e.pas], ["HIZ", e.pac], ["GÜÇ", e.phy]]
+      : [["HIZ", e.pac], ["ŞUT", e.sho], ["PAS", e.pas], ["DRİ", e.dri], ["SAV", e.def], ["GÜÇ", e.phy]];
+  }
+  function fifaCard(kind, o, d, leg) {
+    var e = entity(kind, o.id), tr = App.tier(o.ovr), sts = fStats(e), pos = D.LABEL[e.pos[0]] || "";
+    var row = sts.map(function (x) { return "<span><i>" + x[0] + "</i><b>" + x[1] + "</b></span>"; }).join("");
+    var two = sts.map(function (x) { return "<span><b>" + x[1] + "</b>" + x[0] + "</span>"; }).join("");
+    var img = '<img src="/photos/' + D.slug(e.name) + '.jpg" alt="" onerror="this.remove()">';
+    var ini = e.name.split(" ").map(function (w) { return w[0]; }).slice(0, 2).join("").toUpperCase();
+    return '<div class="fc t-' + tr + (leg ? " lg" : "") + '"><div class="in" style="--d:' + Math.round(d) + "ms;--fdur:" + (leg ? LEG_DUR : FLIP_DUR) + 'ms">' +
+      '<div class="fa"><div class="fbg"></div><div class="fsh"></div><div class="fl"><b class="fo">' + o.ovr + '</b><span class="fpos">' + esc(pos) + "</span></div>" +
+      '<div class="fph"><i>' + esc(ini) + "</i>" + img + '</div><div class="fn">' + esc(App.short(e.name)) + '</div><div class="fst" style="--n:' + sts.length + '">' + row + '</div><div class="ffl">' + e.flag + "</div></div>" +
+      '<div class="fb"><div class="fbg"></div><div class="fbe">★</div><div class="fbt">' + TIER_NAME[tr] + '</div><div class="fbp">' + esc(App.tagsOf(e)) + '</div><div class="fbs">' + two + "</div></div>" +
+      "</div></div>";
+  }
   function revealHTML(kind, list, plan) {
     var el2 = App.now() - plan.at;
-    return '<div class="fgrid">' + list.map(function (o) {
-      var e = entity(kind, o.id), tr = App.tier(o.ovr), d = plan.dl[o.id] - el2, leg = o.ovr >= 95;
-      var st = App.statsHTML(e).replace(/ BOY <b>\d+<\/b>/, "");
-      return '<div class="fc t-' + tr + (leg ? " lg" : "") + '"><div class="in" style="--d:' + Math.round(d) + "ms;--fd:" + (leg ? LEG_DUR : FLIP_DUR) + 'ms">' +
-        '<div class="fa"><div class="fo">' + o.ovr + "</div><div class=\"fp\">" + App.avatar(e) + '</div><div class="fn">' + e.flag + " " + esc(App.short(e.name)) + '</div><div class="ft">' + subLine(kind, e) + "</div></div>" +
-        '<div class="fb"><div class="fbt">' + TIER_NAME[tr] + '</div><div class="fbq">?</div><div class="fbs">' + st + '</div><div class="ft">' + subLine(kind, e) + "</div></div>" +
-        "</div></div>";
-    }).join("") + "</div>";
+    return '<div class="fgrid">' + list.map(function (o) { return fifaCard(kind, o, plan.dl[o.id] - el2, o.ovr >= 95); }).join("") + "</div>";
   }
   function offeredHTML(a, kind, list) {
-    var rk = (a.tw ? "tw" : "") + a.rIdx;
+    var rk = App.st.code + ":" + (a.tw ? "tw" : "") + a.rIdx + ":" + list.map(function (o) { return o.id; }).join(",");
     if (a.phase === "bid" && kind !== "coach") {
       var plan = planFor(rk, list);
       if (App.now() - plan.at < plan.total) return revealHTML(kind, list, plan);
