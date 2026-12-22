@@ -16,7 +16,7 @@ const FAST = process.env.CL_FAST === "1";
 const BUDGET = 100;
 const BUDGET_BIG = 140;   // 8 ve üzeri kişilik odalarda
 const TW_OFFER = 2;   // transferde her turda çıkan oyuncu sayısı
-const T = { turn: FAST ? 1500 : 15000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 25000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000, sell: FAST ? 500 : 20000 };
+const T = { turn: FAST ? 1500 : 15000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 15000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000, sell: FAST ? 500 : 20000 };
 const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, ST: 4 };
 
 function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
