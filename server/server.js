@@ -501,7 +501,7 @@ const server = http.createServer((req, res) => {
     return readBody(req, (err, b) => {
       if (err) return send(res, 400, { error: "Hatalı istek" });
       const r = PL.join(b.name);
-      if (r.full) return send(res, 409, { error: "Lig dolu (10 takım)" });
+      if (r.full) return send(res, 409, { error: "Lig dolu (12 takım)" });
       if (r.spec) {   // kadrolar kilitlendikten sonra gelen: izleyici
         const room = PL.getRoom(); room.specs = room.specs || [];
         if (room.specs.length >= 30) return send(res, 409, { error: "İzleyici sınırı dolu" });
