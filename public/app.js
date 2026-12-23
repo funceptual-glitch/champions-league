@@ -176,7 +176,7 @@
       '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
       '<button class="wide sec" id="jn" style="margin-top:14px">Odaya katıl</button></div>' +
       '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>' +
-      '<button class="wide plbtn" id="plb">⚽ KALICI LİG</button>' +
+      '<button class="wide plbtn" id="plb">⚽ ŞAMPİYONLAR LİGİ</button>' +
       '<div class="hbtns"><button class="sec" id="chb">🏆 Şampiyonlar</button><button class="sec" id="tub">❓ Nasıl oynanır</button></div>' +
       '<div class="card"><button class="sec wide rost-h" id="rtog"><span>Oyuncu listesi</span><span>' + (Ro.open ? "−" : "+") + '</span></button>' +
       '<div id="rbody"' + (Ro.open ? "" : ' style="display:none"') + ">" + (Ro.open ? rosterHTML() : "") + "</div></div>";
@@ -255,7 +255,7 @@
         return "<li><b>Sezon " + c.season + "</b> · " + esc(c.name) + (c.bot ? ' <span class="mut">(bot)</span>' : "") + (c.unbeaten ? ' <span class="unb">YENİLMEZ</span>' : "") + ' <span class="mut">· ' + c.pts + " puan</span></li>";
       }).join("");
       app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="plback">← Ana ekran</button></div>' +
-        '<div class="card"><h2 style="margin:0 0 6px">⚽ Kalıcı Lig · Sezon ' + d.season + '</h2><div style="margin:0 0 10px">' + st + "</div>" +
+        '<div class="card"><h2 style="margin:0 0 6px">⚽ Şampiyonlar Ligi · Sezon ' + d.season + '</h2><div style="margin:0 0 10px">' + st + "</div>" +
         '<label for="pln">Takma adın</label><input id="pln" maxlength="14" autocomplete="off" value="' + esc(nick) + '">' +
         '<button class="wide" id="plgo" style="margin-top:10px">' + btn + "</button>" +
         '<p class="mut" style="font-size:12px;margin:8px 0 0">Aynı takma adla her girişinde kendi takımına ulaşırsın.</p></div>' +
@@ -576,7 +576,7 @@
     if (pli && isPL()) {
       var P = App.st.pl;
       pli.innerHTML = P.tw ? "<b>Devre arası transfer</b> · İlk yarıda maçlardan <b>" + money(P.earnedH1) + "</b> kazandın, bütçene eklendi. Kalan paranla istediğin oyuncuyu al. Sattığın oyuncunun alış fiyatının %90'ı geri gelir. Pencere kapanınca ikinci yarı yeni kadrolarla başlar."
-        : "<b>Kalıcı Lig · Sezon " + P.season + "</b> · 100 M€ ile 11'ini kur. İlk maç " + plWhen(P.start) + ". O saate kadar kimse kimsenin kadrosunu göremez; eksik kalan yerlere ucuz oyuncu girer.";
+        : "<b>Şampiyonlar Ligi · Sezon " + P.season + "</b> · 100 M€ ile 11'ini kur. İlk maç " + plWhen(P.start) + ". O saate kadar kimse kimsenin kadrosunu göremez; eksik kalan yerlere ucuz oyuncu girer.";
     }
     $("#ct").textContent = filled + "/11";
     var ps = sq.slots.filter(function (x) { return x != null; });
