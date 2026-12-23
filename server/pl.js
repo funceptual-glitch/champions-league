@@ -22,6 +22,8 @@ const BOT_NAMES = ["Bot Aylin", "Bot Ece", "Bot Ozan", "Bot Mert", "Bot Deniz", 
 const SALT = crypto.randomBytes(8).toString("hex");
 
 let X = null;          // server.js'den gelen yardımcılar
+let fresh = false, bootAt = Date.now();   // sunucu yeni açıldı ve henüz telefonlardan kayıt gelmedi
+const GRACE = FAST ? 3000 : 10 * 60 * 1000;
 let rec = null;        // lig kaydı
 let room = null;       // kayıttan kurulan sanal oda (oda sistemiyle aynı yapı)
 
@@ -216,6 +218,7 @@ function closeTw() {
 function init(deps) {
   X = deps;
   rec = newRec(1, FAST ? Date.now() + Number(process.env.PL_START || 40) * 1000 : atTR(2026, 12, 24, 19));
+  fresh = true; bootAt = Date.now();
   materialize();
   // Render ücretsiz planda 15 dk boşta kalınca uyur: lig sürerken sunucuyu uyanık tutmak için kendine küçük bir istek atar
   const url = process.env.RENDER_EXTERNAL_URL;
@@ -225,6 +228,9 @@ function getRoom() { return room; }
 function tick(now) {
   if (!room) return;
   let changed = false;
+  // güvence: sunucu yeni açıldıysa (güncelleme/uyku) kayıt telefonlardan gelene kadar hiçbir kilit ya da geçiş yapılmaz.
+  // Böylece boş bir kayıtla lig yeniden başlatılmaz; ilk açan telefon gerçek ligi geri yükler.
+  if (fresh && now - bootAt < GRACE) return;
   if (!rec.h1 && now >= rec.start) { lock(); materialize(); changed = true; }
   if (rec.h1 && !rec.h2 && room.phase === "league" && room.league && now >= twOpenAt(room.league)) { room.phase = "draft"; room.draftEndsAt = twCloseAt(); room.plTw = true; changed = true; }
   if (rec.h1 && !rec.h2 && now >= twCloseAt()) { closeTw(); materialize(); changed = true; }
@@ -251,7 +257,7 @@ function join(name) {
     if (!inBuild()) return { spec: true };
     if (rec.managers.length >= TEAMS) return { full: true };
     m = { key, name, formation: "4-3-3", slots: Array(11).fill(null), ready: false };
-    rec.managers.push(m); bump(); materialize(); X.broadcast(room);
+    rec.managers.push(m); bump(); fresh = false; materialize(); X.broadcast(room);
   }
   const p = room.players.find(x => x.id === "p" + crypto.createHash("sha1").update(key).digest("hex").slice(0, 8));
   return p ? { code: CODE, id: p.id, token: p.token, name: m.name } : { spec: true };
@@ -326,7 +332,7 @@ function importRec(blob) {
     const r = unpack(blob.data);
     if (!r || typeof r.v !== "number" || !Array.isArray(r.managers) || typeof r.season !== "number") return false;
     if (r.season < rec.season || (r.season === rec.season && r.v <= rec.v)) return false;
-    rec = r; materialize(); X.broadcast(room);
+    rec = r; fresh = false; materialize(); X.broadcast(room);
     return true;
   } catch (e) { return false; }
 }

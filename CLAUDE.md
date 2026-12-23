@@ -1,0 +1,18 @@
+# Champions League – proje notları
+
+## Şampiyonlar Ligi (kalıcı lig) – ASLA SIFIRLANMAMALI
+- Lig `server/pl.js` içinde, tek bir kayıtta (`rec`) tutulur. Kayıt her değişiklikte sürüm (`v`) artırır ve ligdeki
+  telefonlara yedeklenir (`/api/pl/rec`, `localStorage.cl_pl`). Sunucu yeniden başlarsa ilk açan telefon kaydı
+  `/api/pl/sync` ile geri yükler; en yüksek sezon/sürüm kazanır.
+- Maç sonuçları saklanmaz; `rec` (kadrolar `h1`/`h2`, `order`, `seed`) ile her seferinde aynı maçlar üretilir.
+  Bu yüzden **maç motorunu (`server/sim.js`) ya da lig dengesini değiştiren bir güncelleme, oynanmış maçların
+  skorlarını değiştirebilir.** Lig sürerken sim değişikliği gerekirse önce kullanıcıya bunu söyle.
+- `rec` yapısını geriye uyumsuz değiştirme: alan silme/yeniden adlandırma yok; yeni alanlar eklenir ve eski kayıtta
+  yoksa varsayılan değerle çalışılır. Kayıt sürümü geri alınmaz.
+- Sunucu yeni açıldığında 10 dakika boyunca kilit/geçiş yapılmaz (telefonlardan kayıt beklenir).
+- Güncellemeleri lig maç saatlerinde (12:00 ve 19:00 Türkiye saati, ~10 dakika) gönderme.
+
+## Çalışma kuralları (kullanıcıdan)
+- Kullanıcı "yap" demeden değişiklik yapma; oyun oynanırken gönderme (push) yapma.
+- Güncellemelerde hangi kadro türü için olduğunu kullanıcı söyler (Şampiyonlar Ligi / açık artırma / kendi kadronu kur / rastgele); sadece ona uygula.
+- Güç dengesini her değişiklikte binlerce maçla test et; efsanelere istenmedikçe dokunma.
