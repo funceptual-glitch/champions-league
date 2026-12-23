@@ -97,12 +97,21 @@ function simulate(sqA, sqB, seed, opt) {
   T[0].cA *= HOME_ADV; T[0].cD *= HOME_ADV; T[0].cM *= HOME_ADV;
   const ev = [];
   const sc = [0, 0], reds = [0, 0];
+  // Şampiyonlar Ligi: kırmızı kart yarı oranda çıkar ama cezası atılan oyuncunun gücüne göre ve daha ağırdır
+  const PLM = opt.fair === "pl", rmul = [1, 1];
   const blocks = [];
   let bPoss = 0, bPass = [0, 0], bMin = 0;
 
   const add = (t, type, side, a, b, lane) => ev.push([Math.round(Math.min(t, END - .01) * 100) / 100, type, side, a == null ? -1 : a, b == null ? -1 : b, lane == null ? -1 : lane]);
 
   function alive(i) { return T[i].lu.filter(x => x.alive); }
+  // ligde atılan oyuncunun gücü takımdan düşer: takımın ortalamasından ne kadar iyiyse ceza o kadar büyük
+  // (diğer modlarda her kırmızı %35; ligde %28-%55 arası, ortalama oyuncu için %40)
+  function sentOff(fi, fp) {
+    if (!PLM) return;
+    const avg = T[fi].lu.reduce((s, x) => s + x.p.ovr, 0) / T[fi].lu.length;
+    rmul[fi] *= Math.max(.45, Math.min(.72, .60 - .02 * (fp.p.ovr - avg)));
+  }
 
   function shootChain(t, att, lane, kind) {
     // kind: 'open' | 'pen'
@@ -173,7 +182,7 @@ function simulate(sqA, sqB, seed, opt) {
       const diff = sc[i] - sc[1 - i];
       if (m >= 75 && diff > 0) { a *= .95; d *= 1.04; }
       const fat = 1 - .1 * Math.max(0, 1.15 - t.avgPhy / 100) * Math.min(1.6, Math.max(0, (m - 55) / 35));
-      const rr = Math.pow(.65, reds[i]);   // kırmızı kart: eksik kalan takım belirgin şekilde zayıflar
+      const rr = PLM ? rmul[i] : Math.pow(.65, reds[i]);   // kırmızı kart: eksik kalan takım belirgin şekilde zayıflar
       return { a: a * fat * rr, d: d * fat * rr, m: mm * fat * rr };
     });
     const mm0 = Math.pow(T[0].nM * mult[0].m, 2.2), mm1 = Math.pow(T[1].nM * mult[1].m, 2.2);
@@ -189,10 +198,10 @@ function simulate(sqA, sqB, seed, opt) {
       const tf = m - 1 + r();
       add(tf, "F", fi, fp.i, -1, -1);
       const yc = .17 * T[fi].discF;
-      if (r() < .002) { fp.alive = false; reds[fi]++; add(tf + .02, "R", fi, fp.i, -1, -1); }
-      else if (r() < yc) {
+      if (r() < (PLM ? .001 : .002)) { fp.alive = false; reds[fi]++; sentOff(fi, fp); add(tf + .02, "R", fi, fp.i, -1, -1); }
+      else if (r() < yc * (PLM && fp.yc >= 1 ? .5 : 1)) {   // ligde sarı görmüş oyuncu daha dikkatli: ikinci sarı yarı oranda
         fp.yc++;
-        if (fp.yc >= 2) { fp.alive = false; reds[fi]++; add(tf + .02, "Y", fi, fp.i, -1, -1); add(tf + .03, "R", fi, fp.i, -1, -1); }
+        if (fp.yc >= 2) { fp.alive = false; reds[fi]++; sentOff(fi, fp); add(tf + .02, "Y", fi, fp.i, -1, -1); add(tf + .03, "R", fi, fp.i, -1, -1); }
         else add(tf + .02, "Y", fi, fp.i, -1, -1);
       }
       if (r() < .016) { // kendi ceza sahasında faul

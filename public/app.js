@@ -267,6 +267,7 @@
         "<li><b>Maçlar:</b> Her gün 12:00 ve 19:00'da ligin bir haftası (5 maç) oynanır. Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
         "<li><b>Maç primi:</b> Ev galibiyeti 1 M€, deplasman galibiyeti 2 M€, beraberlik 0,5 M€. Para maç biter bitmez eklenir; ilk yarının parası devre arası bütçene katılır.</li>" +
         "<li><b>Güç dengesi:</b> Takım gücü 11'in ortalaması. Güçlü takımın kazanma oranı: 1-2 fark %50, 2-3 fark %60, 3-4 fark %70, 4-5 fark %80, 5+ fark %90. 1'den az farkta maç tamamen açık.</li>" +
+        "<li><b>Kırmızı kart:</b> Ligde daha seyrek çıkar ama cezası ağırdır: atılan oyuncu ne kadar iyiyse takım o maç o kadar zayıflar.</li>" +
         "<li><b>Kilit:</b> İlk maçtan devre arasına kadar kadro değişmez.</li>" +
         "<li><b>Devre arası:</b> İlk yarı bitince bir sonraki maç saatine kadar transfer açık. Kalan paranla sınırsız alım-satım; satılan oyuncunun alış fiyatının %90'ı geri gelir.</li>" +
         "<li><b>Şampiyonluk:</b> 1. ve 2. eşit puanla biterse final oynanır (berabere biterse uzatma ve penaltılar). Şampiyon aşağıdaki listeye yazılır, sonra yeni sezonun kadro kurma dönemi açılır.</li>" +
