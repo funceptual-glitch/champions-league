@@ -261,7 +261,16 @@
         '<p class="mut" style="font-size:12px;margin:8px 0 0">Aynı takma adla her girişinde kendi takımına ulaşırsın.</p></div>' +
         '<div class="card"><h3 style="margin:0 0 8px">Menajerler (' + d.managers.length + "/" + d.teams + ')</h3><div class="chips">' + mg + "</div>" +
         (build ? '<p class="mut" style="font-size:12px;margin:8px 0 0">İlk maç saatinde eksik kalan yerler orta seviye botlarla tamamlanır.</p>' : "") + "</div>" +
-        '<div class="card"><h3 style="margin:0 0 6px">Kurallar</h3><ul class="au-rules"><li>Herkese 100 M€. Oyuncu fiyatları güce göre; aynı oyuncu birden fazla takımda olabilir.</li><li>Kadrolar ilk maça kadar gizli. İlk maçtan sonra devre arasına kadar değişiklik yapılamaz.</li><li>Her gün 12:00 ve 19:00\'da ligin bir haftası oynanır. Ekranda olmasan da maçlar oynanır, sonra tekrar izleyebilirsin.</li><li>Devre arasında kalan paranla alım-satım: satılan oyuncunun alış fiyatının %90\'ı geri gelir.</li><li>1. ve 2. eşit puanla biterse final oynanır. Şampiyon aşağıdaki listeye yazılır, sonra yeni sezon başlar.</li></ul></div>' +
+        '<div class="card"><h3 style="margin:0 0 6px">📜 Lig kuralları</h3><ul class="au-rules">' +
+        "<li><b>Bütçe:</b> Herkese 100 M€. Oyuncu fiyatları güce göre (ör. 88 güç 8 M€, 95 güç 23 M€). Aynı oyuncu birden fazla takımda olabilir, diziliş serbest.</li>" +
+        "<li><b>Kadro kurma:</b> İlk maç saatine kadar istediğin kadar değiştirebilirsin. Kadrolar o saate kadar gizli; eksik kalan yerlere ucuz oyuncu girer, 10 takıma tamamlanmayan yerler orta seviye botlarla dolar.</li>" +
+        "<li><b>Maçlar:</b> Her gün 12:00 ve 19:00'da ligin bir haftası (5 maç) oynanır. Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
+        "<li><b>Maç primi:</b> Ev galibiyeti 1 M€, deplasman galibiyeti 2 M€, beraberlik 0,5 M€. Para maç biter bitmez eklenir; ilk yarının parası devre arası bütçene katılır.</li>" +
+        "<li><b>Güç dengesi:</b> Takım gücü 11'in ortalaması. Güçlü takımın kazanma oranı: 1-2 fark %50, 2-3 fark %60, 3-4 fark %70, 4-5 fark %80, 5+ fark %90. 1'den az farkta maç tamamen açık.</li>" +
+        "<li><b>Kilit:</b> İlk maçtan devre arasına kadar kadro değişmez.</li>" +
+        "<li><b>Devre arası:</b> İlk yarı bitince bir sonraki maç saatine kadar transfer açık. Kalan paranla sınırsız alım-satım; satılan oyuncunun alış fiyatının %90'ı geri gelir.</li>" +
+        "<li><b>Şampiyonluk:</b> 1. ve 2. eşit puanla biterse final oynanır (berabere biterse uzatma ve penaltılar). Şampiyon aşağıdaki listeye yazılır, sonra yeni sezonun kadro kurma dönemi açılır.</li>" +
+        "<li><b>Giriş:</b> Aynı takma adla her girişinde kendi takımına ulaşırsın.</li></ul></div>" +
         '<div class="card"><h3 style="margin:0 0 6px">🏆 Lig şampiyonları</h3>' + (ch ? '<ul class="chl">' + ch + "</ul>" : '<p class="mut">İlk şampiyon bu sezon belli olacak.</p>') + "</div>";
       $("#plback").onclick = renderHome;
       if (build) {   // canlı geri sayım
