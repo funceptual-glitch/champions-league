@@ -245,7 +245,7 @@
       var nick = loadNick(), nk = nick.toLocaleLowerCase("tr");
       var mine = d.managers.some(function (m) { return m.name.toLocaleLowerCase("tr") === nk; });
       var build = d.phase === "draft" && !d.tw, now = App.now();
-      var st = build ? "Kadro kurma açık · İlk maç <b>" + plWhen(d.start) + "</b> (" + fmtLong(d.start - now) + " kaldı)"
+      var st = build ? "Kadro kurma açık · İlk maç <b>" + plWhen(d.start) + '</b><div class="plcd"><small>Kadro kurmanın bitmesine</small><b id="plcd">' + fmtClock(d.start - now) + "</b></div>"
         : d.tw ? "Devre arası transfer açık · Kapanış <b>" + plWhen(d.until) + "</b>"
         : d.phase === "done" ? "Sezon bitti · Yeni sezon birazdan açılacak"
         : "Lig sürüyor · Maçlar her gün <b>12:00</b> ve <b>19:00</b> · Son hafta " + plWhen(d.end);
@@ -255,7 +255,7 @@
         return "<li><b>Sezon " + c.season + "</b> · " + esc(c.name) + (c.bot ? ' <span class="mut">(bot)</span>' : "") + (c.unbeaten ? ' <span class="unb">YENİLMEZ</span>' : "") + ' <span class="mut">· ' + c.pts + " puan</span></li>";
       }).join("");
       app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="plback">← Ana ekran</button></div>' +
-        '<div class="card"><h2 style="margin:0 0 6px">⚽ Kalıcı Lig · Sezon ' + d.season + '</h2><p style="margin:0 0 10px">' + st + "</p>" +
+        '<div class="card"><h2 style="margin:0 0 6px">⚽ Kalıcı Lig · Sezon ' + d.season + '</h2><div style="margin:0 0 10px">' + st + "</div>" +
         '<label for="pln">Takma adın</label><input id="pln" maxlength="14" autocomplete="off" value="' + esc(nick) + '">' +
         '<button class="wide" id="plgo" style="margin-top:10px">' + btn + "</button>" +
         '<p class="mut" style="font-size:12px;margin:8px 0 0">Aynı takma adla her girişinde kendi takımına ulaşırsın.</p></div>' +
@@ -264,6 +264,13 @@
         '<div class="card"><h3 style="margin:0 0 6px">Kurallar</h3><ul class="au-rules"><li>Herkese 100 M€. Oyuncu fiyatları güce göre; aynı oyuncu birden fazla takımda olabilir.</li><li>Kadrolar ilk maça kadar gizli. İlk maçtan sonra devre arasına kadar değişiklik yapılamaz.</li><li>Her gün 12:00 ve 19:00\'da ligin bir haftası oynanır. Ekranda olmasan da maçlar oynanır, sonra tekrar izleyebilirsin.</li><li>Devre arasında kalan paranla alım-satım: satılan oyuncunun alış fiyatının %90\'ı geri gelir.</li><li>1. ve 2. eşit puanla biterse final oynanır. Şampiyon aşağıdaki listeye yazılır, sonra yeni sezon başlar.</li></ul></div>' +
         '<div class="card"><h3 style="margin:0 0 6px">🏆 Lig şampiyonları</h3>' + (ch ? '<ul class="chl">' + ch + "</ul>" : '<p class="mut">İlk şampiyon bu sezon belli olacak.</p>') + "</div>";
       $("#plback").onclick = renderHome;
+      if (build) {   // canlı geri sayım
+        var cdT = setInterval(function () {
+          var el = $("#plcd"); if (!el) { clearInterval(cdT); return; }
+          var lft = d.start - App.now(); el.textContent = fmtClock(lft);
+          if (lft <= 0) { clearInterval(cdT); renderPL(); }
+        }, 1000);
+      }
       $("#plgo").onclick = function () {
         var n = $("#pln").value.trim(); if (!n) { toast("Önce bir takma ad yaz"); return; }
         saveNick(n); window.SFX.unlock();
@@ -434,6 +441,12 @@
     // dolu ama uygun slot: seçili değilse ilk uygun dolu slota yazmayız
     return -1;
   }
+  function fmtClock(ms) {   // geri sayım: 1g 02:03:04 / 02:03:04
+    var s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return (d ? d + "g " : "") + p(h) + ":" + p(m) + ":" + p(x);
+  }
+  App.fmtClock = fmtClock;
   function fmtLong(ms) { var m = Math.floor(ms / 60000), h = Math.floor(m / 60); return h >= 24 ? Math.floor(h / 24) + "g " + (h % 24) + "sa" : h + "sa " + (m % 60) + "dk"; }
   App.fmtLong = fmtLong;
   function plWhen(t) { return new Date(t).toLocaleString("tr-TR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }); }
@@ -611,7 +624,7 @@
     var s = App.st; if (!s || s.phase !== "draft") return;
     var t = $("#tm"); if (!t) return;
     var left = (s.pl ? s.pl.until : s.draftEndsAt) - App.now();
-    t.textContent = left > 3600e3 ? fmtLong(left) : fmtT(left); t.className = left < 30000 ? "warn" : "";
+    t.textContent = left > 3600e3 ? fmtClock(left) : fmtT(left); t.className = left < 30000 ? "warn" : "";
   }
   setInterval(tickDraft, 250);
 

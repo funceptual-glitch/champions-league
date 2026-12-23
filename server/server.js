@@ -617,7 +617,10 @@ setInterval(() => {
     if (room.pl) {   // kalıcı lig: geçişleri kendi takvimiyle yapar, oda hiç silinmez
       PL.tick(now);
       const r2 = PL.getRoom();
-      if (r2.phase === "league") { const k = leagueKey(r2.league, now); if (k !== r2.lkey) { r2.lkey = k; broadcast(r2); } }
+      if (r2.phase === "league") {   // yeni maç açılınca ya da bir maç bitince (maç primi anında eklensin) herkese gönder
+        const L = r2.league, k = leagueKey(L, now) + ":" + L.matches.filter(m => !m.pend && now >= endOf(L, m)).length;
+        if (k !== r2.lkey) { r2.lkey = k; broadcast(r2); }
+      }
       return;
     }
     if (room.phase === "auction") { if (A.tick(room, now, rand, () => (room.tw && room.tw.started && !room.tw.done ? resumeLeague(room) : startLeague(room)))) broadcast(room); }
