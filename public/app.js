@@ -404,7 +404,7 @@
   // kalıcı lig: M€ fiyatları, 100 M€ bütçe; devre arasında satılan oyuncunun alış fiyatının %10'u kesilir
   function isPL() { return !!(App.st && App.st.pl); }
   function priceOf(p) { return isPL() ? D.plPrice(p.ovr) : p.price; }
-  function capOf() { return isPL() ? D.PL_BUDGET : D.BUDGET; }
+  function capOf() { return isPL() ? App.st.pl.budget : D.BUDGET; }   // ligde 100 M€ + ilk yarı maç parası
   function money(v) { return isPL() ? (Math.round(v * 10) / 10) + " M€" : v + C; }
   function sqCost(sq) {
     var c = 0;
@@ -553,7 +553,7 @@
     var pli = $("#plinfo");
     if (pli && isPL()) {
       var P = App.st.pl;
-      pli.innerHTML = P.tw ? "<b>Devre arası transfer</b> · Kalan paranla istediğin oyuncuyu al. Sattığın oyuncunun alış fiyatının %90'ı geri gelir. Pencere kapanınca ikinci yarı yeni kadrolarla başlar."
+      pli.innerHTML = P.tw ? "<b>Devre arası transfer</b> · İlk yarıda maçlardan <b>" + money(P.earnedH1) + "</b> kazandın, bütçene eklendi. Kalan paranla istediğin oyuncuyu al. Sattığın oyuncunun alış fiyatının %90'ı geri gelir. Pencere kapanınca ikinci yarı yeni kadrolarla başlar."
         : "<b>Kalıcı Lig · Sezon " + P.season + "</b> · 100 M€ ile 11'ini kur. İlk maç " + plWhen(P.start) + ". O saate kadar kimse kimsenin kadrosunu göremez; eksik kalan yerlere ucuz oyuncu girer.";
     }
     $("#ct").textContent = filled + "/11";

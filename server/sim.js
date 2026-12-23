@@ -251,6 +251,15 @@ const FAIR = [   // [alt sınır, galibiyet, beraberlik, mağlubiyet] (güçlü 
   [4, .68, .18, .14],
   [2, .50, .25, .25]
 ];
+// kalıcı lig: takımlar 100 M€ ile birbirine yakın kurulduğu için her puan farkı daha çok önemli
+const FAIR_PL = [
+  [8, 1, 0, 0],
+  [5, .90, .06, .04],
+  [4, .80, .12, .08],
+  [3, .70, .17, .13],
+  [2, .60, .22, .18],
+  [1, .50, .27, .23]
+];
 function teamPower(sq) {
   let t = 0, n = 0;
   sq.slots.forEach(id => { const p = id != null && D.PLAYERS[id]; if (p) { t += p.ovr; n++; } });
@@ -270,7 +279,7 @@ function burstChance(att, oppDef) {
 }
 function play(sqA, sqB, seed, opt) {
   const gap = teamPower(sqA) - teamPower(sqB), g = Math.abs(gap), strong = gap >= 0 ? 0 : 1;
-  const row = FAIR.find(x => g >= x[0]);
+  const row = (opt && opt.fair === "pl" ? FAIR_PL : FAIR).find(x => g >= x[0]);
   const r0 = rng((seed ^ 0x2c1b3c6d) >>> 0), sqs = [sqA, sqB];
   const burst = [0, 1].map(i => r0() < burstChance(linePower(sqs[i], ATT_R), linePower(sqs[1 - i], DEF_R)));
   if (!row) {   // yakın güç: sonuç doğal; sadece gol patlaması varsa o takımın 3+ attığı bir maç seçilir

@@ -80,7 +80,24 @@ function spent(key, slots) {
   if (rec.h1 && rec.h1[key]) rec.h1[key].slots.forEach(id => { if (id != null && !slots.includes(id)) s += Math.round(price(id) * 10) / 100; });
   return Math.round(s * 10) / 10;
 }
-function left(key, slots) { return Math.round((D.PL_BUDGET - spent(key, slots)) * 10) / 10; }
+// maç parası: ev galibiyeti 1 M€, beraberlik 0,5 M€, deplasman galibiyeti 2 M€ (biten maçlar)
+const PRIZE = { home: 1, draw: .5, away: 2 };
+function earnings(key, onlyFirstHalf) {
+  if (!rec.order || !room || !room.league) return 0;
+  const ti = rec.order.indexOf(key), now = Date.now(), L = room.league;
+  if (ti < 0) return 0;
+  let e = 0;
+  L.matches.forEach((m, i) => {
+    if (m.pend || m.final || (onlyFirstHalf && i >= HALF * (TEAMS / 2)) || now < X.endOf(L, m)) return;
+    if (m.h !== ti && m.a !== ti) return;
+    const d = m.sc[0] - m.sc[1];
+    if (d === 0) e += PRIZE.draw;
+    else if (m.h === ti && d > 0) e += PRIZE.home;
+    else if (m.a === ti && d < 0) e += PRIZE.away;
+  });
+  return e;
+}
+function left(key, slots) { return Math.round((D.PL_BUDGET + earnings(key, true) - spent(key, slots)) * 10) / 10; }
 
 /* ---------- sanal oda ---------- */
 function mkPlayer(name, bot, sq, prev) {
@@ -134,7 +151,7 @@ function buildLeague() {
     const half = r < HALF ? 1 : 2;
     ps.forEach(([hi, ai], j) => {
       if (half === 2 && !rec.h2) { L.matches.push({ h: hi, a: ai, s: t, ev: [], bl: [], sc: [0, 0], pend: true }); t += MATCH_MS + GAP_MS; return; }
-      const res = X.simulate(sqOf(rec.order[hi], half), sqOf(rec.order[ai], half), X.hashSeed("pl" + rec.season + ":" + rec.seed + ":" + r + ":" + j));
+      const res = X.simulate(sqOf(rec.order[hi], half), sqOf(rec.order[ai], half), X.hashSeed("pl" + rec.season + ":" + rec.seed + ":" + r + ":" + j), { fair: "pl" });
       const m = { h: hi, a: ai, s: t, ev: res.ev, bl: res.blocks, sc: res.score, d: res.d, st: res.st };
       if (half === 1) m.sq = [sqOf(rec.order[hi], 1).slots.slice(), sqOf(rec.order[ai], 1).slots.slice()];
       L.matches.push(m); t = X.endOf(L, m) + GAP_MS;
@@ -246,7 +263,7 @@ function check(key, sq, idx, pid) {
   if (sq.slots.some((x, i) => x === pid && i !== idx)) return "Zaten kadronda";
   const next = sq.slots.slice(); next[idx] = pid;
   const empty = next.filter(x => x == null).length;   // boş yerler için en az 1 M€ ayrılır
-  if (left(key, next) - empty < 0) return "Bütçe yetmez";
+  if (left(key, next) - empty < -1e-9) return "Bütçe yetmez";
   return null;
 }
 function act(rm, me, body) {
@@ -289,7 +306,7 @@ function viewExtra(me) {
   const key = me && me.name ? keyOf(me.name) : "", m = rec.managers.find(x => x.key === key);
   return {
     season: rec.season, v: rec.v, start: rec.start, tw: room.phase === "draft" && !!rec.h1, until: room.draftEndsAt,
-    budget: D.PL_BUDGET, left: m ? left(key, m.slots) : null, h1: rec.h1 && rec.h1[key] ? rec.h1[key].slots : null,
+    budget: D.PL_BUDGET + (m ? earnings(key, true) : 0), earned: m ? earnings(key, false) : 0, earnedH1: m ? earnings(key, true) : 0, left: m ? left(key, m.slots) : null, h1: rec.h1 && rec.h1[key] ? rec.h1[key].slots : null,
     managers: rec.managers.map(x => ({ name: x.name, ready: x.ready, filled: x.slots.filter(y => y != null).length })),
     champs: rec.champs.slice(-20), mine: !!m
   };

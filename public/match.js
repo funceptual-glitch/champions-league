@@ -250,7 +250,8 @@
     }
     if (tabNow === "table") {
       var rows = standings(now), mv = rankMoves(now, rows);
-      h = '<div class="card"><table class="lt"><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>Av</th><th>P</th></tr>' +
+      h = (App.st.pl && App.st.pl.mine ? '<div class="card plinfo" style="margin:0 0 10px">💰 Maç primlerin: <b>' + (Math.round(App.st.pl.earned * 10) / 10) + ' M€</b> <span class="mut">(ev galibiyeti 1, deplasman galibiyeti 2, beraberlik 0,5 M€ · ilk yarının parası devre arası bütçene eklenir)</span></div>' : "") +
+        '<div class="card"><table class="lt"><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>A</th><th>Y</th><th>Av</th><th>P</th></tr>' +
         rows.map(function (r, i) {
           var d = mv[r.i] || 0, arr = d > 0 ? '<b class="mvu">▲' + d + "</b>" : d < 0 ? '<b class="mvd">▼' + (-d) + "</b>" : "";
           return '<tr class="' + (T[r.i].id === me ? "me" : "") + (d > 0 ? " up" : d < 0 ? " dn" : "") + '" style="--dy:' + (-d) + '"><td>' + (i + 1) + arr + "</td><td>" + (i === 0 && r.o ? "👑" : "") + App.avatar({ name: r.name, id: r.i + 3 }) + esc(r.name) + (r.live ? '<i class="lv"></i>' : "") + streakTag(streakOf(r.i, now)) + "</td><td>" + r.o + "</td><td>" + r.g + "</td><td>" + r.b + "</td><td>" + r.m + "</td><td>" + r.a + "</td><td>" + r.y + "</td><td>" + (r.a - r.y > 0 ? "+" : "") + (r.a - r.y) + '</td><td class="pt">' + r.p + "</td></tr>";
