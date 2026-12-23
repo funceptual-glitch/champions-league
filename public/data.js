@@ -6,6 +6,10 @@
   "use strict";
 
   var BUDGET = 250;
+  // kalıcı lig: 100 milyon € bütçe, fiyatlar güce göre (M€). En iyi dengeli kadro ~88.7 ortalamaya çıkar.
+  var PL_BUDGET = 100;
+  var PL_PRICE = { 80: 1, 81: 2, 82: 2, 83: 3, 84: 4, 85: 5, 86: 6, 87: 7, 88: 8, 89: 10, 90: 11, 91: 13, 92: 15, 93: 17, 94: 20, 95: 23, 96: 26, 97: 29, 98: 32, 99: 35 };
+  function plPrice(ovr) { return ovr <= 80 ? 1 : PL_PRICE[ovr] || 35; }
   var MATCH_SEC = 40;      // her maç gerçek saniye
   var GAP_SEC = 5;         // maçlar arası bekleme
 
@@ -465,7 +469,7 @@
     return String(name).replace(/ı/g, "i").replace(/İ/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   }
   var api = {
-    BUDGET: BUDGET, MATCH_SEC: MATCH_SEC, GAP_SEC: GAP_SEC, LABEL: LABEL, LABEL_LONG: LABEL_LONG, ACCEPT: ACCEPT,
+    BUDGET: BUDGET, PL_BUDGET: PL_BUDGET, plPrice: plPrice, MATCH_SEC: MATCH_SEC, GAP_SEC: GAP_SEC, LABEL: LABEL, LABEL_LONG: LABEL_LONG, ACCEPT: ACCEPT,
     PLAYERS: PLAYERS, COACHES: COACHES, FORMATIONS: FORMATIONS, FORM_NAMES: Object.keys(FORM_ROWS),
     eligible: eligible, slug: slug, price: price, FLAG: FLAG
   };

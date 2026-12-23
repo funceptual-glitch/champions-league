@@ -76,7 +76,7 @@
       if (Date.now() - deadCheck < 4000) return;
       deadCheck = Date.now();
       fetch("/api/state?code=" + encodeURIComponent(s.code) + "&id=" + encodeURIComponent(s.id) + "&token=" + encodeURIComponent(s.token), { cache: "no-store" })
-        .then(function (r) { if (r.status === 404 || r.status === 403) leave("Oda artık yok"); })
+        .then(function (r) { if (r.status === 404 || r.status === 403) { if (s.pl) plRejoin(s.name); else leave("Oda artık yok"); } })
         .catch(function () { /* ağ yok, EventSource tekrar dener */ });
     };
   }
@@ -100,6 +100,11 @@
 
   // Maçtan/kadro ekranından çıkış: yanlışlıkla çıkılmasın diye telefonun kendi onay penceresi sorulur. Yerine otomatik bot geçer.
   App.bindLeave = function (btn) {
+    if (App.st && App.st.pl && !App.st.spec) {
+      btn.textContent = "Ana ekran";
+      btn.onclick = function () { leave(); renderPL(); };
+      return;
+    }
     btn.onclick = function () {
       if (App.st && App.st.spec) {   // izleyici: bot devralmaz, sadece izlemeyi bırakır
         if (!window.confirm("İzlemeyi bırakmak istediğine emin misin?")) return;
@@ -128,6 +133,7 @@
     firstState = false;
     App.st = s;
     if (s && s.champRec) keepChamps([s.champRec]);
+    if (s && s.pl) plKeep(s.pl);
     if (s.phase !== lastPhase) {
       if (lastPhase === "league" || lastPhase === "done") { if (App.leagueStop) App.leagueStop(); }
       if (lastPhase === "auction" && App.auctionStop) App.auctionStop();
@@ -170,6 +176,7 @@
       '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
       '<button class="wide sec" id="jn" style="margin-top:14px">Odaya katıl</button></div>' +
       '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>' +
+      '<button class="wide plbtn" id="plb">⚽ KALICI LİG</button>' +
       '<div class="hbtns"><button class="sec" id="chb">🏆 Şampiyonlar</button><button class="sec" id="tub">❓ Nasıl oynanır</button></div>' +
       '<div class="card"><button class="sec wide rost-h" id="rtog"><span>Oyuncu listesi</span><span>' + (Ro.open ? "−" : "+") + '</span></button>' +
       '<div id="rbody"' + (Ro.open ? "" : ' style="display:none"') + ">" + (Ro.open ? rosterHTML() : "") + "</div></div>";
@@ -185,6 +192,7 @@
       var tb = $("#rtabs"); var on = tb && tb.querySelector(".on"); if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: "nearest", inline: "center" }); } catch (x) { /* */ } }
     };
     $("#chb").onclick = showChamps;
+    $("#plb").onclick = function () { var n = $("#nick").value.trim(); if (n) saveNick(n); renderPL(); };
     $("#tub").onclick = function () { showTutorial(0); };
     try { if (!localStorage.getItem("cl_tut")) { localStorage.setItem("cl_tut", "1"); setTimeout(function () { showTutorial(0); }, 400); } } catch (x) { /* */ }
     function nick() { var n = $("#nick").value.trim(); if (!n) { toast("Önce bir takma ad yaz"); return null; } saveNick(n); return n; }
@@ -202,6 +210,73 @@
       }).catch(function (e) { toast(e.message); });
     };
   }
+  /* ---------- kalıcı lig ---------- */
+  function plLocal() { try { return JSON.parse(localStorage.getItem("cl_pl") || "null"); } catch (x) { return null; } }
+  var plFetching = false;
+  function plKeep(P) {   // sunucudaki kayıt telefondakinden yeniyse indir ve sakla
+    var loc = plLocal();
+    if (plFetching || (loc && (loc.season > P.season || (loc.season === P.season && loc.v >= P.v)))) return;
+    plFetching = true;
+    fetch("/api/pl/rec", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (b) {
+      var l2 = plLocal();
+      if (!l2 || b.season > l2.season || (b.season === l2.season && b.v > l2.v)) localStorage.setItem("cl_pl", JSON.stringify(b));
+    }).catch(function () { /* */ }).then(function () { plFetching = false; });
+  }
+  function plSync() {   // sunucu sıfırlandıysa telefondaki kayıt geri yüklenir
+    return fetch("/api/pl", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+      var loc = plLocal();
+      if (loc && (loc.season > d.season || (loc.season === d.season && loc.v > d.v))) {
+        return post("/api/pl/sync", loc).then(function () { return fetch("/api/pl", { cache: "no-store" }).then(function (r) { return r.json(); }); });
+      }
+      if (d.v) plKeep(d);
+      return d;
+    });
+  }
+  function plRejoin(name) {
+    plSync().catch(function () { /* */ }).then(function () { return post("/api/pl/join", { name: name }); })
+      .then(function (r) { if (r && r.token) start(Object.assign(r, { pl: true, name: r.name || name })); else leave(r && r.error ? r.error : "Lige bağlanılamadı"); })
+      .catch(function (e) { if (e && e.message && e.message !== "Failed to fetch") leave(e.message); else setTimeout(function () { plRejoin(name); }, 3000); });
+  }
+  function renderPL() {
+    document.body.classList.remove("home");
+    app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="plback">← Ana ekran</button></div><div class="card"><p class="mut">Lig yükleniyor…</p></div>';
+    $("#plback").onclick = renderHome;
+    plSync().then(function (d) {
+      var nick = loadNick(), nk = nick.toLocaleLowerCase("tr");
+      var mine = d.managers.some(function (m) { return m.name.toLocaleLowerCase("tr") === nk; });
+      var build = d.phase === "draft" && !d.tw, now = App.now();
+      var st = build ? "Kadro kurma açık · İlk maç <b>" + plWhen(d.start) + "</b> (" + fmtLong(d.start - now) + " kaldı)"
+        : d.tw ? "Devre arası transfer açık · Kapanış <b>" + plWhen(d.until) + "</b>"
+        : d.phase === "done" ? "Sezon bitti · Yeni sezon birazdan açılacak"
+        : "Lig sürüyor · Maçlar her gün <b>12:00</b> ve <b>19:00</b> · Son hafta " + plWhen(d.end);
+      var btn = mine ? "Ligime gir" : build ? (d.managers.length >= d.teams ? "Lig dolu · İzle" : "Lige katıl") : "Ligi izle";
+      var mg = d.managers.map(function (m) { return '<span class="chip ' + (m.ready ? "ok" : "") + '">' + (m.ready ? "✓ " : "") + esc(m.name) + (build && !m.ready ? " " + m.filled + "/11" : "") + "</span>"; }).join("") || '<span class="mut">Henüz kimse katılmadı</span>';
+      var ch = d.champs.slice().reverse().map(function (c) {
+        return "<li><b>Sezon " + c.season + "</b> · " + esc(c.name) + (c.bot ? ' <span class="mut">(bot)</span>' : "") + (c.unbeaten ? ' <span class="unb">YENİLMEZ</span>' : "") + ' <span class="mut">· ' + c.pts + " puan</span></li>";
+      }).join("");
+      app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="plback">← Ana ekran</button></div>' +
+        '<div class="card"><h2 style="margin:0 0 6px">⚽ Kalıcı Lig · Sezon ' + d.season + '</h2><p style="margin:0 0 10px">' + st + "</p>" +
+        '<label for="pln">Takma adın</label><input id="pln" maxlength="14" autocomplete="off" value="' + esc(nick) + '">' +
+        '<button class="wide" id="plgo" style="margin-top:10px">' + btn + "</button>" +
+        '<p class="mut" style="font-size:12px;margin:8px 0 0">Aynı takma adla her girişinde kendi takımına ulaşırsın.</p></div>' +
+        '<div class="card"><h3 style="margin:0 0 8px">Menajerler (' + d.managers.length + "/" + d.teams + ')</h3><div class="chips">' + mg + "</div>" +
+        (build ? '<p class="mut" style="font-size:12px;margin:8px 0 0">İlk maç saatinde eksik kalan yerler orta seviye botlarla tamamlanır.</p>' : "") + "</div>" +
+        '<div class="card"><h3 style="margin:0 0 6px">Kurallar</h3><ul class="au-rules"><li>Herkese 100 M€. Oyuncu fiyatları güce göre; aynı oyuncu birden fazla takımda olabilir.</li><li>Kadrolar ilk maça kadar gizli. İlk maçtan sonra devre arasına kadar değişiklik yapılamaz.</li><li>Her gün 12:00 ve 19:00\'da ligin bir haftası oynanır. Ekranda olmasan da maçlar oynanır, sonra tekrar izleyebilirsin.</li><li>Devre arasında kalan paranla alım-satım: satılan oyuncunun alış fiyatının %90\'ı geri gelir.</li><li>1. ve 2. eşit puanla biterse final oynanır. Şampiyon aşağıdaki listeye yazılır, sonra yeni sezon başlar.</li></ul></div>' +
+        '<div class="card"><h3 style="margin:0 0 6px">🏆 Lig şampiyonları</h3>' + (ch ? '<ul class="chl">' + ch + "</ul>" : '<p class="mut">İlk şampiyon bu sezon belli olacak.</p>') + "</div>";
+      $("#plback").onclick = renderHome;
+      $("#plgo").onclick = function () {
+        var n = $("#pln").value.trim(); if (!n) { toast("Önce bir takma ad yaz"); return; }
+        saveNick(n); window.SFX.unlock();
+        post("/api/pl/join", { name: n }).then(function (r) {
+          if (!r || !r.token) { toast(r && r.error ? r.error : "Lige girilemedi"); return; }
+          start(Object.assign(r, { pl: true, name: r.name || n }));
+        }).catch(function (e) { toast(e.message); });
+      };
+    }).catch(function () { app.innerHTML = '<div class="card"><p>Lig bilgisi alınamadı.</p><button class="wide" id="plr">Tekrar dene</button></div>'; $("#plr").onclick = renderPL; });
+  }
+  App.renderPL = renderPL;
+  setTimeout(function () { plSync().catch(function () { /* */ }); }, 2500);
+
   /* ---------- şampiyonlar (kalıcı kayıt) ---------- */
   function modal(html) {
     var m = document.createElement("div"); m.className = "mdl";
@@ -266,7 +341,7 @@
   }
   App.showTutorial = showTutorial;
   function start(r) {
-    App.sess = { code: r.code, id: r.id, token: r.token };
+    App.sess = { code: r.code, id: r.id, token: r.token, pl: !!r.pl, name: r.name || "" };
     saveSess(App.sess); firstState = true; lastPhase = null;
     try { history.replaceState(null, "", location.pathname + "?oda=" + r.code); } catch (e) { /* */ }
     window.SFX.unlock();
@@ -326,14 +401,21 @@
   Object.keys(D.ACCEPT).forEach(function (r) { roleMin[r] = Math.min.apply(null, D.PLAYERS.filter(function (p) { return D.eligible(r, p); }).map(function (p) { return p.price; })); });
 
   function me() { return App.st.players.find(function (p) { return p.id === App.st.you; }); }
+  // kalıcı lig: M€ fiyatları, 100 M€ bütçe; devre arasında satılan oyuncunun alış fiyatının %10'u kesilir
+  function isPL() { return !!(App.st && App.st.pl); }
+  function priceOf(p) { return isPL() ? D.plPrice(p.ovr) : p.price; }
+  function capOf() { return isPL() ? D.PL_BUDGET : D.BUDGET; }
+  function money(v) { return isPL() ? (Math.round(v * 10) / 10) + " M€" : v + C; }
   function sqCost(sq) {
     var c = 0;
-    sq.slots.forEach(function (id) { if (id != null) c += D.PLAYERS[id].price; });
-    return c;
+    sq.slots.forEach(function (id) { if (id != null) c += priceOf(D.PLAYERS[id]); });
+    var h1 = isPL() && App.st.pl.h1;
+    if (h1) h1.forEach(function (id) { if (id != null && sq.slots.indexOf(id) < 0) c += Math.round(D.plPrice(D.PLAYERS[id].ovr) * 10) / 100; });
+    return Math.round(c * 10) / 10;
   }
   function reserve(sq, skip) {
     var F = D.FORMATIONS[sq.formation], r = 0;
-    F.slots.forEach(function (s, i) { if (sq.slots[i] == null && i !== skip) r += roleMin[s.role]; });
+    F.slots.forEach(function (s, i) { if (sq.slots[i] == null && i !== skip) r += isPL() ? 1 : roleMin[s.role]; });
     return r;
   }
   function pickError(sq, idx, p) {
@@ -341,8 +423,8 @@
     if (idx < 0 || !F.slots[idx]) return "Boş uygun slot yok";
     if (!D.eligible(F.slots[idx].role, p)) return "Bu mevkide oynayamaz";
     if (sq.slots.some(function (x, i) { return x === p.id && i !== idx; })) return "Zaten kadronda";
-    var cur = sq.slots[idx], base = sqCost(sq) - (cur != null ? D.PLAYERS[cur].price : 0);
-    if (base + p.price + reserve(sq, idx) > D.BUDGET) return "Bütçe yetmez";
+    var nx = { formation: sq.formation, slots: sq.slots.slice() }; nx.slots[idx] = p.id;
+    if (sqCost(nx) + reserve(nx, -1) > capOf() + 1e-9) return "Bütçe yetmez";
     return null;
   }
   function targetSlot(sq, p) {
@@ -352,6 +434,10 @@
     // dolu ama uygun slot: seçili değilse ilk uygun dolu slota yazmayız
     return -1;
   }
+  function fmtLong(ms) { var m = Math.floor(ms / 60000), h = Math.floor(m / 60); return h >= 24 ? Math.floor(h / 24) + "g " + (h % 24) + "sa" : h + "sa " + (m % 60) + "dk"; }
+  App.fmtLong = fmtLong;
+  function plWhen(t) { return new Date(t).toLocaleString("tr-TR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }); }
+  App.plWhen = plWhen;
   function fmtT(ms) { ms = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(ms / 60)).padStart(2, "0") + ":" + String(ms % 60).padStart(2, "0"); }
 
   function renderDraft() {
@@ -359,8 +445,9 @@
     app.innerHTML =
       '<div style="margin:0 0 8px"><button class="sec sm" id="dlv">Odadan çık</button></div>' +
       '<div class="sticky"><div class="row"><div class="stat"><small>Süre</small><b id="tm">--:--</b></div><div class="sp"></div>' +
-      '<div class="stat"><small>Bütçe</small><b id="bd">' + D.BUDGET + '' + C + '</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
+      '<div class="stat"><small>Bütçe</small><b id="bd">' + money(capOf()) + '</b></div><div class="stat"><small>Kadro</small><b id="ct">0/12</b></div>' +
       '<div class="stat"><small>Ort. güç</small><b id="av">–</b></div></div><div class="forms" id="forms"></div></div>' +
+      (isPL() ? '<div class="card plinfo" id="plinfo"></div>' : "") +
       '<div class="chips" id="others" style="margin-top:8px"></div>' +
       '<div class="pitch" id="pitch"></div><div class="bar" id="sbar"></div>' +
       '<div class="tabs" id="tabs"></div><div id="plist"></div>' +
@@ -461,8 +548,14 @@
   function refreshDraft() {
     var s = App.st, m = me(), sq = m.squad, F = D.FORMATIONS[sq.formation];
     var filled = sq.slots.filter(function (x) { return x != null; }).length;
-    var left = D.BUDGET - sqCost(sq);
-    $("#bd").innerHTML = left + C; $("#bd").className = left < 0 ? "warn" : "";
+    var left = Math.round((capOf() - sqCost(sq)) * 10) / 10;
+    $("#bd").innerHTML = money(left); $("#bd").className = left < 0 ? "warn" : "";
+    var pli = $("#plinfo");
+    if (pli && isPL()) {
+      var P = App.st.pl;
+      pli.innerHTML = P.tw ? "<b>Devre arası transfer</b> · Kalan paranla istediğin oyuncuyu al. Sattığın oyuncunun alış fiyatının %90'ı geri gelir. Pencere kapanınca ikinci yarı yeni kadrolarla başlar."
+        : "<b>Kalıcı Lig · Sezon " + P.season + "</b> · 100 M€ ile 11'ini kur. İlk maç " + plWhen(P.start) + ". O saate kadar kimse kimsenin kadrosunu göremez; eksik kalan yerlere ucuz oyuncu girer.";
+    }
     $("#ct").textContent = filled + "/11";
     var ps = sq.slots.filter(function (x) { return x != null; });
     $("#av").textContent = ps.length ? Math.round(ps.reduce(function (a, id) { return a + D.PLAYERS[id].ovr; }, 0) / ps.length) : "–";
@@ -496,12 +589,12 @@
     // liste
     var out = "";
     {
-      var list = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Dr.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; });
+      var list = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Dr.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || priceOf(a) - priceOf(b); });
       out = list.map(function (p) {
         var inSq = sq.slots.indexOf(p.id) >= 0, idx = inSq ? -2 : targetSlot(sq, p);
         var ok = inSq || (idx >= 0 && !pickError(sq, idx, p));
         return '<div class="pc t-' + tier(p.ovr) + ' ' + (inSq ? "in " : "") + (ok ? "" : "dis") + '" data-p="' + p.id + '"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
-          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + p.price + C + "</div></div>";
+          '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + (inSq ? "✓ " : "") + money(priceOf(p)) + "</div></div>";
       }).join("");
     }
     App.setHTML($("#plist"), out);
@@ -511,13 +604,14 @@
     rd.textContent = m.ready ? "Hazırsın ✓ (bozmak için dokun)" : "Hazırım";
     rd.className = "wide" + (m.ready ? " sec" : "");
     rd.disabled = !m.ready && !full;
+    rd.style.display = isPL() && App.st.pl.tw ? "none" : "";
     tickDraft();
   }
   function tickDraft() {
     var s = App.st; if (!s || s.phase !== "draft") return;
     var t = $("#tm"); if (!t) return;
-    var left = s.draftEndsAt - App.now();
-    t.textContent = fmtT(left); t.className = left < 30000 ? "warn" : "";
+    var left = (s.pl ? s.pl.until : s.draftEndsAt) - App.now();
+    t.textContent = left > 3600e3 ? fmtLong(left) : fmtT(left); t.className = left < 30000 ? "warn" : "";
   }
   setInterval(tickDraft, 250);
 

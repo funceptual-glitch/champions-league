@@ -455,3 +455,7 @@ body.lgshake #au { animation: lgsh .6s ease-out; }
 .lgconf i { position: absolute; top: -12px; width: 7px; height: 12px; border-radius: 2px; animation: lgfall linear both; }
 @keyframes lgfall { from { transform: translate(0, 0) rotate(0); opacity: 1; } to { transform: translate(var(--x), 105vh) rotate(720deg); opacity: .9; } }
 .fc .fp .av { margin: 0; }
+/* kalıcı lig */
+.plbtn { margin: 0 0 10px; font-size: 20px; padding: 16px; background: linear-gradient(90deg, #ffd23f, #ff9f1c); box-shadow: 0 6px 22px rgba(255,190,40,.35); }
+.plinfo { font-size: 13px; line-height: 1.45; margin-top: 8px; }
+.gcd.gcl { font-size: 42px; }

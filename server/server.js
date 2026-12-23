@@ -10,6 +10,7 @@ const B = require("./bots.js");
 const { play: simulate, rng } = require("./sim.js");   // play: güç dengeli maç (bkz. sim.js)
 const A = require("./auction.js");
 const R = require("./records.js");
+const PL = require("./pl.js");
 R.load();
 
 const PORT = process.env.PORT || 3000;
@@ -84,6 +85,7 @@ function view(room, me) {
   };
   if (room.league) o.league = leagueView(room.league, o.now);
   if (room.phase === "done" && room.champRec) o.champRec = room.champRec;   // telefonlar yedek olarak saklar
+  if (room.pl) { o.pl = PL.viewExtra(me); o.budget = o.pl.budget; }
   if (me.spec) o.spec = true;
   else if (room.auction && room.phase === "auction") o.auction = A.view(room, me.id);
   o.specs = (room.specs || []).length;
@@ -293,6 +295,7 @@ function leagueKey(L, now) {
 function humansReady(room) { return room.players.filter(p => !p.bot).every(p => p.ready); }
 
 function act(room, me, body) {
+  if (room.pl) return PL.act(room, me, body);
   const type = body.type;
   const inDraft = room.phase === "draft";
   switch (type) {
@@ -488,6 +491,27 @@ const server = http.createServer((req, res) => {
       send(res, 200, { code: room.code, id: p.id, token: p.token });
     });
   }
+  if (pathname === "/api/ping") return send(res, 200, { ok: true });
+  if (pathname === "/api/pl") return send(res, 200, PL.summary());
+  if (pathname === "/api/pl/rec") return send(res, 200, PL.exportRec());
+  if (pathname === "/api/pl/sync" && req.method === "POST") {
+    return readBody(req, (err, b) => send(res, 200, { ok: !err && PL.importRec(b || {}) }));
+  }
+  if (pathname === "/api/pl/join" && req.method === "POST") {
+    return readBody(req, (err, b) => {
+      if (err) return send(res, 400, { error: "Hatalı istek" });
+      const r = PL.join(b.name);
+      if (r.full) return send(res, 409, { error: "Lig dolu (10 takım)" });
+      if (r.spec) {   // kadrolar kilitlendikten sonra gelen: izleyici
+        const room = PL.getRoom(); room.specs = room.specs || [];
+        if (room.specs.length >= 30) return send(res, 409, { error: "İzleyici sınırı dolu" });
+        const sp = { id: "s" + hex(5), token: hex(12), name: cleanName(b.name), res: new Set(), conn: 0, spec: true };
+        room.specs.push(sp);
+        return send(res, 200, { code: room.code, id: sp.id, token: sp.token, spec: true, pl: true });
+      }
+      send(res, 200, Object.assign({ pl: true }, r));
+    });
+  }
   if (pathname === "/api/champs" && req.method === "POST") {
     return readBody(req, (err, b) => send(res, 200, { added: err ? 0 : R.mergeFromClient(b && b.list) }));
   }
@@ -590,6 +614,12 @@ const server = http.createServer((req, res) => {
 setInterval(() => {
   const now = Date.now();
   rooms.forEach((room, code) => {
+    if (room.pl) {   // kalıcı lig: geçişleri kendi takvimiyle yapar, oda hiç silinmez
+      PL.tick(now);
+      const r2 = PL.getRoom();
+      if (r2.phase === "league") { const k = leagueKey(r2.league, now); if (k !== r2.lkey) { r2.lkey = k; broadcast(r2); } }
+      return;
+    }
     if (room.phase === "auction") { if (A.tick(room, now, rand, () => (room.tw && room.tw.started && !room.tw.done ? resumeLeague(room) : startLeague(room)))) broadcast(room); }
     else if (room.phase === "draft" && now >= room.draftEndsAt) startLeague(room);
     else if (room.phase === "league" && now >= room.doneAt) { room.phase = "done"; recordChamp(room); broadcast(room); }
@@ -608,6 +638,8 @@ setInterval(() => {
     if ((!anyOn && idle > 3 * 3600 * 1000) || idle > 8 * 3600 * 1000) rooms.delete(code);
   });
 }, 500);
+
+PL.init({ rooms, broadcast, simulate, hashSeed, rng, endOf, finishLeague, B, cleanName, PEN_LEAD, PEN_STEP, reactAct: () => null });
 
 if (require.main === module) {
   server.listen(PORT, () => console.log("Champions League sunucusu :" + PORT + (TEST_FAST ? " (hızlı test)" : "")));

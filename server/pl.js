@@ -1,0 +1,317 @@
+"use strict";
+/* ---------- Kalıcı lig ----------
+   10 takımlı, çift devreli, günlük takvimli lig. Herkes 100 M€ ile gizli kadro kurar; ilk maç saatinde kadrolar
+   kilitlenir, eksikler orta seviye botlarla tamamlanır. Maçlar 12:00 ve 19:00'da oynanır (her seferinde bir hafta,
+   5 maç arka arkaya). İlk yarı bitince bir sonraki maç saatine kadar transfer penceresi açılır: kalan parayla alım,
+   satılan oyuncunun alış fiyatının %90'ı geri gelir.
+
+   Kalıcılık: bütün lig küçük bir kayıtta (rec) durur. Maç sonuçları saklanmaz; aynı kadro ve aynı tohumla her
+   seferinde aynı maç üretilir. Kayıt her değişiklikte sürüm numarasını artırır ve ligdeki telefonlara kaydedilir;
+   sunucu sıfırlanırsa (Render uykusu, güncelleme) ilk açan telefon kaydı geri yükler, en yüksek sürüm kazanır. */
+const crypto = require("crypto");
+const D = require("../public/data.js");
+
+const CODE = "LIG";
+const FAST = process.env.CL_FAST === "1";
+const TZ = 3 * 3600e3;                       // Türkiye saati (UTC+3)
+const MATCH_MS = (FAST ? 3 : 40) * 1000;
+const GAP_MS = (FAST ? 0.5 : 5) * 1000;
+const SLOT_FAST = Number(process.env.PL_SLOT || 25) * 1000;   // hızlı testte maç saatleri arası
+const TEAMS = 10;
+const BOT_NAMES = ["Bot Aylin", "Bot Ece", "Bot Ozan", "Bot Mert", "Bot Deniz", "Bot Zeynep", "Bot Emre", "Bot Kaan", "Bot Selin", "Bot Burak"];
+const SALT = crypto.randomBytes(8).toString("hex");
+
+let X = null;          // server.js'den gelen yardımcılar
+let rec = null;        // lig kaydı
+let room = null;       // kayıttan kurulan sanal oda (oda sistemiyle aynı yapı)
+
+const atTR = (y, mo, d, h) => Date.UTC(y, mo - 1, d, h) - TZ;
+const keyOf = n => String(n || "").trim().toLocaleLowerCase("tr");
+const price = id => D.plPrice(D.PLAYERS[id].ovr);
+
+/* ---------- takvim ---------- */
+// ilk maç saatinden sonra her gün 12:00 ve 19:00
+function slotTimes(start, count) {
+  if (FAST) return Array.from({ length: count }, (_, i) => start + i * SLOT_FAST);
+  const out = [start], d0 = new Date(start + TZ);
+  for (let day = 1; out.length < count; day++) {
+    const base = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate() + day) - TZ;
+    out.push(base + 12 * 3600e3);
+    if (out.length < count) out.push(base + 19 * 3600e3);
+  }
+  return out;
+}
+// çift devreli fikstür (daire yöntemi): 18 hafta x 5 maç
+function roundsOf(n) {
+  const t = [...Array(n).keys()], R = [];
+  for (let r = 0; r < n - 1; r++) {
+    const ps = [];
+    for (let i = 0; i < n / 2; i++) { let a = t[i], b = t[n - 1 - i]; if ((r + i) % 2) [a, b] = [b, a]; ps.push([a, b]); }
+    R.push(ps); t.splice(1, 0, t.pop());
+  }
+  return R.concat(R.map(ps => ps.map(([a, b]) => [b, a])));
+}
+const ROUNDS = roundsOf(TEAMS), HALF = ROUNDS.length / 2;
+function times() { return slotTimes(rec.start, ROUNDS.length + 1); }   // + final için bir saat
+function twOpenAt(L) {   // ilk yarının son maçı bitince
+  const last = L.matches[HALF * (TEAMS / 2) - 1];
+  return X.endOf(L, last) + (FAST ? 1500 : 30000);
+}
+function twCloseAt() { return times()[HALF] - (FAST ? 4000 : 60000); }
+
+/* ---------- kayıt ---------- */
+function newRec(season, start, managers, champs, v) {
+  return { v: v || 1, season, start, seed: crypto.randomBytes(4).readUInt32LE(0), managers: managers || [], order: null, bots: null, h1: null, h2: null, buys: {}, champs: champs || [] };
+}
+function nextStart(after) {   // en az 20 saat sonraki 19:00
+  if (FAST) return after + 30000;
+  const d = new Date(after + 20 * 3600e3 + TZ);
+  let t = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - TZ + 19 * 3600e3;
+  if (t < after + 20 * 3600e3) t += 24 * 3600e3;
+  return t;
+}
+function bump() { rec.v++; }
+
+/* ---------- bütçe ---------- */
+// kadro kurma: 100 - kadronun fiyatı. Transfer: satılan (ilk yarı kadrosundan çıkan) oyuncunun alış fiyatının %10'u kesilir.
+function spent(key, slots) {
+  let s = 0;
+  slots.forEach(id => { if (id != null) s += price(id); });
+  if (rec.h1 && rec.h1[key]) rec.h1[key].slots.forEach(id => { if (id != null && !slots.includes(id)) s += Math.round(price(id) * 10) / 100; });
+  return Math.round(s * 10) / 10;
+}
+function left(key, slots) { return Math.round((D.PL_BUDGET - spent(key, slots)) * 10) / 10; }
+
+/* ---------- sanal oda ---------- */
+function mkPlayer(name, bot, sq, prev) {
+  const id = "p" + crypto.createHash("sha1").update(keyOf(name)).digest("hex").slice(0, 8);
+  const old = prev && prev.players.find(p => p.id === id);   // açık bağlantılar yeni odaya taşınır
+  return {
+    id, token: bot ? null : crypto.createHash("sha1").update(keyOf(name) + SALT).digest("hex").slice(0, 24), name, bot: !!bot,
+    conn: old ? old.conn : 0, offAt: Date.now(), ready: false, squad: { formation: sq.formation, slots: sq.slots.slice(), coach: null }, res: old ? old.res : new Set()
+  };
+}
+function curSquad(key) {   // devre arasından sonra ikinci yarı kadrosu, önce ilk yarı, kurulumda menajerin çalıştığı kadro
+  const m = rec.managers.find(x => x.key === key);
+  if (rec.h2 && rec.h2[key]) return rec.h2[key];
+  if (inTw() && m) return m;
+  if (rec.h1 && rec.h1[key]) return rec.h1[key];
+  return m || { formation: "4-3-3", slots: Array(11).fill(null) };
+}
+function inBuild() { return !rec.h1; }
+function inTw() { return !!(rec.h1 && !rec.h2 && room && room.league && Date.now() >= twOpenAt(room.league)); }
+function phaseOf() {
+  if (!rec.h1) return "draft";
+  if (rec.finishedAt) return "done";
+  if (!rec.h2 && room && room.league && Date.now() >= twOpenAt(room.league)) return "draft";
+  return "league";
+}
+function materialize() {
+  const old = room;
+  room = {
+    code: CODE, pl: true, players: [], hostId: null, phase: "draft", draftSec: 0, draftEndsAt: Infinity, mode: "pl",
+    league: null, doneAt: Infinity, touched: Date.now(), created: rec.season, specs: old ? old.specs : []
+  };
+  if (!rec.order) rec.managers.forEach(m => { const p = mkPlayer(m.name, false, m, old); p.ready = !!m.ready; room.players.push(p); });
+  else rec.order.forEach(k => {
+    const m = rec.managers.find(x => x.key === k), b = rec.bots && rec.bots.find(x => x.key === k);
+    room.players.push(mkPlayer(m ? m.name : b.name, !m, curSquad(k), old));
+  });
+  if (rec.h1) buildLeague();
+  room.phase = phaseOf();
+  if (room.phase === "draft") room.draftEndsAt = rec.h1 ? twCloseAt() : rec.start;
+  X.rooms.set(CODE, room);
+  // eski bağlantılar yeni odaya taşındı (aynı oyuncu kimliği); kimliği değişenler yeniden bağlanır
+  if (old) old.players.forEach(p => { if (!room.players.some(q => q.id === p.id)) p.res.forEach(r => { try { r.end(); } catch (e) { /* */ } }); });
+  return room;
+}
+function buildLeague() {
+  const tt = times(), L = { startAt: rec.start, matchMs: MATCH_MS, gapMs: GAP_MS, penLead: X.PEN_LEAD, penStep: X.PEN_STEP, matches: [] };
+  room.league = L;
+  const sqOf = (k, half) => (half === 2 ? rec.h2 : rec.h1)[k];
+  ROUNDS.forEach((ps, r) => {
+    let t = tt[r];
+    const half = r < HALF ? 1 : 2;
+    ps.forEach(([hi, ai], j) => {
+      if (half === 2 && !rec.h2) { L.matches.push({ h: hi, a: ai, s: t, ev: [], bl: [], sc: [0, 0], pend: true }); t += MATCH_MS + GAP_MS; return; }
+      const res = X.simulate(sqOf(rec.order[hi], half), sqOf(rec.order[ai], half), X.hashSeed("pl" + rec.season + ":" + rec.seed + ":" + r + ":" + j));
+      const m = { h: hi, a: ai, s: t, ev: res.ev, bl: res.blocks, sc: res.score, d: res.d, st: res.st };
+      if (half === 1) m.sq = [sqOf(rec.order[hi], 1).slots.slice(), sqOf(rec.order[ai], 1).slots.slice()];
+      L.matches.push(m); t = X.endOf(L, m) + GAP_MS;
+    });
+  });
+  if (!rec.h2) {
+    L.endAt = L.matches[L.matches.length - 1].s + MATCH_MS; L.champAt = L.endAt + 3000; L.champMs = 10000; L.tw = twOpenAt(L);
+    room.doneAt = Infinity; return;
+  }
+  // ikinci yarı da hazır: final (1. ve 2. eşit puanda biterse) bir sonraki maç saatinde
+  const n0 = L.matches.length;
+  X.finishLeague(room, MATCH_MS + GAP_MS, MATCH_MS);
+  if (L.matches.length > n0) {
+    const fm = L.matches[L.matches.length - 1], delta = tt[ROUNDS.length] - fm.s;
+    fm.s += delta; L.endAt += delta; L.champAt += delta; room.doneAt += delta;
+  }
+}
+
+/* ---------- kilitler ---------- */
+function botSquad(r) {   // orta seviye bot: 82-87 arası oyuncular (ortalama ~84-85)
+  const fs = D.FORM_NAMES, f = fs[Math.floor(r() * fs.length)], F = D.FORMATIONS[f], used = new Set(), slots = [];
+  F.slots.forEach(s => {
+    let c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(s.role, p) && p.ovr >= 82 && p.ovr <= 87);
+    if (!c.length) c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(s.role, p));
+    const p = c[Math.floor(r() * c.length)]; used.add(p.id); slots.push(p.id);
+  });
+  return { formation: f, slots };
+}
+function fillCheap(sq, r) {   // eksik kalan yerlere ucuz (76-82) oyuncu
+  const F = D.FORMATIONS[sq.formation], used = new Set(sq.slots.filter(x => x != null));
+  sq.slots = sq.slots.map((id, i) => {
+    if (id != null) return id;
+    let c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(F.slots[i].role, p) && p.ovr >= 76 && p.ovr <= 82);
+    if (!c.length) c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(F.slots[i].role, p));
+    const p = c[Math.floor(r() * c.length)]; used.add(p.id); return p.id;
+  });
+  return sq;
+}
+function lock() {
+  const r = X.rng(rec.seed >>> 0);
+  const humans = rec.managers.slice(0, TEAMS);
+  rec.bots = BOT_NAMES.slice(0, TEAMS - humans.length).map(n => Object.assign({ key: keyOf(n), name: n }, botSquad(r)));
+  rec.h1 = {};
+  humans.forEach(m => { rec.h1[m.key] = fillCheap({ formation: m.formation, slots: m.slots.slice() }, r); m.slots = rec.h1[m.key].slots.slice(); m.formation = rec.h1[m.key].formation; });
+  rec.bots.forEach(b => { rec.h1[b.key] = { formation: b.formation, slots: b.slots }; });
+  const keys = humans.map(m => m.key).concat(rec.bots.map(b => b.key));
+  for (let i = keys.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [keys[i], keys[j]] = [keys[j], keys[i]]; }
+  rec.order = keys;
+  bump();
+}
+function closeTw() {
+  const r = X.rng((rec.seed ^ 0x9e3779b9) >>> 0);
+  rec.h2 = {};
+  rec.order.forEach(k => {
+    const m = rec.managers.find(x => x.key === k);
+    rec.h2[k] = m ? fillCheap({ formation: m.formation, slots: m.slots.slice() }, r) : rec.h1[k];
+  });
+  bump();
+}
+
+/* ---------- dışa açık ---------- */
+function init(deps) {
+  X = deps;
+  rec = newRec(1, FAST ? Date.now() + Number(process.env.PL_START || 40) * 1000 : atTR(2026, 12, 24, 19));
+  materialize();
+  // Render ücretsiz planda 15 dk boşta kalınca uyur: lig sürerken sunucuyu uyanık tutmak için kendine küçük bir istek atar
+  const url = process.env.RENDER_EXTERNAL_URL;
+  if (url) setInterval(() => { fetch(url + "/api/ping").catch(() => { /* */ }); }, 10 * 60 * 1000);
+}
+function getRoom() { return room; }
+function tick(now) {
+  if (!room) return;
+  let changed = false;
+  if (!rec.h1 && now >= rec.start) { lock(); materialize(); changed = true; }
+  if (rec.h1 && !rec.h2 && room.phase === "league" && room.league && now >= twOpenAt(room.league)) { room.phase = "draft"; room.draftEndsAt = twCloseAt(); room.plTw = true; changed = true; }
+  if (rec.h1 && !rec.h2 && now >= twCloseAt()) { closeTw(); materialize(); changed = true; }
+  if (room.phase === "league" && now >= room.doneAt) { finish(now); changed = true; }
+  if (room.phase === "done" && now >= rec.finishedAt + (FAST ? 15000 : 30 * 60 * 1000)) { newSeason(now); changed = true; }
+  if (changed) X.broadcast(room);
+}
+function finish(now) {
+  const c = room.champ, p = c && room.players[c.i];
+  if (p) rec.champs.push({ season: rec.season, name: p.name, bot: !!p.bot, at: now, unbeaten: !!c.unbeaten, pts: c.pts });
+  rec.finishedAt = now; bump();
+  room.phase = "done";
+}
+function newSeason(now) {
+  const ms = rec.managers.map(m => ({ key: m.key, name: m.name, formation: "4-3-3", slots: Array(11).fill(null), ready: false }));
+  rec = newRec(rec.season + 1, nextStart(now), ms, rec.champs, rec.v + 1);
+  materialize();
+}
+function join(name) {
+  name = X.cleanName(name);
+  const key = keyOf(name);
+  let m = rec.managers.find(x => x.key === key);
+  if (!m) {
+    if (!inBuild()) return { spec: true };
+    if (rec.managers.length >= TEAMS) return { full: true };
+    m = { key, name, formation: "4-3-3", slots: Array(11).fill(null), ready: false };
+    rec.managers.push(m); bump(); materialize(); X.broadcast(room);
+  }
+  const p = room.players.find(x => x.id === "p" + crypto.createHash("sha1").update(key).digest("hex").slice(0, 8));
+  return p ? { code: CODE, id: p.id, token: p.token, name: m.name } : { spec: true };
+}
+function check(key, sq, idx, pid) {
+  const F = D.FORMATIONS[sq.formation];
+  if (!(idx >= 0 && idx < 11) || !D.PLAYERS[pid]) return "Geçersiz seçim";
+  if (!D.eligible(F.slots[idx].role, D.PLAYERS[pid])) return "Bu mevkide oynayamaz";
+  if (sq.slots.some((x, i) => x === pid && i !== idx)) return "Zaten kadronda";
+  const next = sq.slots.slice(); next[idx] = pid;
+  const empty = next.filter(x => x == null).length;   // boş yerler için en az 1 M€ ayrılır
+  if (left(key, next) - empty < 0) return "Bütçe yetmez";
+  return null;
+}
+function act(rm, me, body) {
+  const m = rec.managers.find(x => x.key === keyOf(me.name));
+  const editable = !rec.h1 || (room.phase === "draft" && !rec.h2);
+  switch (body.type) {
+    case "react": return X.reactAct(rm, me, body);
+    case "leave": return null;   // ligden çıkılmaz; sadece ana ekrana dönülür
+    case "formation": {
+      if (!m || !editable) return "Şu an değiştirilemez";
+      const sq = { formation: m.formation, slots: m.slots.slice(), coach: null };
+      X.B.changeFormation(sq, String(body.f));
+      m.formation = sq.formation; m.slots = sq.slots; m.ready = false; break;
+    }
+    case "pick": {
+      if (!m || !editable) return "Şu an değiştirilemez";
+      const idx = Number(body.slot), pid = Number(body.pid), err = check(m.key, m, idx, pid);
+      if (err) return err;
+      m.slots[idx] = pid; m.ready = false; break;
+    }
+    case "clear": {
+      if (!m || !editable) return "Şu an değiştirilemez";
+      const idx = Number(body.slot);
+      if (idx >= 0 && idx < 11) m.slots[idx] = null;
+      m.ready = false; break;
+    }
+    case "ready": {
+      if (!m || rec.h1) return "Şu an değiştirilemez";
+      if (body.v && m.slots.some(x => x == null)) return "Önce 11 oyuncuyu seç";
+      m.ready = !!body.v; break;
+    }
+    default: return "Bu işlem ligde yok";
+  }
+  bump();
+  const p = room.players.find(x => x.id === me.id);
+  if (p) { p.squad = { formation: m.formation, slots: m.slots.slice(), coach: null }; p.ready = m.ready; }
+  return null;
+}
+function viewExtra(me) {
+  const key = me && me.name ? keyOf(me.name) : "", m = rec.managers.find(x => x.key === key);
+  return {
+    season: rec.season, v: rec.v, start: rec.start, tw: room.phase === "draft" && !!rec.h1, until: room.draftEndsAt,
+    budget: D.PL_BUDGET, left: m ? left(key, m.slots) : null, h1: rec.h1 && rec.h1[key] ? rec.h1[key].slots : null,
+    managers: rec.managers.map(x => ({ name: x.name, ready: x.ready, filled: x.slots.filter(y => y != null).length })),
+    champs: rec.champs.slice(-20), mine: !!m
+  };
+}
+function summary() {
+  const tt = times();
+  return { season: rec.season, v: rec.v, start: rec.start, phase: room.phase, tw: room.phase === "draft" && !!rec.h1, until: room.draftEndsAt, end: tt[ROUNDS.length - 1],
+    managers: rec.managers.map(x => ({ name: x.name, ready: x.ready, filled: x.slots.filter(y => y != null).length })), champs: rec.champs, teams: TEAMS };
+}
+// telefon yedeği: kayıt hafifçe karıştırılarak verilir (kadrolar ilk maça kadar gizli kalsın diye düz metin değil)
+const MASK = "cl-lig";
+function pack(o) { const b = Buffer.from(JSON.stringify(o)); for (let i = 0; i < b.length; i++) b[i] ^= MASK.charCodeAt(i % MASK.length); return b.toString("base64"); }
+function unpack(s) { const b = Buffer.from(String(s), "base64"); for (let i = 0; i < b.length; i++) b[i] ^= MASK.charCodeAt(i % MASK.length); return JSON.parse(b.toString()); }
+function exportRec() { return { v: rec.v, season: rec.season, data: pack(rec) }; }
+function importRec(blob) {
+  try {
+    const r = unpack(blob.data);
+    if (!r || typeof r.v !== "number" || !Array.isArray(r.managers) || typeof r.season !== "number") return false;
+    if (r.season < rec.season || (r.season === rec.season && r.v <= rec.v)) return false;
+    rec = r; materialize(); X.broadcast(room);
+    return true;
+  } catch (e) { return false; }
+}
+
+module.exports = { _slotTimes: slotTimes, CODE, init, tick, join, act, viewExtra, summary, exportRec, importRec, getRoom, left, inTw: () => !!(room && room.phase === "draft" && rec.h1) };

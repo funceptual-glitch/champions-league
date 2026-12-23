@@ -961,7 +961,7 @@
           }
           gp.innerHTML = '<div class="card draw"><div class="mut">' + (nm2.final ? (L.matches.some(function (x) { return x.sf; }) ? "Yarı finallerin kazananları" : "1. ve 2. eşit puanda bitirdi") : nm2.sf ? "Lig bitti, ilk 4 eleme oynar" : "Sıradaki maç") + '</div><div class="gno">' + (nm2.final ? "FİNAL" : nm2.sf ? "YARI FİNAL" : (idx + 2) + " / " + L.matches.filter(function (x) { return !x.final && !x.sf; }).length) + '</div>' +
             '<div class="nm"><span style="color:' + T[nm2.h].color + '">' + esc(T[nm2.h].name) + '</span> – <span style="color:' + T[nm2.a].color + '">' + esc(T[nm2.a].name) + '</span></div>' +
-            '<div class="gcd">' + secs + '</div><div class="mut" style="margin-top:6px">Önceki maç: ' + esc(T[m.h].name) + " " + m.sc[0] + " – " + m.sc[1] + " " + esc(T[m.a].name) + "</div></div>";
+            (secs >= 120 ? '<div class="gcd gcl">' + (App.fmtLong ? App.fmtLong(secs * 1000) : secs) + '</div><div class="mut">' + (App.plWhen ? App.plWhen(nm2.s) : "") + "</div>" : '<div class="gcd">' + secs + "</div>") + '<div class="mut" style="margin-top:6px">Önceki maç: ' + esc(T[m.h].name) + " " + m.sc[0] + " – " + m.sc[1] + " " + esc(T[m.a].name) + "</div></div>";
         }
         drawPanel(false);
         return;
