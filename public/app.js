@@ -158,7 +158,7 @@
     var tabs = TABS.map(function (t) { return '<button class="' + (Ro.tab === t ? "on" : "") + '" data-rt="' + t + '">' + D.LABEL[t] + "</button>"; }).join("");
     var out;
     {
-      out = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Ro.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; }).map(function (p) {
+      out = D.PLAYERS.filter(function (p) { return !p.auc && p.pos.indexOf(Ro.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || a.price - b.price; }).map(function (p) {
         return '<div class="pc ro"><div class="nm">' + avatar(p) + p.flag + " " + esc(p.name) + "<small>" + tagsOf(p) + '</small></div><div class="ov">' + p.ovr + "</div>" +
           '<div class="st">' + statsHTML(p) + '</div><div class="pr">' + p.price + C + "</div></div>";
       }).join("");
@@ -455,7 +455,7 @@
       '<div class="row" style="margin-top:10px"><button class="sec sm sp" id="cp">Linki kopyala</button>' +
       (navigator.share ? '<button class="sec sm sp" id="sh">Paylaş</button>' : "") + '</div>' +
       '<p class="mut" style="word-break:break-all;margin:10px 0 0;text-align:center">' + esc(link) + '</p></div>' +
-      '<h2>Menajerler (' + s.players.length + '/10)</h2><div class="card"><ul class="plist">' + list + '</ul>' + hostUI + '</div>';
+      '<h2>Menajerler (' + s.players.length + '/' + (s.mode === "auction" ? 12 : 10) + ')</h2><div class="card"><ul class="plist">' + list + '</ul>' + hostUI + '</div>';
     if (host) { $("#mode").value = s.mode || "normal"; if ($("#dur")) $("#dur").value = String(s.draftSec); }
     $("#cp").onclick = function () {
       var ok = function () { toast("Link kopyalandı"); };
@@ -678,7 +678,7 @@
     // liste
     var out = "";
     {
-      var list = D.PLAYERS.filter(function (p) { return p.pos.indexOf(Dr.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || priceOf(a) - priceOf(b); });
+      var list = D.PLAYERS.filter(function (p) { return !p.auc && p.pos.indexOf(Dr.tab) >= 0; }).sort(function (a, b) { return b.ovr - a.ovr || priceOf(a) - priceOf(b); });
       out = list.map(function (p) {
         var inSq = sq.slots.indexOf(p.id) >= 0, idx = inSq ? -2 : targetSlot(sq, p);
         var ok = inSq || (idx >= 0 && !pickError(sq, idx, p));

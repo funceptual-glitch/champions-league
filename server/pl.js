@@ -19,7 +19,7 @@ const MATCH_MS = (FAST ? 3 : 40) * 1000;
 const GAP_MS = (FAST ? 0.5 : 5) * 1000;
 const SLOT_FAST = Number(process.env.PL_SLOT || 25) * 1000;   // hızlı testte maç saatleri arası
 const TEAMS = 14;
-const BOT_NAMES = ["Bot Aylin", "Bot Ece", "Bot Ozan", "Bot Mert", "Bot Deniz", "Bot Zeynep", "Bot Emre", "Bot Kaan", "Bot Selin", "Bot Burak", "Bot Elif", "Bot Can"];
+const BOT_NAMES = ["Bot Aylin", "Bot Ece", "Bot Ozan", "Bot Mert", "Bot Deniz", "Bot Zeynep", "Bot Emre", "Bot Kaan", "Bot Selin", "Bot Burak", "Bot Elif", "Bot Can", "Bot Defne", "Bot Arda"];
 const SALT = crypto.randomBytes(8).toString("hex");
 
 let X = null;          // server.js'den gelen yardımcılar
@@ -177,8 +177,8 @@ function buildLeague() {
 function botSquad(r) {   // orta seviye bot: 82-87 arası oyuncular (ortalama ~84-85)
   const fs = D.FORM_NAMES, f = fs[Math.floor(r() * fs.length)], F = D.FORMATIONS[f], used = new Set(), slots = [];
   F.slots.forEach(s => {
-    let c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(s.role, p) && p.ovr >= 82 && p.ovr <= 87);
-    if (!c.length) c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(s.role, p));
+    let c = D.PLAYERS.filter(p => !p.auc && !used.has(p.id) && D.eligible(s.role, p) && p.ovr >= 82 && p.ovr <= 87);
+    if (!c.length) c = D.PLAYERS.filter(p => !p.auc && !used.has(p.id) && D.eligible(s.role, p));
     const p = c[Math.floor(r() * c.length)]; used.add(p.id); slots.push(p.id);
   });
   return { formation: f, slots };
@@ -187,8 +187,8 @@ function fillCheap(sq, r) {   // eksik kalan yerlere ucuz (76-82) oyuncu
   const F = D.FORMATIONS[sq.formation], used = new Set(sq.slots.filter(x => x != null));
   sq.slots = sq.slots.map((id, i) => {
     if (id != null) return id;
-    let c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(F.slots[i].role, p) && p.ovr >= 76 && p.ovr <= 82);
-    if (!c.length) c = D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(F.slots[i].role, p));
+    let c = D.PLAYERS.filter(p => !p.auc && !used.has(p.id) && D.eligible(F.slots[i].role, p) && p.ovr >= 76 && p.ovr <= 82);
+    if (!c.length) c = D.PLAYERS.filter(p => !p.auc && !used.has(p.id) && D.eligible(F.slots[i].role, p));
     const p = c[Math.floor(r() * c.length)]; used.add(p.id); return p.id;
   });
   return sq;

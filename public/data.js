@@ -384,12 +384,30 @@
   P("Serhou Guirassy", "GUI", 187, "SF", 81, 73, 79, 69, 78, 44, 79);
   P("Benjamin Šeško", "SVN", 194, "SF", 80, 83, 77, 65, 76, 49, 80);
 
+  // ---- Açık artırma sürümleri: bu oyuncular açık artırma odalarında farklı mevki ve güçle çıkar.
+  // Sürüm listenin sonuna eklenir, mevcut oyuncu numaraları (Şampiyonlar Ligi kayıtları) değişmez.
+  // Asıl oyuncu (noAuc) açık artırmada çıkmaz; sürüm (auc) diğer modlarda ve ligde görünmez.
+  // st: hız, şut, pas, dripling, savunma, fizik
+  [["Arjen Robben", { tags: "SGK" }], ["Vinícius Júnior", { tags: "SLK" }], ["Zico", { tags: "OOS" }], ["Neymar", { tags: "SLK,OOS" }],
+   ["Süleyman Seba", { ovr: 86, st: [80, 87, 72, 81, 36, 76] }], ["Fatih Tekke", { ovr: 83, st: [77, 85, 70, 77, 34, 80] }],
+   ["Sergio Agüero", { ovr: 90, st: [90, 92, 78, 89, 33, 74] }]].forEach(function (m) {
+    var oi = -1;
+    list.forEach(function (x, k) { if (x.name === m[0] && !x.auc) oi = k; });
+    if (oi < 0) return;
+    var o = list[oi], c = {}, k;
+    for (k in o) c[k] = o[k];
+    if (m[1].tags) c.pos = m[1].tags.split(",").map(function (t) { return TAG[t.trim()]; });
+    if (m[1].ovr) c.ovr = m[1].ovr;
+    if (m[1].st) { c.pac = m[1].st[0]; c.sho = m[1].st[1]; c.pas = m[1].st[2]; c.dri = m[1].st[3]; c.def = m[1].st[4]; c.phy = m[1].st[5]; }
+    c.auc = true; c.base = oi; o.noAuc = true;
+    list.push(c);
+  });
 
   var PLAYERS = list.map(function (p, i) {
     p.id = i;
     p.price = price(p.ovr);
     p.flag = FLAG[p.nat] || "";
-    p.low = i >= BASE;   // düşük güçlü oyuncu: rastgele kadro ve bot kadrolarında kullanılmaz
+    p.low = p.auc ? false : i >= BASE;   // düşük güçlü oyuncu: rastgele kadro ve bot kadrolarında kullanılmaz (açık artırma sürümleri hariç)
     return p;
   });
 
@@ -470,7 +488,9 @@
   }
   var api = {
     BUDGET: BUDGET, PL_BUDGET: PL_BUDGET, plPrice: plPrice, MATCH_SEC: MATCH_SEC, GAP_SEC: GAP_SEC, LABEL: LABEL, LABEL_LONG: LABEL_LONG, ACCEPT: ACCEPT,
-    PLAYERS: PLAYERS, COACHES: COACHES, FORMATIONS: FORMATIONS, FORM_NAMES: Object.keys(FORM_ROWS),
+    PLAYERS: PLAYERS, COACHES: COACHES,
+    // oyuncu bu modda kullanılabilir mi (açık artırma sürümleri)
+    inMode: function (p, mode) { return mode === "auction" ? !p.noAuc : !p.auc; }, FORMATIONS: FORMATIONS, FORM_NAMES: Object.keys(FORM_ROWS),
     eligible: eligible, slug: slug, price: price, FLAG: FLAG
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

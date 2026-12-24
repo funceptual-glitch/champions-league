@@ -85,7 +85,7 @@ function randomSquad(r) {
       let rsv = 0;
       F.slots.forEach((sl, i) => { if (i !== idx && sq.slots[i] == null) rsv += strictMin[sl.role]; });
       const left = D.BUDGET - spent - rsv;
-      const c = D.PLAYERS.filter(p => !p.low && !used.has(p.id) && strictOk(F.slots[idx].role, p) && p.price <= left);
+      const c = D.PLAYERS.filter(p => !p.low && !p.auc && !used.has(p.id) && strictOk(F.slots[idx].role, p) && p.price <= left);
       if (!c.length) { ok = false; break; }
       const p = c[Math.floor(r() * c.length)];
       sq.slots[idx] = p.id; used.add(p.id); spent += p.price;
@@ -100,7 +100,7 @@ function randomSquad(r) {
 function gauss(r) { return (r() + r() + r() - 1.5) * 2; }
 
 // Eksik slotları doldurur. noise: botun hata payı (0 = en iyi, 4 = orta seviye)
-function fillSquad(sq, r, noise, spendVar) {
+function fillSquad(sq, r, noise, spendVar, mode) {
   const F = D.FORMATIONS[sq.formation];
   const used = new Set(sq.slots.filter(x => x != null));
   const prio = { ST: 5, AM: 4, RW: 4, LW: 4, CB: 3, CM: 3, DM: 2, RB: 2, LB: 2, RWB: 2, LWB: 2, GK: 3 };
@@ -113,11 +113,11 @@ function fillSquad(sq, r, noise, spendVar) {
     const left = D.BUDGET - cost(sq);
     const maxPrice = left - rsv;
     const share = (left / (remaining.length + 1)) * (1 - spendVar / 2 + r() * spendVar);
-    let cands = D.PLAYERS.filter(p => !p.low && !used.has(p.id) && D.eligible(role, p) && p.price <= maxPrice);
+    let cands = D.PLAYERS.filter(p => !p.low && D.inMode(p, mode) && !used.has(p.id) && D.eligible(role, p) && p.price <= maxPrice);
     let pool = cands.filter(p => p.price <= Math.max(share, roleMin[role]));
     if (!pool.length) pool = cands;
     pool.sort((a, b) => (b.ovr + gauss(r) * noise) - (a.ovr + gauss(r) * noise));
-    const pick = pool[0] || D.PLAYERS.filter(p => !used.has(p.id) && D.eligible(role, p)).sort((a, b) => a.price - b.price)[0];
+    const pick = pool[0] || D.PLAYERS.filter(p => D.inMode(p, mode) && !used.has(p.id) && D.eligible(role, p)).sort((a, b) => a.price - b.price)[0];
     sq.slots[idx] = pick.id; used.add(pick.id);
   });
   return sq;

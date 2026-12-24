@@ -62,12 +62,12 @@ function pickOffer(a, rd, n, rand) {
   if (rd.kind === "coach") {
     pool = D.COACHES.filter(c => !a.usedC.has(c.id)).map(c => ({ id: c.id, ovr: coachOvr(c) }));
   } else {
-    let list = D.PLAYERS.filter(p => !a.used.has(p.id) && B.strictOk(rd.role, p));
-    if (list.length < n) list = list.concat(D.PLAYERS.filter(p => !a.used.has(p.id) && !list.includes(p) && D.eligible(rd.role, p)));
+    let list = D.PLAYERS.filter(p => !p.noAuc && !a.used.has(p.id) && B.strictOk(rd.role, p));
+    if (list.length < n) list = list.concat(D.PLAYERS.filter(p => !p.noAuc && !a.used.has(p.id) && !list.includes(p) && D.eligible(rd.role, p)));
     if (list.length < n) {
       // mevkide yeterli oyuncu kalmadıysa (kalabalık odalarda): aynı hattan, sonra kalan herkesten tamamla
       const grp = GROUP[rd.role];
-      const rest = D.PLAYERS.filter(p => !a.used.has(p.id) && !list.includes(p));
+      const rest = D.PLAYERS.filter(p => !p.noAuc && !a.used.has(p.id) && !list.includes(p));
       const same = rest.filter(p => p.pos.some(x => GROUP[x] === grp));
       list = list.concat(shuffle(same, rand).concat(shuffle(rest.filter(p => !same.includes(p)), rand)).slice(0, n - list.length));
     }
@@ -80,7 +80,9 @@ function pickOffer(a, rd, n, rand) {
   // Yan yana gelenler arasında en az minGap güç farkı korunur (99'un yanına 95 gelmez).
   const len = pool.length, hi = pool[len - 1].ovr, lo = pool[0].ovr;
   const topGap = n >= 8 ? 2 : n >= 6 ? 3 : 4;
-  const wOf = (c) => FAVOR[D.PLAYERS[c.id] ? D.PLAYERS[c.id].name : ""] || 1;
+  // efsaneler (95+) daha sık gelir; 6 ve üstü kişide daha da sık
+  const LEG = n >= 6 ? 2.5 : 1.6;
+  const wOf = (c) => (FAVOR[D.PLAYERS[c.id] ? D.PLAYERS[c.id].name : ""] || 1) * (rd.kind !== "coach" && c.ovr >= 95 ? LEG : 1);
   const pickIn = (c) => {
     if (!c.length) return null;
     let tot = 0; c.forEach(x => { tot += wOf(x); });
@@ -176,7 +178,7 @@ function twFill(room, rand) {
   room.players.forEach(p => p.squad.slots.forEach((id, i) => {
     if (id != null) return;
     const role = F.slots[i].role;
-    const pool = D.PLAYERS.filter(x => !used.has(x.id) && D.eligible(role, x)).sort((x, y) => x.ovr - y.ovr).slice(0, 8);
+    const pool = D.PLAYERS.filter(x => !x.noAuc && !used.has(x.id) && D.eligible(role, x)).sort((x, y) => x.ovr - y.ovr).slice(0, 8);
     const pick = pool[Math.floor(rand() * pool.length)];
     if (pick) { p.squad.slots[i] = pick.id; used.add(pick.id); if (a.sold[p.id]) a.sold[p.id].fill = pick.id; }
   }));
@@ -518,4 +520,4 @@ function view(room, meId) {
   };
 }
 
-module.exports = { BUDGET, start, tick, bid, passCmd, view, startTransfer, swapCmd, sellCmd, twFill };
+module.exports = { _pickOffer: (a, rd, n, r) => pickOffer(a, rd, n, r), BUDGET, start, tick, bid, passCmd, view, startTransfer, swapCmd, sellCmd, twFill };
