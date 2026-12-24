@@ -1,8 +1,8 @@
 "use strict";
 /* ---------- Kalıcı lig ----------
-   12 takımlı, çift devreli, günlük takvimli lig. Herkes 100 M€ ile gizli kadro kurar; ilk maç saatinde kadrolar
+   14 takımlı, çift devreli, günlük takvimli lig. Herkes 100 M€ ile gizli kadro kurar; ilk maç saatinde kadrolar
    kilitlenir, eksikler orta seviye botlarla tamamlanır. Maçlar 12:00 ve 19:00'da oynanır (her seferinde bir hafta,
-   6 maç arka arkaya). İlk yarı bitince bir sonraki maç saatine kadar transfer penceresi açılır: kalan parayla alım,
+   7 maç arka arkaya). İlk yarı bitince bir sonraki maç saatine kadar transfer penceresi açılır: kalan parayla alım,
    satılan oyuncunun alış fiyatının %90'ı geri gelir.
 
    Kalıcılık: bütün lig küçük bir kayıtta (rec) durur. Maç sonuçları saklanmaz; aynı kadro ve aynı tohumla her
@@ -18,7 +18,7 @@ const TZ = 3 * 3600e3;                       // Türkiye saati (UTC+3)
 const MATCH_MS = (FAST ? 3 : 40) * 1000;
 const GAP_MS = (FAST ? 0.5 : 5) * 1000;
 const SLOT_FAST = Number(process.env.PL_SLOT || 25) * 1000;   // hızlı testte maç saatleri arası
-const TEAMS = 12;
+const TEAMS = 14;
 const BOT_NAMES = ["Bot Aylin", "Bot Ece", "Bot Ozan", "Bot Mert", "Bot Deniz", "Bot Zeynep", "Bot Emre", "Bot Kaan", "Bot Selin", "Bot Burak", "Bot Elif", "Bot Can"];
 const SALT = crypto.randomBytes(8).toString("hex");
 
@@ -44,7 +44,7 @@ function slotTimes(start, count) {
   }
   return out;
 }
-// çift devreli fikstür (daire yöntemi): 22 hafta x 6 maç
+// çift devreli fikstür (daire yöntemi): 26 hafta x 7 maç
 function roundsOf(n) {
   const t = [...Array(n).keys()], R = [];
   for (let r = 0; r < n - 1; r++) {
@@ -473,4 +473,4 @@ function importRec(blob) {
   } catch (e) { return false; }
 }
 
-module.exports = { _slotTimes: slotTimes, CODE, pushKey, pushSub, pushUnsub, _due: () => dueEvents(), init, tick, join, act, viewExtra, summary, exportRec, importRec, getRoom, left, inTw: () => !!(room && room.phase === "draft" && rec.h1) };
+module.exports = { _slotTimes: slotTimes, CODE, TEAMS, pushKey, pushSub, pushUnsub, _due: () => dueEvents(), init, tick, join, act, viewExtra, summary, exportRec, importRec, getRoom, left, inTw: () => !!(room && room.phase === "draft" && rec.h1) };

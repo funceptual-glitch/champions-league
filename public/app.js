@@ -322,8 +322,8 @@
         (build ? '<p class="mut" style="font-size:12px;margin:8px 0 0">İlk maç saatinde eksik kalan yerler orta seviye botlarla tamamlanır.</p>' : "") + "</div>" +
         '<div class="card"><h3 style="margin:0 0 6px">📜 Lig kuralları</h3><ul class="au-rules">' +
         "<li><b>Bütçe:</b> Herkese 100 M€. Oyuncu fiyatları güce göre (ör. 88 güç 8 M€, 95 güç 23 M€). Aynı oyuncu birden fazla takımda olabilir, diziliş serbest.</li>" +
-        "<li><b>Kadro kurma:</b> İlk maç saatine kadar istediğin kadar değiştirebilirsin. Kadrolar o saate kadar gizli; eksik kalan yerlere ucuz oyuncu girer, 12 takıma tamamlanmayan yerler orta seviye botlarla dolar.</li>" +
-        "<li><b>Maçlar:</b> Her gün 12:00 ve 19:00'da ligin bir haftası (6 maç) oynanır. Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
+        "<li><b>Kadro kurma:</b> İlk maç saatine kadar istediğin kadar değiştirebilirsin. Kadrolar o saate kadar gizli; eksik kalan yerlere ucuz oyuncu girer, 14 takıma tamamlanmayan yerler orta seviye botlarla dolar.</li>" +
+        "<li><b>Maçlar:</b> Her gün 12:00 ve 19:00'da ligin bir haftası (7 maç) oynanır. Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
         "<li><b>Maç primi:</b> Ev galibiyeti 1 M€, deplasman galibiyeti 2 M€, beraberlik 0,5 M€. Para maç biter bitmez eklenir; ilk yarının parası devre arası bütçene katılır.</li>" +
         "<li><b>Güç dengesi:</b> Takım gücü 11'in ortalaması. Güçlü takımın kazanma oranı: 1-2 fark %50, 2-3 fark %60, 3-4 fark %70, 4-5 fark %80, 5+ fark %90. 1'den az farkta maç tamamen açık.</li>" +
         "<li><b>Kırmızı kart:</b> Ligde daha seyrek çıkar ama cezası ağırdır: atılan oyuncu ne kadar iyiyse takım o maç o kadar zayıflar.</li>" +
