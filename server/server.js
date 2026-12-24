@@ -494,6 +494,13 @@ const server = http.createServer((req, res) => {
   if (pathname === "/api/ping") return send(res, 200, { ok: true });
   if (pathname === "/api/pl") return send(res, 200, PL.summary());
   if (pathname === "/api/pl/rec") return send(res, 200, PL.exportRec());
+  if (pathname === "/api/push/key") return send(res, 200, { key: PL.pushKey() });
+  if (pathname === "/api/push/sub" && req.method === "POST") {
+    return readBody(req, (err, b) => { const e = err ? "Geçersiz istek" : PL.pushSub(b && b.name, b && b.sub); send(res, e ? 400 : 200, e ? { error: e } : { ok: true }); });
+  }
+  if (pathname === "/api/push/unsub" && req.method === "POST") {
+    return readBody(req, (err, b) => { if (!err && b) PL.pushUnsub(String(b.endpoint || "")); send(res, 200, { ok: true }); });
+  }
   if (pathname === "/api/pl/sync" && req.method === "POST") {
     return readBody(req, (err, b) => send(res, 200, { ok: !err && PL.importRec(b || {}) }));
   }

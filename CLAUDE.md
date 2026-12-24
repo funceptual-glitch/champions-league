@@ -10,6 +10,8 @@
 - `rec` yapısını geriye uyumsuz değiştirme: alan silme/yeniden adlandırma yok; yeni alanlar eklenir ve eski kayıtta
   yoksa varsayılan değerle çalışılır. Kayıt sürümü geri alınmaz.
 - Sunucu yeni açıldığında 10 dakika boyunca kilit/geçiş yapılmaz (telefonlardan kayıt beklenir).
+- Telefon bildirimleri (`server/push.js`, sadece Şampiyonlar Ligi): `rec.push` (abonelikler), `rec.vapid` (sunucu anahtarı,
+  birleştirmede eskisi kazanır), `rec.pn` (gönderilenler). Maçtan 10 dk önce, transfer açılınca, kapanmadan 1 saat önce.
 - Güncellemeleri lig maç saatlerinde (12:00 ve 19:00 Türkiye saati, ~10 dakika) gönderme.
 
 ## Çalışma kuralları (kullanıcıdan)

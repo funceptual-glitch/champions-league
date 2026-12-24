@@ -237,6 +237,64 @@
       .then(function (r) { if (r && r.token) start(Object.assign(r, { pl: true, name: r.name || name })); else leave(r && r.error ? r.error : "Lige bağlanılamadı"); })
       .catch(function (e) { if (e && e.message && e.message !== "Failed to fetch") leave(e.message); else setTimeout(function () { plRejoin(name); }, 3000); });
   }
+  /* ---------- telefon bildirimleri (Android: Chrome; iPhone: ana ekrana eklenmiş uygulama, iOS 16.4+) ---------- */
+  var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  function isStandalone() { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function pushOK() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+  function u8(s) { var b = atob((s + "===".slice((s.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/")), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+  function b64u(buf) { var a = new Uint8Array(buf), s = ""; for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function pushReg() { return navigator.serviceWorker.register("/sw.js").then(function () { return navigator.serviceWorker.ready; }); }
+  // aboneliği kur ya da tazele; sunucu anahtarı değiştiyse yeniden abone olur. ask: kullanıcı dokundu (izin sorulabilir)
+  function pushSubscribe(name, ask) {
+    return fetch("/api/push/key", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (k) {
+      return pushReg().then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (s) {
+          var cur = s && s.options && s.options.applicationServerKey;
+          if (s && cur && b64u(cur) !== k.key) return s.unsubscribe().then(function () { return null; });
+          return s;
+        }).then(function (s) {
+          if (s) return s;
+          if (!ask && Notification.permission !== "granted") return null;
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(k.key) });
+        });
+      });
+    }).then(function (s) {
+      if (!s) return null;
+      var j = s.toJSON();
+      return post("/api/push/sub", { name: name, sub: { endpoint: j.endpoint, keys: j.keys } }).then(function () { return s; });
+    });
+  }
+  function pushCard(name) {
+    var el = $("#plpush"); if (!el) return;
+    var head = '<h3 style="margin:0 0 6px">🔔 Bildirimler</h3><p class="mut" style="font-size:13px;margin:0 0 10px">Maçından 10 dakika önce, transfer penceresi açılınca ve kapanmadan 1 saat önce telefonuna haber gelir.</p>';
+    var draw = function (body) { if ($("#plpush")) $("#plpush").innerHTML = head + body; };
+    if (!pushOK()) {
+      if (IOS && !isStandalone()) draw('<ol class="au-rules" style="margin:0;padding-left:18px"><li>Bu sayfayı <b>Safari</b>\'de aç.</li><li>Alttaki <b>Paylaş</b> düğmesine (□↑) dokun.</li><li><b>Ana Ekrana Ekle</b>\'yi seç.</li><li>Ana ekrandaki <b>Champions</b> simgesinden oyunu aç, aynı takma adla gir ve buradan <b>Bildirimleri aç</b>\'a dokun.</li></ol><p class="mut" style="font-size:12px;margin:8px 0 0">iPhone bildirimleri yalnızca ana ekrana eklenen uygulamada çalışır (iOS 16.4 ve üstü).</p>');
+      else if (IOS) draw('<p class="mut" style="margin:0">Bildirimler için iOS 16.4 veya üstü gerekiyor. Ayarlar → Genel → Yazılım Güncelleme.</p>');
+      else draw('<p class="mut" style="margin:0">Bu tarayıcı bildirim desteklemiyor. Oyunu <b>Chrome</b> ile aç.</p>');
+      return;
+    }
+    if (Notification.permission === "denied") { draw('<p class="mut" style="margin:0">Bildirim izni kapalı. Telefon ayarlarından bu uygulamaya (ya da tarayıcıda bu siteye) bildirim izni ver, sonra sayfayı yenile.</p>'); return; }
+    pushReg().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      if (s && Notification.permission === "granted") {
+        draw('<div class="row" style="justify-content:space-between;align-items:center"><b style="color:var(--acc)">✓ Bildirimler açık</b><button class="sec sm" id="pushoff">Kapat</button></div>');
+        $("#pushoff").onclick = function () {
+          var ep = s.endpoint;
+          s.unsubscribe().catch(function () { /* */ }).then(function () { return post("/api/push/unsub", { endpoint: ep }); }).catch(function () { /* */ }).then(function () { toast("Bildirimler kapatıldı"); pushCard(name); });
+        };
+        return;
+      }
+      draw('<button class="wide" id="pushon">🔔 Bildirimleri aç</button>');
+      $("#pushon").onclick = function () {
+        var b = $("#pushon"); b.disabled = true; b.textContent = "Açılıyor…";
+        var ask = Notification.permission === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
+        Promise.resolve(ask).then(function (p) {
+          if (p !== "granted") { toast("Bildirim izni verilmedi"); pushCard(name); return; }
+          return pushSubscribe(name, true).then(function (sub) { toast(sub ? "Bildirimler açıldı 🔔" : "Bildirimler açılamadı"); pushCard(name); });
+        }).catch(function (e) { toast(e && e.message ? e.message : "Bildirimler açılamadı"); pushCard(name); });
+      };
+    }).catch(function () { draw('<p class="mut" style="margin:0">Bildirimler şu an kurulamadı, sayfayı yenileyip tekrar dene.</p>'); });
+  }
   function renderPL() {
     document.body.classList.remove("home");
     app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="plback">← Ana ekran</button></div><div class="card"><p class="mut">Lig yükleniyor…</p></div>';
@@ -259,6 +317,7 @@
         '<label for="pln">Takma adın</label><input id="pln" maxlength="14" autocomplete="off" value="' + esc(nick) + '">' +
         '<button class="wide" id="plgo" style="margin-top:10px">' + btn + "</button>" +
         '<p class="mut" style="font-size:12px;margin:8px 0 0">Aynı takma adla her girişinde kendi takımına ulaşırsın.</p></div>' +
+        (mine ? '<div class="card" id="plpush"></div>' : "") +
         '<div class="card"><h3 style="margin:0 0 8px">Menajerler (' + d.managers.length + "/" + d.teams + ')</h3><div class="chips">' + mg + "</div>" +
         (build ? '<p class="mut" style="font-size:12px;margin:8px 0 0">İlk maç saatinde eksik kalan yerler orta seviye botlarla tamamlanır.</p>' : "") + "</div>" +
         '<div class="card"><h3 style="margin:0 0 6px">📜 Lig kuralları</h3><ul class="au-rules">' +
@@ -274,6 +333,11 @@
         "<li><b>Giriş:</b> Aynı takma adla her girişinde kendi takımına ulaşırsın.</li></ul></div>" +
         '<div class="card"><h3 style="margin:0 0 6px">🏆 Lig şampiyonları</h3>' + (ch ? '<ul class="chl">' + ch + "</ul>" : '<p class="mut">İlk şampiyon bu sezon belli olacak.</p>') + "</div>";
       $("#plback").onclick = renderHome;
+      if (mine) {
+        pushCard(nick);
+        // izin daha önce verildiyse abonelik sessizce tazelenir (sunucu anahtarı değiştiyse yeniden kurulur)
+        if (pushOK() && Notification.permission === "granted") pushSubscribe(nick, false).catch(function () { /* */ });
+      }
       if (build) {   // canlı geri sayım
         var cdT = setInterval(function () {
           var el = $("#plcd"); if (!el) { clearInterval(cdT); return; }

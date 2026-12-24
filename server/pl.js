@@ -10,6 +10,7 @@
    sunucu sıfırlanırsa (Render uykusu, güncelleme) ilk açan telefon kaydı geri yükler, en yüksek sürüm kazanır. */
 const crypto = require("crypto");
 const D = require("../public/data.js");
+const P = require("./push.js");
 
 const CODE = "LIG";
 const FAST = process.env.CL_FAST === "1";
@@ -214,6 +215,115 @@ function closeTw() {
   bump();
 }
 
+/* ---------- telefon bildirimleri ----------
+   Kayda yalnızca yeni alanlar eklenir (eski kayıtlarda yoksa boş sayılır): push (abonelikler), vapid (sunucu anahtarı),
+   pn (gönderilmiş bildirimler, iki kez gitmesin). Hepsi lig kaydıyla telefonlara yedeklenir; sunucu yeniden başlasa da kaybolmaz. */
+const MIN = 60 * 1000;
+const PRE = FAST ? 4000 : 10 * MIN;            // maçtan ne kadar önce
+const TWC = FAST ? 6000 : 60 * MIN;            // transfer kapanmadan ne kadar önce
+const SUBJ = process.env.RENDER_EXTERNAL_URL || "mailto:cl@example.com";
+const hhmm = t => { const d = new Date(t + TZ); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
+// saat eki: 19:00'da, 12:00'de, 19:03'te (okunan son sayıya göre)
+const ATE = t => { const d = new Date(t + TZ), mi = d.getUTCMinutes(), n = mi || d.getUTCHours();
+  const last = n % 10 ? n % 10 : n % 100 || 0, E = { 0: "da", 1: "de", 2: "de", 3: "te", 4: "te", 5: "te", 6: "da", 7: "de", 8: "de", 9: "da", 10: "da", 20: "de", 30: "da", 40: "ta", 50: "de" };
+  return hhmm(t) + "'" + (E[last] || "da"); };
+function vapid() {
+  if (!rec.vapid) { rec.vapid = P.genKeys(); bump(); }
+  return rec.vapid;
+}
+function pushKey() { return P.pubKey(vapid()); }
+function pushSub(name, sub) {
+  const key = keyOf(X.cleanName(name));
+  if (!rec.managers.some(m => m.key === key)) return "Önce lige katıl";
+  const ep = sub && String(sub.endpoint || ""), k = sub && sub.keys || {};
+  if (!/^https:\/\//.test(ep) || ep.length > 1000 || typeof k.p256dh !== "string" || typeof k.auth !== "string" || k.p256dh.length > 200 || k.auth.length > 100) return "Geçersiz abonelik";
+  rec.push = rec.push || {};
+  const old = rec.push[ep];
+  if (old && old.k === key && old.p === k.p256dh && old.a === k.auth) return null;   // zaten kayıtlı
+  rec.push[ep] = { k: key, p: k.p256dh, a: k.auth, at: Date.now() };
+  // kişi başı en fazla 4 cihaz (en eskisi düşer)
+  const mine = Object.keys(rec.push).filter(e => rec.push[e].k === key).sort((a, b) => rec.push[b].at - rec.push[a].at);
+  mine.slice(4).forEach(e => delete rec.push[e]);
+  bump();
+  deliver(ep, { title: "🔔 Bildirimler açık", body: "Maçlarından 10 dakika önce ve transfer penceresinde haber vereceğiz.", tag: "hello" });
+  return null;
+}
+function pushUnsub(endpoint) {
+  if (rec.push && rec.push[endpoint]) { delete rec.push[endpoint]; bump(); }
+}
+function deliver(ep, payload) {
+  const s = rec.push && rec.push[ep];
+  if (!s || !rec.vapid) return;
+  P.send(rec.vapid, { endpoint: ep, p256dh: s.p, auth: s.a }, Object.assign({ url: "/" }, payload), SUBJ).then(code => {
+    if ((code === 404 || code === 410) && rec.push && rec.push[ep]) { delete rec.push[ep]; bump(); }   // cihaz aboneliği bitirmiş
+  });
+}
+function notify(keys, mk) {   // mk(key) → bildirim (ya da null)
+  if (!rec.push || !rec.vapid) return;
+  Object.keys(rec.push).forEach(ep => { const s = rec.push[ep]; if (!keys.includes(s.k)) return; const n = mk(s.k); if (n) deliver(ep, n); });
+}
+function preMatch(r, id) {
+  const humans = rec.managers.map(m => m.key);
+  if (!rec.order) {   // ilk hafta: eşleşmeler kilitte belli olur
+    notify(humans, k => {
+      const m = rec.managers.find(x => x.key === k), n = m.slots.filter(x => x != null).length;
+      return { title: "⚽ Şampiyonlar Ligi 10 dakika sonra başlıyor", body: "Kadrolar " + ATE(rec.start) + " kilitleniyor. " + (m.ready ? "Kadron hazır, bol şans!" : "Kadronu kontrol et (" + n + "/11)" + (n < 11 ? ", eksik yerlere ucuz oyuncu girer." : ", hazır tuşuna bas.")), tag: id };
+    });
+    return;
+  }
+  const L = room.league, per = TEAMS / 2;
+  notify(humans, k => {
+    const ti = rec.order.indexOf(k), m = L.matches.slice(r * per, r * per + per).find(x => x.h === ti || x.a === ti);
+    if (!m) return null;
+    const op = room.players[m.h === ti ? m.a : m.h];
+    return { title: "⚽ " + (r + 1) + ". hafta 10 dakika sonra", body: "Rakibin: " + (op ? op.name : "?") + " (" + (m.h === ti ? "iç saha" : "deplasman") + ") · Maçın " + ATE(m.s), tag: id };
+  });
+}
+function dueEvents() {
+  const tt = times(), ev = [], L = room && room.league;
+  ROUNDS.forEach((_, r) => ev.push({ id: "m" + r, at: tt[r] - PRE, until: tt[r], run: id => preMatch(r, id) }));
+  const fm = L && L.matches.find(m => m.final);
+  if (fm) ev.push({ id: "f", at: fm.s - PRE, until: fm.s, run: id => notify(rec.managers.map(m => m.key), k => {
+    const ti = rec.order.indexOf(k), a = room.players[fm.h], b = room.players[fm.a];
+    return { title: "🏆 Final 10 dakika sonra!", body: (fm.h === ti || fm.a === ti) ? "Şampiyonluk maçı: rakibin " + (fm.h === ti ? b : a).name + ". Bol şans!" : a.name + " – " + b.name + " şampiyonluk için oynuyor.", tag: id };
+  }) });
+  if (L && rec.h1 && !rec.h2) {
+    const o = twOpenAt(L), c = twCloseAt();
+    ev.push({ id: "two", at: o, until: Math.min(o + 30 * MIN, c), run: id => notify(rec.managers.map(m => m.key), k => {
+      const m = rec.managers.find(x => x.key === k);
+      return { title: "🔁 Transfer penceresi açıldı", body: "Kapanış " + hhmm(c + (FAST ? 0 : MIN)) + ". Bütçen: " + String(left(k, m.slots)).replace(".", ",") + " M€. Satılan oyuncunun %90'ı geri gelir.", tag: id };
+    }) });
+    ev.push({ id: "twc", at: c - TWC, until: c, run: id => notify(rec.managers.map(m => m.key), () => ({ title: "⏳ Transfer penceresi 1 saat sonra kapanıyor", body: "Son değişikliklerini yap, " + ATE(c + (FAST ? 0 : MIN)) + " ikinci yarı başlıyor.", tag: id })) });
+  }
+  return ev;
+}
+let pushAt = 0;
+function pushTick(now) {
+  if (now - pushAt < (FAST ? 500 : 5000)) return;
+  pushAt = now;
+  if (!rec.push || !Object.keys(rec.push).length) return;
+  rec.pn = rec.pn || [];
+  dueEvents().forEach(e => {
+    const id = rec.season + ":" + e.id;
+    if (now < e.at || now >= e.until || rec.pn.includes(id)) return;
+    rec.pn.push(id); if (rec.pn.length > 40) rec.pn = rec.pn.slice(-40);
+    bump();
+    try { e.run(id); } catch (err) { console.error("bildirim", e.id, err && err.message); }
+  });
+}
+// iki kayıttaki bildirim verisi birleşir: abonelikler (uç noktaya göre, yenisi kazanır), anahtar (eskisi kazanır:
+// cihazlar ona abone), gönderilenler (birleşim). Hedef kayıt değiştiyse true.
+function mergePush(dst, src) {
+  let ch = false;
+  if (src.vapid && (!dst.vapid || (src.vapid.at || 0) < (dst.vapid.at || 0))) { dst.vapid = src.vapid; ch = true; }
+  if (src.push) {
+    dst.push = dst.push || {};
+    Object.keys(src.push).forEach(ep => { const a = src.push[ep], b = dst.push[ep]; if (!b || a.at > b.at) { dst.push[ep] = a; ch = true; } });
+  }
+  if (src.pn) { dst.pn = dst.pn || []; src.pn.forEach(x => { if (!dst.pn.includes(x)) { dst.pn.push(x); ch = true; } }); }
+  return ch;
+}
+
 /* ---------- dışa açık ---------- */
 function init(deps) {
   X = deps;
@@ -231,6 +341,7 @@ function tick(now) {
   // güvence: sunucu yeni açıldıysa (güncelleme/uyku) kayıt telefonlardan gelene kadar hiçbir kilit ya da geçiş yapılmaz.
   // Böylece boş bir kayıtla lig yeniden başlatılmaz; ilk açan telefon gerçek ligi geri yükler.
   if (fresh && now - bootAt < GRACE) return;
+  pushTick(now);
   if (!rec.h1 && now >= rec.start) { lock(); materialize(); changed = true; }
   if (rec.h1 && !rec.h2 && room.phase === "league" && room.league && now >= twOpenAt(room.league)) { room.phase = "draft"; room.draftEndsAt = twCloseAt(); room.plTw = true; changed = true; }
   if (rec.h1 && !rec.h2 && now >= twCloseAt()) { closeTw(); materialize(); changed = true; }
@@ -246,7 +357,9 @@ function finish(now) {
 }
 function newSeason(now) {
   const ms = rec.managers.map(m => ({ key: m.key, name: m.name, formation: "4-3-3", slots: Array(11).fill(null), ready: false }));
+  const keep = { push: rec.push, vapid: rec.vapid, pn: rec.pn };
   rec = newRec(rec.season + 1, nextStart(now), ms, rec.champs, rec.v + 1);
+  Object.keys(keep).forEach(k => { if (keep[k]) rec[k] = keep[k]; });
   materialize();
 }
 function join(name) {
@@ -341,7 +454,7 @@ function importRec(blob) {
     const r = unpack(blob.data);
     if (!r || typeof r.v !== "number" || !Array.isArray(r.managers) || typeof r.season !== "number") return false;
     if (r.season < rec.season) return false;
-    if (r.season > rec.season) { rec = r; fresh = false; materialize(); X.broadcast(room); return true; }
+    if (r.season > rec.season) { mergePush(r, rec); rec = r; fresh = false; materialize(); X.broadcast(room); return true; }
     const stage = x => (x.finishedAt ? 3 : x.h2 ? 2 : x.h1 ? 1 : 0);
     const useR = stage(r) > stage(rec) || (stage(r) === stage(rec) && r.v > rec.v);
     const base = useR ? r : rec, other = useR ? rec : r;
@@ -351,6 +464,7 @@ function importRec(blob) {
       if (o && newer(o, m)) { changed = true; return o; }
       return m;
     });
+    if (mergePush(base, other)) changed = true;
     if (!base.h1) other.managers.forEach(o => { if (!ms.some(m => m.key === o.key) && ms.length < TEAMS) { ms.push(o); changed = true; } });
     if (!changed) return false;
     base.managers = ms; base.v = Math.max(r.v, rec.v) + 1;
@@ -359,4 +473,4 @@ function importRec(blob) {
   } catch (e) { return false; }
 }
 
-module.exports = { _slotTimes: slotTimes, CODE, init, tick, join, act, viewExtra, summary, exportRec, importRec, getRoom, left, inTw: () => !!(room && room.phase === "draft" && rec.h1) };
+module.exports = { _slotTimes: slotTimes, CODE, pushKey, pushSub, pushUnsub, _due: () => dueEvents(), init, tick, join, act, viewExtra, summary, exportRec, importRec, getRoom, left, inTw: () => !!(room && room.phase === "draft" && rec.h1) };
