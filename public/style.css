@@ -461,3 +461,4 @@ body.lgshake #au { animation: lgsh .6s ease-out; }
 .gcd.gcl { font-size: 42px; }
 .plcd { margin: 10px 0 4px; padding: 10px; border-radius: 12px; background: #0d1430; border: 1px solid var(--line); text-align: center; }
 .plcd small { display: block; color: var(--mut); font-size: 12px; } .plcd b { font: 800 34px/1.1 var(--fd); color: var(--acc); letter-spacing: 1px; }
+#av .avn { display: block; font-size: 11px; color: var(--mut); font-weight: 600; }

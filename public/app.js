@@ -225,7 +225,7 @@
   function plSync() {   // sunucu sıfırlandıysa telefondaki kayıt geri yüklenir
     return fetch("/api/pl", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
       var loc = plLocal();
-      if (loc && (loc.season > d.season || (loc.season === d.season && loc.v > d.v))) {
+      if (loc && (loc.season > d.season || (loc.season === d.season && loc.v !== d.v))) {   // farklıysa gönder; sunucu menajer menajer birleştirir
         return post("/api/pl/sync", loc).then(function () { return fetch("/api/pl", { cache: "no-store" }).then(function (r) { return r.json(); }); });
       }
       if (d.v) plKeep(d);
@@ -581,7 +581,9 @@
     }
     $("#ct").textContent = filled + "/11";
     var ps = sq.slots.filter(function (x) { return x != null; });
-    $("#av").textContent = ps.length ? Math.round(ps.reduce(function (a, id) { return a + D.PLAYERS[id].ovr; }, 0) / ps.length) : "–";
+    var avg = ps.length ? ps.reduce(function (a, id) { return a + D.PLAYERS[id].ovr; }, 0) / ps.length : 0;
+    if (isPL()) $("#av").innerHTML = ps.length ? avg.toFixed(1).replace(".", ",") + (ps.length < 11 ? '<small class="avn">' + ps.length + "/11</small>" : "") : "–";   // ligde maçlar bu değerle hesaplanır
+    else $("#av").textContent = ps.length ? Math.round(avg) : "–";
     $("#forms").innerHTML = D.FORM_NAMES.map(function (n) { return '<button class="' + (n === sq.formation ? "on" : "sec") + '" data-f="' + n + '">' + n + "</button>"; }).join("");
     $("#others").innerHTML = s.players.filter(function (p) { return p.id !== s.you; }).map(function (p) {
       return '<span class="chip ' + (p.ready ? "ok" : "") + '">' + (p.ready ? "✓ " : "") + esc(p.name) + (p.ready || p.bot ? "" : " " + p.filled + "/11") + "</span>";

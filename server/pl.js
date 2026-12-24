@@ -303,6 +303,7 @@ function act(rm, me, body) {
     }
     default: return "Bu işlem ligde yok";
   }
+  m.mv = (m.mv || 0) + 1; m.at = Date.now();   // menajer bazında sürüm: yedek birleştirirken en son değişiklik kazanır
   bump();
   const p = room.players.find(x => x.id === me.id);
   if (p) { p.squad = { formation: m.formation, slots: m.slots.slice(), coach: null }; p.ready = m.ready; }
@@ -327,12 +328,33 @@ const MASK = "cl-lig";
 function pack(o) { const b = Buffer.from(JSON.stringify(o)); for (let i = 0; i < b.length; i++) b[i] ^= MASK.charCodeAt(i % MASK.length); return b.toString("base64"); }
 function unpack(s) { const b = Buffer.from(String(s), "base64"); for (let i = 0; i < b.length; i++) b[i] ^= MASK.charCodeAt(i % MASK.length); return JSON.parse(b.toString()); }
 function exportRec() { return { v: rec.v, season: rec.season, data: pack(rec) }; }
+// Telefondan gelen kayıt sunucudakiyle birleştirilir: lig durumu (kilit, devre arası) en ilerideki kayıttan alınır,
+// her menajerin kadrosu ise iki kayıttan hangisinde daha yeniyse oradan alınır. Böylece kimsenin değişikliği kaybolmaz.
+function newer(a, b) {   // a menajer kaydı b'den yeni mi?
+  const k = x => [x.mv || 0, x.at || 0, x.ready ? 1 : 0, x.slots.filter(y => y != null).length];
+  const ka = k(a), kb = k(b);
+  for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] > kb[i];
+  return false;
+}
 function importRec(blob) {
   try {
     const r = unpack(blob.data);
     if (!r || typeof r.v !== "number" || !Array.isArray(r.managers) || typeof r.season !== "number") return false;
-    if (r.season < rec.season || (r.season === rec.season && r.v <= rec.v)) return false;
-    rec = r; fresh = false; materialize(); X.broadcast(room);
+    if (r.season < rec.season) return false;
+    if (r.season > rec.season) { rec = r; fresh = false; materialize(); X.broadcast(room); return true; }
+    const stage = x => (x.finishedAt ? 3 : x.h2 ? 2 : x.h1 ? 1 : 0);
+    const useR = stage(r) > stage(rec) || (stage(r) === stage(rec) && r.v > rec.v);
+    const base = useR ? r : rec, other = useR ? rec : r;
+    let changed = useR;
+    const ms = base.managers.map(m => {
+      const o = other.managers.find(x => x.key === m.key);
+      if (o && newer(o, m)) { changed = true; return o; }
+      return m;
+    });
+    if (!base.h1) other.managers.forEach(o => { if (!ms.some(m => m.key === o.key) && ms.length < TEAMS) { ms.push(o); changed = true; } });
+    if (!changed) return false;
+    base.managers = ms; base.v = Math.max(r.v, rec.v) + 1;
+    rec = base; fresh = false; materialize(); X.broadcast(room);
     return true;
   } catch (e) { return false; }
 }
