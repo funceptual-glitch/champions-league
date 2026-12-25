@@ -311,7 +311,7 @@
       var st = build ? "Kadro kurma açık · İlk maç <b>" + plWhen(d.start) + '</b><div class="plcd"><small>Kadro kurmanın bitmesine</small><b id="plcd">' + fmtClock(d.start - now) + "</b></div>"
         : d.tw ? "Devre arası transfer açık · Kapanış <b>" + plWhen(d.until) + "</b>"
         : d.phase === "done" ? "Sezon bitti · Yeni sezon birazdan açılacak"
-        : "Lig sürüyor · Maçlar her gün <b>12:00</b> ve <b>19:00</b> · Son hafta " + plWhen(d.end);
+        : "Lig sürüyor · Maçlar her gün <b>12:00</b>, <b>15:00</b> ve <b>19:00</b> · Son hafta " + plWhen(d.end);
       var btn = mine ? "Ligime gir" : build ? (d.managers.length >= d.teams ? "Lig dolu · İzle" : "Lige katıl") : "Ligi izle";
       var mg = d.managers.map(function (m) { return '<span class="chip ' + (m.ready ? "ok" : "") + '">' + (m.ready ? "✓ " : "") + esc(m.name) + (build && !m.ready ? " " + m.filled + "/11" : "") + "</span>"; }).join("") || '<span class="mut">Henüz kimse katılmadı</span>';
       var ch = d.champs.slice().reverse().map(function (c) {
