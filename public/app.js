@@ -295,6 +295,11 @@
       };
     }).catch(function () { draw('<p class="mut" style="margin:0">Bildirimler şu an kurulamadı, sayfayı yenileyip tekrar dene.</p>'); });
   }
+  // saat eki: 19:00'da, 12:00'de, 15:00'te, 11:59'da
+  function plAt(t) { var x = plDay(t), m = /(\d\d):(\d\d)$/.exec(x), n = m ? (+m[2] || +m[1]) : 0, l = n % 10 || n % 100 || 0;
+    var E = { 0: "da", 1: "de", 2: "de", 3: "te", 4: "te", 5: "te", 6: "da", 7: "de", 8: "de", 9: "da", 10: "da", 20: "de", 30: "da", 40: "ta", 50: "de" };
+    return x + "'" + (E[l] || "da"); }
+  function plDay(t) { return new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }); }
   function renderPL() {
     document.body.classList.remove("home");
     app.innerHTML = '<div style="margin:0 0 8px"><button class="sec sm" id="plback">← Ana ekran</button></div><div class="card"><p class="mut">Lig yükleniyor…</p></div>';
@@ -323,12 +328,12 @@
         '<div class="card"><h3 style="margin:0 0 6px">📜 Lig kuralları</h3><ul class="au-rules">' +
         "<li><b>Bütçe:</b> Herkese 100 M€. Oyuncu fiyatları güce göre (ör. 88 güç 8 M€, 95 güç 23 M€). Aynı oyuncu birden fazla takımda olabilir, diziliş serbest.</li>" +
         "<li><b>Kadro kurma:</b> İlk maç saatine kadar istediğin kadar değiştirebilirsin. Kadrolar o saate kadar gizli; eksik kalan yerlere ucuz oyuncu girer, 14 takıma tamamlanmayan yerler orta seviye botlarla dolar.</li>" +
-        "<li><b>Maçlar:</b> Her gün 12:00 ve 19:00'da ligin bir haftası (7 maç) oynanır. Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
+        "<li><b>Maçlar:</b> Her gün 12:00, 15:00 ve 19:00'da ligin bir haftası (7 maç) oynanır." + (d.end ? " Son hafta: " + plDay(d.end) + "." : "") + " Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
         "<li><b>Maç primi:</b> Ev galibiyeti 1 M€, deplasman galibiyeti 2 M€, beraberlik 0,5 M€. Para maç biter bitmez eklenir; ilk yarının parası devre arası bütçene katılır.</li>" +
         "<li><b>Güç dengesi:</b> Takım gücü 11'in ortalaması. Güçlü takımın kazanma oranı: 1-2 fark %50, 2-3 fark %60, 3-4 fark %70, 4-5 fark %80, 5+ fark %90. 1'den az farkta maç tamamen açık.</li>" +
         "<li><b>Kırmızı kart:</b> Ligde daha seyrek çıkar ama cezası ağırdır: atılan oyuncu ne kadar iyiyse takım o maç o kadar zayıflar.</li>" +
         "<li><b>Kilit:</b> İlk maçtan devre arasına kadar kadro değişmez.</li>" +
-        "<li><b>Devre arası:</b> İlk yarı bitince bir sonraki maç saatine kadar transfer açık. Kalan paranla sınırsız alım-satım; satılan oyuncunun alış fiyatının %90'ı geri gelir.</li>" +
+        "<li><b>Devre arası:</b> " + (d.twFrom ? d.half + ". hafta (" + plDay(d.twFrom) + ") maçları bitince transfer açılır, " + plAt(d.twTo - 60000) + " kapanır; ikinci yarı " + plAt(d.twTo) + " başlar." : "İlk yarı bitince bir sonraki maç saatine kadar transfer açık.") + " Kalan paranla sınırsız alım-satım; satılan oyuncunun alış fiyatının %90'ı geri gelir.</li>" +
         "<li><b>Şampiyonluk:</b> 1. ve 2. eşit puanla biterse final oynanır (berabere biterse uzatma ve penaltılar). Şampiyon aşağıdaki listeye yazılır, sonra yeni sezonun kadro kurma dönemi açılır.</li>" +
         "<li><b>Giriş:</b> Aynı takma adla her girişinde kendi takımına ulaşırsın.</li></ul></div>" +
         '<div class="card"><h3 style="margin:0 0 6px">🏆 Lig şampiyonları</h3>' + (ch ? '<ul class="chl">' + ch + "</ul>" : '<p class="mut">İlk şampiyon bu sezon belli olacak.</p>') + "</div>";

@@ -39,8 +39,8 @@ function slotTimes(start, count) {
   const out = [start], d0 = new Date(start + TZ);
   for (let day = 1; out.length < count; day++) {
     const base = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate() + day) - TZ;
-    out.push(base + 12 * 3600e3);
-    if (out.length < count) out.push(base + 19 * 3600e3);
+    // her gün 12:00, 15:00 ve 19:00 (ilk maç başlangıç saatinde)
+    for (const h of [12, 15, 19]) if (out.length < count) out.push(base + h * 3600e3);
   }
   return out;
 }
@@ -433,7 +433,7 @@ function viewExtra(me) {
 }
 function summary() {
   const tt = times();
-  return { season: rec.season, v: rec.v, start: rec.start, phase: room.phase, tw: room.phase === "draft" && !!rec.h1, until: room.draftEndsAt, end: tt[ROUNDS.length - 1],
+  return { season: rec.season, v: rec.v, start: rec.start, phase: room.phase, tw: room.phase === "draft" && !!rec.h1, until: room.draftEndsAt, end: tt[ROUNDS.length - 1], half: HALF, twFrom: tt[HALF - 1], twTo: twCloseAt() + (FAST ? 0 : 60000), fin: tt[ROUNDS.length],
     managers: rec.managers.map(x => ({ name: x.name, ready: x.ready, filled: x.slots.filter(y => y != null).length })), champs: rec.champs, teams: TEAMS };
 }
 // telefon yedeği: kayıt hafifçe karıştırılarak verilir (kadrolar ilk maça kadar gizli kalsın diye düz metin değil)
