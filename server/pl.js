@@ -1,7 +1,7 @@
 "use strict";
 /* ---------- Kalıcı lig ----------
    14 takımlı, çift devreli, günlük takvimli lig. Herkes 100 M€ ile gizli kadro kurar; ilk maç saatinde kadrolar
-   kilitlenir, eksikler orta seviye botlarla tamamlanır. Maçlar 12:00 ve 19:00'da oynanır (her seferinde bir hafta,
+   kilitlenir, eksikler orta seviye botlarla tamamlanır. Maçlar her gün 09:00, 12:00, 15:00, 19:00, 21:00 ve 23:00'te oynanır (her seferinde bir hafta,
    7 maç arka arkaya). İlk yarı bitince bir sonraki maç saatine kadar transfer penceresi açılır: kalan parayla alım,
    satılan oyuncunun alış fiyatının %90'ı geri gelir.
 
@@ -34,13 +34,16 @@ const price = id => D.plPrice(D.PLAYERS[id].ovr);
 
 /* ---------- takvim ---------- */
 // ilk maç saatinden sonra her gün 12:00 ve 19:00
+// maç saatleri: 26 Aralık 2026'dan önceki günler 12/15/19 (oynanmış haftaların saati değişmesin),
+// o günden itibaren 09/12/15/19/21/23
+const H3 = [12, 15, 19], H6 = [9, 12, 15, 19, 21, 23], H6_FROM = Date.UTC(2026, 11, 26) - TZ;
+function hoursOn(dayBase) { return dayBase >= H6_FROM ? H6 : H3; }
 function slotTimes(start, count) {
   if (FAST) return Array.from({ length: count }, (_, i) => start + i * SLOT_FAST);
   const out = [start], d0 = new Date(start + TZ);
   for (let day = 1; out.length < count; day++) {
     const base = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate() + day) - TZ;
-    // her gün 12:00, 15:00 ve 19:00 (ilk maç başlangıç saatinde)
-    for (const h of [12, 15, 19]) if (out.length < count) out.push(base + h * 3600e3);
+    for (const h of hoursOn(base)) if (out.length < count) out.push(base + h * 3600e3);
   }
   return out;
 }
@@ -433,7 +436,7 @@ function viewExtra(me) {
 }
 function summary() {
   const tt = times();
-  return { season: rec.season, v: rec.v, start: rec.start, phase: room.phase, tw: room.phase === "draft" && !!rec.h1, until: room.draftEndsAt, end: tt[ROUNDS.length - 1], half: HALF, twFrom: tt[HALF - 1], twTo: twCloseAt() + (FAST ? 0 : 60000), fin: tt[ROUNDS.length],
+  return { season: rec.season, v: rec.v, start: rec.start, phase: room.phase, tw: room.phase === "draft" && !!rec.h1, until: room.draftEndsAt, end: tt[ROUNDS.length - 1], hours: hoursOn(Date.now()), rounds: ROUNDS.length, half: HALF, twFrom: tt[HALF - 1], twTo: twCloseAt() + (FAST ? 0 : 60000), fin: tt[ROUNDS.length],
     managers: rec.managers.map(x => ({ name: x.name, ready: x.ready, filled: x.slots.filter(y => y != null).length })), champs: rec.champs, teams: TEAMS };
 }
 // telefon yedeği: kayıt hafifçe karıştırılarak verilir (kadrolar ilk maça kadar gizli kalsın diye düz metin değil)

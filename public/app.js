@@ -299,6 +299,10 @@
   function plAt(t) { var x = plDay(t), m = /(\d\d):(\d\d)$/.exec(x), n = m ? (+m[2] || +m[1]) : 0, l = n % 10 || n % 100 || 0;
     var E = { 0: "da", 1: "de", 2: "de", 3: "te", 4: "te", 5: "te", 6: "da", 7: "de", 8: "de", 9: "da", 10: "da", 20: "de", 30: "da", 40: "ta", 50: "de" };
     return x + "'" + (E[l] || "da"); }
+  function plHours(d, bold) {
+    var h = (d.hours || [12, 15, 19]).map(function (x) { var s = (x < 10 ? "0" : "") + x + ":00"; return bold ? "<b>" + s + "</b>" : s; });
+    return h.length > 1 ? h.slice(0, -1).join(", ") + " ve " + h[h.length - 1] : h.join("");
+  }
   function plDay(t) { return new Date(t).toLocaleString("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }); }
   function renderPL() {
     document.body.classList.remove("home");
@@ -311,7 +315,7 @@
       var st = build ? "Kadro kurma açık · İlk maç <b>" + plWhen(d.start) + '</b><div class="plcd"><small>Kadro kurmanın bitmesine</small><b id="plcd">' + fmtClock(d.start - now) + "</b></div>"
         : d.tw ? "Devre arası transfer açık · Kapanış <b>" + plWhen(d.until) + "</b>"
         : d.phase === "done" ? "Sezon bitti · Yeni sezon birazdan açılacak"
-        : "Lig sürüyor · Maçlar her gün <b>12:00</b>, <b>15:00</b> ve <b>19:00</b> · Son hafta " + plWhen(d.end);
+        : "Lig sürüyor · Maçlar her gün " + plHours(d, true) + " · Son hafta " + plWhen(d.end);
       var btn = mine ? "Ligime gir" : build ? (d.managers.length >= d.teams ? "Lig dolu · İzle" : "Lige katıl") : "Ligi izle";
       var mg = d.managers.map(function (m) { return '<span class="chip ' + (m.ready ? "ok" : "") + '">' + (m.ready ? "✓ " : "") + esc(m.name) + (build && !m.ready ? " " + m.filled + "/11" : "") + "</span>"; }).join("") || '<span class="mut">Henüz kimse katılmadı</span>';
       var ch = d.champs.slice().reverse().map(function (c) {
@@ -328,11 +332,12 @@
         '<div class="card"><h3 style="margin:0 0 6px">📜 Lig kuralları</h3><ul class="au-rules">' +
         "<li><b>Bütçe:</b> Herkese 100 M€. Oyuncu fiyatları güce göre (ör. 88 güç 8 M€, 95 güç 23 M€). Aynı oyuncu birden fazla takımda olabilir, diziliş serbest.</li>" +
         "<li><b>Kadro kurma:</b> İlk maç saatine kadar istediğin kadar değiştirebilirsin. Kadrolar o saate kadar gizli; eksik kalan yerlere ucuz oyuncu girer, 14 takıma tamamlanmayan yerler orta seviye botlarla dolar.</li>" +
-        "<li><b>Maçlar:</b> Her gün 12:00, 15:00 ve 19:00'da ligin bir haftası (7 maç) oynanır." + (d.end ? " Son hafta: " + plDay(d.end) + "." : "") + " Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
+        "<li><b>Maç saatleri:</b> Her gün " + plHours(d) + " saatlerinde ligin bir haftası (" + (d.teams / 2) + " maç, arka arkaya yaklaşık 6 dakika) oynanır. Günde " + (d.hours || [0, 0, 0]).length + " hafta." + (d.end ? " Son hafta: " + plDay(d.end) + "." : "") + (d.fin ? " 1. ve 2. eşit puanla biterse final " + plDay(d.fin) + "." : "") + " Ekranda olmasan da maçlar oynanır; puan tablosu, fikstür ve tekrarlar her zaman açık.</li>" +
         "<li><b>Maç primi:</b> Ev galibiyeti 1 M€, deplasman galibiyeti 2 M€, beraberlik 0,5 M€. Para maç biter bitmez eklenir; ilk yarının parası devre arası bütçene katılır.</li>" +
         "<li><b>Güç dengesi:</b> Takım gücü 11'in ortalaması. Güçlü takımın kazanma oranı: 1-2 fark %50, 2-3 fark %60, 3-4 fark %70, 4-5 fark %80, 5+ fark %90. 1'den az farkta maç tamamen açık.</li>" +
         "<li><b>Kırmızı kart:</b> Ligde daha seyrek çıkar ama cezası ağırdır: atılan oyuncu ne kadar iyiyse takım o maç o kadar zayıflar.</li>" +
         "<li><b>Kilit:</b> İlk maçtan devre arasına kadar kadro değişmez.</li>" +
+        (d.half ? "<li><b>Devreler:</b> İlk yarı 1–" + d.half + ". hafta, ikinci yarı " + (d.half + 1) + "–" + d.rounds + ". hafta. Her takım herkesle bir kez evinde, bir kez deplasmanda oynar.</li>" : "") +
         "<li><b>Devre arası:</b> " + (d.twFrom ? d.half + ". hafta (" + plDay(d.twFrom) + ") maçları bitince transfer açılır, " + plAt(d.twTo - 60000) + " kapanır; ikinci yarı " + plAt(d.twTo) + " başlar." : "İlk yarı bitince bir sonraki maç saatine kadar transfer açık.") + " Kalan paranla sınırsız alım-satım; satılan oyuncunun alış fiyatının %90'ı geri gelir.</li>" +
         "<li><b>Şampiyonluk:</b> 1. ve 2. eşit puanla biterse final oynanır (berabere biterse uzatma ve penaltılar). Şampiyon aşağıdaki listeye yazılır, sonra yeni sezonun kadro kurma dönemi açılır.</li>" +
         "<li><b>Giriş:</b> Aynı takma adla her girişinde kendi takımına ulaşırsın.</li></ul></div>" +
