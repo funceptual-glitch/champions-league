@@ -37,13 +37,20 @@ const price = id => D.plPrice(D.PLAYERS[id].ovr);
 // maç saatleri: 26 Aralık 2026'dan önceki günler 12/15/19 (oynanmış haftaların saati değişmesin),
 // o günden itibaren 09/12/15/19/21/23
 const H3 = [12, 15, 19], H6 = [9, 12, 15, 19, 21, 23], H6_FROM = Date.UTC(2026, 11, 26) - TZ;
+const TW_MIN = 8 * 3600e3;
 function hoursOn(dayBase) { return dayBase >= H6_FROM ? H6 : H3; }
 function slotTimes(start, count) {
   if (FAST) return Array.from({ length: count }, (_, i) => start + i * SLOT_FAST);
   const out = [start], d0 = new Date(start + TZ);
   for (let day = 1; out.length < count; day++) {
     const base = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), d0.getUTCDate() + day) - TZ;
-    for (const h of hoursOn(base)) if (out.length < count) out.push(base + h * 3600e3);
+    for (const h of hoursOn(base)) {
+      if (out.length >= count) break;
+      const t = base + h * 3600e3;
+      // devre arası: ikinci yarı, ilk yarının son maç saatinden en az 8 saat sonraki ilk maç saatinde başlar
+      if (out.length === HALF && t < out[HALF - 1] + TW_MIN) continue;
+      out.push(t);
+    }
   }
   return out;
 }
