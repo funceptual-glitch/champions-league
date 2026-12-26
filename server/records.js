@@ -10,7 +10,7 @@ const API = "https://api.github.com";
 
 let data = { v: 1, champs: [] };
 // kodla birlikte gelen kayıtlar (güncellemelerde silinmez): elle eklenen geçmiş şampiyonluklar
-try { data.champs = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "data", "champions-seed.json"), "utf8")); } catch (e) { data.champs = []; }
+try { data.champs = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "data", "champions-seed.json"), "utf8")).filter(c => !voided(c)); } catch (e) { data.champs = []; }
 let gistId = process.env.GIST_ID || "";
 let ready = false, saving = false, again = false;
 
@@ -73,7 +73,9 @@ async function save() {
 // sayılmayan şampiyonluklar (kullanıcı kararı): 26 Aralık 2026 sabahına kadar (TR) 2 kişilik oyunlarda kazanılanlar.
 // Telefon yedeklerinden de geri eklenmezler.
 const VOID_FROM = Date.UTC(2026, 11, 25, 21), VOID_TO = Date.UTC(2026, 11, 26, 6, 30);   // 26 Aralık 00:00–09:30 TR
-const voided = c => c.at >= VOID_FROM && c.at < VOID_TO && (Number(c.players) || 0) <= 2;
+// liste 26 Aralık 2026 21:00'den (TR) itibaren sıfırdan başlar (kullanıcı kararı); öncesi telefon yedeklerinden de geri gelmez
+const LIST_FROM = Date.UTC(2026, 11, 26, 18);
+const voided = c => c.at < LIST_FROM || (c.at >= VOID_FROM && c.at < VOID_TO && (Number(c.players) || 0) <= 2);
 // rec: { id, name, at, unbeaten, pts, players }
 function addChamp(rec) {
   if (voided(rec)) return false;
