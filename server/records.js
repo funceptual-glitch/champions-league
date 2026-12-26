@@ -43,7 +43,7 @@ async function load() {
       if (d && Array.isArray(d.champs)) {
         // açılıştan önce bellekte biriken kayıtlar kaybolmasın
         const pending = data.champs.filter(c => !d.champs.some(x => x.id === c.id));
-        data = { v: 1, champs: d.champs.concat(pending) };
+        data = { v: 1, champs: d.champs.concat(pending).filter(c => !voided(c)) };
         if (pending.length) save();
       }
     }
@@ -70,8 +70,13 @@ async function save() {
   saving = false;
   if (again) { again = false; save(); }
 }
+// sayılmayan şampiyonluklar (kullanıcı kararı): 26 Aralık 2026 sabahına kadar (TR) 2 kişilik oyunlarda kazanılanlar.
+// Telefon yedeklerinden de geri eklenmezler.
+const VOID_FROM = Date.UTC(2026, 11, 25, 21), VOID_TO = Date.UTC(2026, 11, 26, 6, 30);   // 26 Aralık 00:00–09:30 TR
+const voided = c => c.at >= VOID_FROM && c.at < VOID_TO && (Number(c.players) || 0) <= 2;
 // rec: { id, name, at, unbeaten, pts, players }
 function addChamp(rec) {
+  if (voided(rec)) return false;
   if (data.champs.some(c => c.id === rec.id)) return false;
   data.champs.push(rec);
   data.champs.sort((a, b) => a.at - b.at);
