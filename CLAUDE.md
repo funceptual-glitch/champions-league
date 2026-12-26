@@ -1,6 +1,9 @@
 # Champions League – proje notları
 
 ## Şampiyonlar Ligi (kalıcı lig) – ASLA SIFIRLANMAMALI
+- **26 Aralık 2026: kullanıcı kararıyla KAPALI** (Render askıya alındı, yeni adres champions-league-y2lz). Ana ekrandan
+  kaldırıldı, lig ve kendini uyandırma isteği çalışmaz; kod duruyor. Açmak için `server/pl.js` ON (ya da PL_ON=1) ve
+  `public/app.js` PL_ON = true. Eski ligin kaydı eski adresteki telefonlarda (champions-league-jwnx), taşınmadı.
 - Lig `server/pl.js` içinde, tek bir kayıtta (`rec`) tutulur. Kayıt her değişiklikte sürüm (`v`) artırır ve ligdeki
   telefonlara yedeklenir (`/api/pl/rec`, `localStorage.cl_pl`). Sunucu yeniden başlarsa ilk açan telefon kaydı
   `/api/pl/sync` ile geri yükler; en yüksek sezon/sürüm kazanır.

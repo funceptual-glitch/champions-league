@@ -176,7 +176,7 @@
       '<div class="card"><label for="cd">Oda numarası</label><input id="cd" inputmode="numeric" maxlength="4" autocomplete="off" value="' + esc(code) + '">' +
       '<button class="wide sec" id="jn" style="margin-top:14px">Odaya katıl</button></div>' +
       '<p class="mut" style="text-align:center">Kurduğun odanın numarasını arkadaşlarına yolla.</p>' +
-      '<button class="wide plbtn" id="plb">⚽ ŞAMPİYONLAR LİGİ</button>' +
+      (PL_ON ? '<button class="wide plbtn" id="plb">⚽ ŞAMPİYONLAR LİGİ</button>' : "") +
       '<div class="hbtns"><button class="sec" id="chb">🏆 Şampiyonlar</button><button class="sec" id="tub">❓ Nasıl oynanır</button></div>' +
       '<div class="card"><button class="sec wide rost-h" id="rtog"><span>Oyuncu listesi</span><span>' + (Ro.open ? "−" : "+") + '</span></button>' +
       '<div id="rbody"' + (Ro.open ? "" : ' style="display:none"') + ">" + (Ro.open ? rosterHTML() : "") + "</div></div>";
@@ -192,7 +192,7 @@
       var tb = $("#rtabs"); var on = tb && tb.querySelector(".on"); if (on && on.scrollIntoView) { try { on.scrollIntoView({ block: "nearest", inline: "center" }); } catch (x) { /* */ } }
     };
     $("#chb").onclick = showChamps;
-    $("#plb").onclick = function () { var n = $("#nick").value.trim(); if (n) saveNick(n); renderPL(); };
+    if ($("#plb")) $("#plb").onclick = function () { var n = $("#nick").value.trim(); if (n) saveNick(n); renderPL(); };
     $("#tub").onclick = function () { showTutorial(0); };
     try { if (!localStorage.getItem("cl_tut")) { localStorage.setItem("cl_tut", "1"); setTimeout(function () { showTutorial(0); }, 400); } } catch (x) { /* */ }
     function nick() { var n = $("#nick").value.trim(); if (!n) { toast("Önce bir takma ad yaz"); return null; } saveNick(n); return n; }
@@ -222,6 +222,8 @@
       if (!l2 || b.season > l2.season || (b.season === l2.season && b.v > l2.v)) localStorage.setItem("cl_pl", JSON.stringify(b));
     }).catch(function () { /* */ }).then(function () { plFetching = false; });
   }
+  // Şampiyonlar Ligi ana ekrandan kaldırıldı (26 Aralık 2026); kod duruyor, geri açmak için true yap
+  var PL_ON = false;
   function plSync() {   // sunucu sıfırlandıysa telefondaki kayıt geri yüklenir
     return fetch("/api/pl", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
       var loc = plLocal();
@@ -366,7 +368,7 @@
     }).catch(function () { app.innerHTML = '<div class="card"><p>Lig bilgisi alınamadı.</p><button class="wide" id="plr">Tekrar dene</button></div>'; $("#plr").onclick = renderPL; });
   }
   App.renderPL = renderPL;
-  setTimeout(function () { plSync().catch(function () { /* */ }); }, 2500);
+  if (PL_ON) setTimeout(function () { plSync().catch(function () { /* */ }); }, 2500);
 
   /* ---------- şampiyonlar (kalıcı kayıt) ---------- */
   function modal(html) {

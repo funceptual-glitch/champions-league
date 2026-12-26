@@ -18,6 +18,9 @@ const TZ = 3 * 3600e3;                       // Türkiye saati (UTC+3)
 const MATCH_MS = (FAST ? 3 : 40) * 1000;
 const GAP_MS = (FAST ? 0.5 : 5) * 1000;
 const SLOT_FAST = Number(process.env.PL_SLOT || 25) * 1000;   // hızlı testte maç saatleri arası
+// Şampiyonlar Ligi açık mı (kullanıcı kararı, 26 Aralık 2026: ana ekrandan kaldırıldı, kod duruyor).
+// Geri açmak için true yap ya da PL_ON=1 ortam değişkeni ver.
+const ON = process.env.PL_ON === "1";
 const TEAMS = 14;
 const BOT_NAMES = ["Bot Aylin", "Bot Ece", "Bot Ozan", "Bot Mert", "Bot Deniz", "Bot Zeynep", "Bot Emre", "Bot Kaan", "Bot Selin", "Bot Burak", "Bot Elif", "Bot Can", "Bot Defne", "Bot Arda"];
 const SALT = crypto.randomBytes(8).toString("hex");
@@ -341,12 +344,12 @@ function init(deps) {
   fresh = true; bootAt = Date.now();
   materialize();
   // Render ücretsiz planda 15 dk boşta kalınca uyur: lig sürerken sunucuyu uyanık tutmak için kendine küçük bir istek atar
-  const url = process.env.RENDER_EXTERNAL_URL;
+  const url = ON && process.env.RENDER_EXTERNAL_URL;   // lig kapalıyken sunucu kendini uyanık tutmaz
   if (url) setInterval(() => { fetch(url + "/api/ping").catch(() => { /* */ }); }, 10 * 60 * 1000);
 }
 function getRoom() { return room; }
 function tick(now) {
-  if (!room) return;
+  if (!ON || !room) return;
   let changed = false;
   // güvence: sunucu yeni açıldıysa (güncelleme/uyku) kayıt telefonlardan gelene kadar hiçbir kilit ya da geçiş yapılmaz.
   // Böylece boş bir kayıtla lig yeniden başlatılmaz; ilk açan telefon gerçek ligi geri yükler.
@@ -483,4 +486,4 @@ function importRec(blob) {
   } catch (e) { return false; }
 }
 
-module.exports = { _slotTimes: slotTimes, CODE, TEAMS, pushKey, pushSub, pushUnsub, _due: () => dueEvents(), init, tick, join, act, viewExtra, summary, exportRec, importRec, getRoom, left, inTw: () => !!(room && room.phase === "draft" && rec.h1) };
+module.exports = { ON, _slotTimes: slotTimes, CODE, TEAMS, pushKey, pushSub, pushUnsub, _due: () => dueEvents(), init, tick, join, act, viewExtra, summary, exportRec, importRec, getRoom, left, inTw: () => !!(room && room.phase === "draft" && rec.h1) };

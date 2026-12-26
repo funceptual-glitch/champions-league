@@ -499,6 +499,7 @@ const server = http.createServer((req, res) => {
     });
   }
   if (pathname === "/api/ping") return send(res, 200, { ok: true });
+  if (!PL.ON && (pathname.startsWith("/api/pl") || pathname.startsWith("/api/push/"))) return send(res, 404, { error: "Şampiyonlar Ligi kapalı" });
   if (pathname === "/api/pl") return send(res, 200, PL.summary());
   if (pathname === "/api/pl/rec") return send(res, 200, PL.exportRec());
   if (pathname === "/api/push/key") return send(res, 200, { key: PL.pushKey() });
