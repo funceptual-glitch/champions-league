@@ -267,7 +267,7 @@ function recordChamp(room) {
     const c = room.champ, p = c && room.players[c.i];
     if (!p || (p.bot && !p.left)) return;
     const humans = room.players.filter(x => !x.bot || x.left).length;
-    if (humans < 2) return;   // tek başına botlara karşı oynanan oyun sayılmaz
+    if (humans < 4) return;   // şampiyonluk listesine sadece 4 ve üzeri kişiyle oynanan oyunlar yazılır (botlar sayılmaz)
     room.champRec = { id: room.code + ":" + room.created, name: p.name, at: Date.now(), unbeaten: !!c.unbeaten, pts: c.pts, players: room.players.length, mode: room.mode };
     R.addChamp(room.champRec);
   } catch (e) { console.log("şampiyon kaydı:", e.message); }
