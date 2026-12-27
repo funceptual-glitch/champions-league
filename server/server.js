@@ -79,7 +79,7 @@ function view(room, me) {
   const reveal = room.phase !== "lobby" && room.phase !== "draft";
   const o = {
     now: Date.now(), code: room.code, phase: room.phase, you: me.id, host: room.hostId,
-    draftSec: room.draftSec, mode: room.mode, draftEndsAt: room.draftEndsAt, budget: D.BUDGET,
+    draftSec: room.draftSec, mode: room.mode, bidMode: room.bidMode || "mix", draftEndsAt: room.draftEndsAt, budget: D.BUDGET,
     players: room.players.map(p => {
       const filled = p.squad.slots.filter(x => x != null).length;
       const info = { id: p.id, name: p.name, bot: p.bot, on: p.bot || p.conn > 0, ready: p.ready, filled, coach: p.squad.coach != null };
@@ -325,6 +325,7 @@ function act(room, me, body) {
       if (room.phase !== "lobby" || !isHost(room, me)) return "Yetkin yok";
       const s = Number(body.draftSec);
       if ([600, 120, 30].includes(s)) room.draftSec = s;
+      if (body.bidMode === "mix" || body.bidMode === "sealed" || body.bidMode === "single") room.bidMode = body.bidMode;   // açık artırma teklif türü
       if (body.mode === "random" || body.mode === "normal" || body.mode === "auction") {
         if (body.mode !== "auction" && room.players.length > MAX_PLAYERS) return "Bu modda en fazla " + MAX_PLAYERS + " kişi olabilir";
         room.mode = body.mode;

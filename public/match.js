@@ -463,7 +463,7 @@
     if (!silent) animEvent(e);
   }
   // Özel gol videoları: oyuncu gol atınca saha kutusunun üstünde oynar
-  var GOAL_VID = { "Cristiano Ronaldo": "/img/ronaldo-goal.mp4", "Ricardo Quaresma": "/img/quaresma-goal.mp4" };
+  var GOAL_VID = {};   // Ronaldo ve Quaresma gol videoları kaldırıldı (barındırma kotası); yenisi eklenirse buraya yazılır
   var vidQueue = [];
   var VIDBLOB = {};
   function prefetchVideo(src) {

@@ -27,13 +27,15 @@ function shuffle(arr, rand) { return arr.map(x => [rand(), x]).sort((u, v) => u[
 // true: açık artırmadaki her tur kapalı teklif. false: 7 standart + 2 kapalı (biri kaleci) + 2 tek teklif
 const ALL_SEALED = false;
 
-function buildOrder(F, rand) {
+// bm (teklif türü, odada seçilir): "mix" karışık (varsayılan), "sealed" hepsi kapalı teklif, "single" hepsi tek teklif
+function buildOrder(F, rand, bm) {
   const o = [];
   for (let r = F.rows.length - 1; r >= 0; r--) {
     F.slots.forEach((s, i) => { if (s.row === r) o.push({ kind: "slot", idx: i, role: s.role, lab: s.lab, type: "std" }); });
   }
   // TÜM TURLAR KAPALI TEKLİF: eski karışık sisteme dönmek için ALL_SEALED = false yapılır.
-  if (ALL_SEALED) { o.forEach(x => { x.type = "sealed"; }); return o; }
+  if (ALL_SEALED || bm === "sealed") { o.forEach(x => { x.type = "sealed"; }); return o; }
+  if (bm === "single") { o.forEach(x => { x.type = "single"; }); return o; }
   // 11 turun 7'si standart, 2'si kapalı teklif, 2'si tek teklif.
   // Kaleci turu her zaman kapalı teklif; ikinci kapalı teklif ve 2 tek teklif kalan turlara rastgele dağılır
   const gk = o.findIndex(x => x.role === "GK");
@@ -53,7 +55,7 @@ function start(room, rand, now) {
     budget[p.id] = bstart; pers[p.id] = 0.8 + rand() * 0.45;
   });
   room.auction = {
-    formation, order: buildOrder(F, rand), rIdx: -1, phase: "draw", phaseEnds: now + T.draw,
+    formation, order: buildOrder(F, rand, room.bidMode), rIdx: -1, phase: "draw", phaseEnds: now + T.draw,
     budget, bstart, pers, used: new Set(), usedC: new Set(), round: null, last: null
   };
   room.phase = "auction";
@@ -510,7 +512,7 @@ function view(room, meId) {
     }
   }
   return {
-    budgetStart: a.bstart, allSealed: ALL_SEALED, formation: a.formation,
+    budgetStart: a.bstart, allSealed: ALL_SEALED || room.bidMode === "sealed", allSingle: room.bidMode === "single", formation: a.formation,
     tw: !!a.tw, inTw: a.tw ? !a.done.has(meId) && a.budget[meId] >= 1 : false,
     sell: a.tw ? { offers: a.phase === "sell" ? (a.offers[meId] || []) : [], sold: a.sold[meId] || null, done: a.sellDone.has(meId), wait: room.players.filter(p => !p.bot && !a.sellDone.has(p.id)).length } : null,
     swap: a.tw && a.swaps[meId] ? { id: a.swaps[meId].id, slots: a.swaps[meId].slots, applied: a.swaps[meId].applied, out: a.swaps[meId].out, kept: !!a.swaps[meId].kept, paid: a.swaps[meId].paid } : null,

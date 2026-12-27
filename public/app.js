@@ -451,15 +451,17 @@
       return '<li><span class="dot ' + (p.on ? "on" : "") + '"></span><span class="sp">' + esc(p.name) + (p.id === s.you ? " (sen)" : "") + '</span>' +
         (p.id === s.host ? '<span class="tag host">Kurucu</span>' : "") + (p.bot ? '<span class="tag">Bot</span>' : "") + kick + '</li>';
     }).join("");
+    var BMTXT = { mix: "Karışık", sealed: "Hepsi kapalı teklif", single: "Hepsi tek teklif" };
     var modeTxt = s.mode === "random" ? "Rastgele kadro, Rastgele diziliş" : s.mode === "auction" ? "Açık artırma ile kur" : "Kendi kadronu kur";
     var durTxt = { 600: "10 dakika", 120: "2 dakika", 30: "30 saniye (deneme)" }[s.draftSec] || "";
     var hostUI = host ?
       '<div class="row" style="margin-top:12px"><button class="sec sm sp" id="addbot">+ Bot ekle</button></div>' +
       '<label for="mode">Kadro türü</label><select id="mode"><option value="normal">Kendi kadronu kur</option><option value="random">Rastgele kadro, Rastgele diziliş</option><option value="auction">Açık artırma ile kur</option></select>' +
+      (s.mode !== "auction" ? "" : '<label for="bm">Teklif türü</label><select id="bm"><option value="mix">Karışık (standart + kapalı + tek teklif)</option><option value="sealed">Hepsi kapalı teklif</option><option value="single">Hepsi tek teklif</option></select>') +
       (s.mode !== "normal" ? "" : '<label for="dur">Kadro kurma süresi</label><select id="dur"><option value="600">10 dakika</option><option value="120">2 dakika</option><option value="30">30 saniye (deneme)</option></select>') +
       '<button class="wide" id="go" style="margin-top:14px"' + (s.players.length < 2 ? " disabled" : "") + '>' + (s.mode === "random" ? "Rastgele kadrolarla başlat" : s.mode === "auction" ? "Açık artırmayı başlat" : "Kadro kurmayı başlat") + '</button>' +
       (s.players.length < 2 ? '<p class="mut">En az 2 menajer gerekir, bot ekleyebilirsin.</p>' : "") :
-      '<p class="mut" style="margin-top:12px">Kadro türü: <b>' + modeTxt + '</b>' + (s.mode !== "normal" ? "" : " · Süre: <b>" + durTxt + "</b>") + '</p>' +
+      '<p class="mut" style="margin-top:12px">Kadro türü: <b>' + modeTxt + '</b>' + (s.mode !== "auction" ? "" : " · Teklif: <b>" + BMTXT[s.bidMode || "mix"] + "</b>") + (s.mode !== "normal" ? "" : " · Süre: <b>" + durTxt + "</b>") + '</p>' +
       '<p class="mut">Odayı kuran kişinin başlatması bekleniyor…</p>';
     app.innerHTML =
       '<div class="topbar"><div class="sp">ODA</div><button class="sec sm" id="lv">Çık</button></div>' +
@@ -468,7 +470,7 @@
       (navigator.share ? '<button class="sec sm sp" id="sh">Paylaş</button>' : "") + '</div>' +
       '<p class="mut" style="word-break:break-all;margin:10px 0 0;text-align:center">' + esc(link) + '</p></div>' +
       '<h2>Menajerler (' + s.players.length + '/' + (s.mode === "auction" ? 12 : 10) + ')</h2><div class="card"><ul class="plist">' + list + '</ul>' + hostUI + '</div>';
-    if (host) { $("#mode").value = s.mode || "normal"; if ($("#dur")) $("#dur").value = String(s.draftSec); }
+    if (host) { $("#mode").value = s.mode || "normal"; if ($("#dur")) $("#dur").value = String(s.draftSec); if ($("#bm")) $("#bm").value = s.bidMode || "mix"; }
     $("#cp").onclick = function () {
       var ok = function () { toast("Link kopyalandı"); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok).catch(function () { toast("Linki elle kopyala"); });
@@ -479,6 +481,7 @@
     if (host) {
       $("#addbot").onclick = function () { act({ type: "bot" }); };
       $("#mode").onchange = function (e) { act({ type: "cfg", mode: e.target.value }); };
+      if ($("#bm")) $("#bm").onchange = function (e) { act({ type: "cfg", bidMode: e.target.value }); };
       if ($("#dur")) $("#dur").onchange = function (e) { act({ type: "cfg", draftSec: Number(e.target.value) }); };
       $("#go").onclick = function () { window.SFX.unlock(); act({ type: "start" }); };
     }
