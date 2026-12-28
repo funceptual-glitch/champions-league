@@ -18,7 +18,7 @@ const BUDGET_BIG = 140;   // 8 ve üzeri kişilik odalarda
 // başlangıç bütçesi kişi sayısına göre: 6 ve altı 100, 7 kişi 120, 8 ve üzeri 140
 const budgetFor = n => n >= 8 ? BUDGET_BIG : n === 7 ? 120 : BUDGET;
 const TW_OFFER = 2;   // transferde her turda çıkan oyuncu sayısı
-const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 20000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000, sell: FAST ? 500 : 20000 };
+const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 20000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000, sell: FAST ? 500 : 20000, spin: FAST ? 1500 : 20000, spinRes: FAST ? 300 : 5000 };
 const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, ST: 4 };
 
 function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
@@ -151,9 +151,25 @@ function startTransfer(room, rand, now) {
   room.auction = {
     tw: true, formation: old.formation, order, rIdx: -1, phase: "draw", phaseEnds: now + T.intro,
     budget: old.budget, bstart: old.bstart, pers: old.pers, used, usedC: new Set(), round: null, last: null,
-    done: new Set(), swaps: {}, offers, sold: {}, sellDone: new Set()
+    done: new Set(), swaps: {}, offers, sold: {}, sellDone: new Set(),
+    // çark: herkes x1 (1 transfer) ya da x2 (2 transfer, farklı turlarda) çeker; %50-%50, sonucu sunucu belirler
+    spin: {}, spinBotAt: {}, quota: {}, bought: {}
   };
   room.phase = "auction";
+}
+function spinOne(room, pid, rand) {
+  const a = room.auction;
+  if (a.spin[pid]) return false;
+  const m = rand() < 0.5 ? 1 : 2;
+  a.spin[pid] = { m, at: Date.now() }; a.quota[pid] = m;
+  return true;
+}
+function spinCmd(room, pid, rand) {
+  const a = room.auction;
+  if (!a || !a.tw || a.phase !== "spin") return "Çark zamanı değil";
+  if (a.spin[pid]) return "Çarkını zaten çevirdin";
+  spinOne(room, pid, rand);
+  return null;
 }
 function twParticipants(room) {
   const a = room.auction;
@@ -284,7 +300,8 @@ function beginBid(room, now, rand) {
 function assign(room, pid, id) {
   const a = room.auction, rd = a.order[a.rIdx], p = room.players.find(x => x.id === pid);
   if (a.tw) {   // transfer: kazanan çıkaracağı oyuncuyu seçer (tek seçenek varsa hemen değişir)
-    a.done.add(pid);
+    a.bought[pid] = (a.bought[pid] || 0) + 1;
+    if (a.bought[pid] >= (a.quota[pid] || 1)) a.done.add(pid);   // çarktan gelen hak doldu (x1: 1, x2: 2 transfer)
     const o = a.round.offered.find(x => x.id === id);
     a.swaps[pid] = { id, slots: twSlots(room, pid, rd.role), rIdx: a.rIdx, paid: o ? o.paid : 0, applied: false };
     const pp = room.players.find(x => x.id === pid), empty = pp && a.swaps[pid].slots.find(i => pp.squad.slots[i] == null);
@@ -447,9 +464,22 @@ function tick(room, now, rand, onDone) {
   const a = room.auction;
   if (!a) return false;
   if (a.phase === "draw" && now >= a.phaseEnds) {
-    if (a.tw && room.players.some(p => !p.bot)) { a.phase = "sell"; a.phaseEnds = now + T.sell; return true; }
+    if (a.tw && room.players.some(p => !p.bot)) {
+      a.phase = "spin"; a.phaseEnds = now + T.spin;
+      room.players.forEach(p => { if (p.bot) a.spinBotAt[p.id] = now + (FAST ? 100 + rand() * 600 : 1500 + rand() * 3500); });
+      return true;
+    }
+    if (a.tw) room.players.forEach(p => spinOne(room, p.id, rand));
     startRound(room, now, rand); return true;
   }
+  if (a.phase === "spin") {
+    let ch = false;
+    room.players.forEach(p => { if (p.bot && !a.spin[p.id] && now >= (a.spinBotAt[p.id] || 0)) { spinOne(room, p.id, rand); ch = true; } });
+    if (now >= a.phaseEnds) { room.players.forEach(p => spinOne(room, p.id, rand)); ch = true; }   // çevirmeyenin yerine sunucu çevirir
+    if (room.players.every(p => a.spin[p.id])) { a.phase = "spinres"; a.phaseEnds = now + T.spinRes; return true; }
+    return ch;
+  }
+  if (a.phase === "spinres" && now >= a.phaseEnds) { a.phase = "sell"; a.phaseEnds = now + T.sell; return true; }
   if (a.phase === "sell" && now >= a.phaseEnds) { startRound(room, now, rand); return true; }
   if (a.phase === "intro" && now >= a.phaseEnds) { beginBid(room, now, rand); return true; }
   if (a.phase === "bid") {
@@ -517,6 +547,7 @@ function view(room, meId) {
     tw: !!a.tw, inTw: a.tw ? !a.done.has(meId) && a.budget[meId] >= 1 : false,
     sell: a.tw ? { offers: a.phase === "sell" ? (a.offers[meId] || []) : [], sold: a.sold[meId] || null, done: a.sellDone.has(meId), wait: room.players.filter(p => !p.bot && !a.sellDone.has(p.id)).length } : null,
     swap: a.tw && a.swaps[meId] ? { id: a.swaps[meId].id, slots: a.swaps[meId].slots, applied: a.swaps[meId].applied, out: a.swaps[meId].out, kept: !!a.swaps[meId].kept, paid: a.swaps[meId].paid } : null,
+    spin: a.tw ? { mine: a.spin[meId] ? a.spin[meId].m : 0, list: room.players.map(p => [p.id, a.spin[p.id] ? a.spin[p.id].m : 0]), quota: a.quota[meId] || 1, bought: a.bought[meId] || 0 } : null,
     swapWait: a.tw ? Object.keys(a.swaps).filter(k => !a.swaps[k].applied).length : 0,
     // ihale türü yalnızca sırası gelen turda (giriş ekranıyla birlikte) açıklanır
     order: a.order.map((o, i) => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: i <= a.rIdx ? o.type : null })),
@@ -525,4 +556,4 @@ function view(room, meId) {
   };
 }
 
-module.exports = { _pickOffer: (a, rd, n, r) => pickOffer(a, rd, n, r), BUDGET, start, tick, bid, passCmd, view, startTransfer, swapCmd, sellCmd, twFill };
+module.exports = { spinCmd, _pickOffer: (a, rd, n, r) => pickOffer(a, rd, n, r), BUDGET, start, tick, bid, passCmd, view, startTransfer, swapCmd, sellCmd, twFill };

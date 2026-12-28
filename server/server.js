@@ -404,6 +404,10 @@ function act(room, me, body) {
       if (room.phase !== "auction") return "Şu an satış yapılamaz";
       return A.sellCmd(room, me.id, body.slot);
     }
+    case "spin": {
+      if (room.phase !== "auction") return "Çark zamanı değil";
+      return A.spinCmd(room, me.id, Math.random);
+    }
     case "swap": {
       if (room.phase !== "auction") return "Şu an seçim yapılamaz";
       return A.swapCmd(room, me.id, body.slot);

@@ -462,3 +462,12 @@ body.lgshake #au { animation: lgsh .6s ease-out; }
 .plcd { margin: 10px 0 4px; padding: 10px; border-radius: 12px; background: #0d1430; border: 1px solid var(--line); text-align: center; }
 .plcd small { display: block; color: var(--mut); font-size: 12px; } .plcd b { font: 800 34px/1.1 var(--fd); color: var(--acc); letter-spacing: 1px; }
 #av .avn { display: block; font-size: 11px; color: var(--mut); font-weight: 600; }
+
+/* devre arası çarkı */
+.wheel { position: relative; width: 210px; height: 210px; margin: 6px auto 0; }
+.wheel .whsvg { width: 100%; height: 100%; display: block; }
+.wheel .whr { width: 100%; height: 100%; }
+.wheel .wptr { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: 0; height: 0; z-index: 2;
+  border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 24px solid var(--acc, #ffd23f); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.wres { margin-top: 12px; opacity: 0; animation: wresIn .4s 3.6s forwards; }
+@keyframes wresIn { to { opacity: 1; } }

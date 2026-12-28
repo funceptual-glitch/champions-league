@@ -95,7 +95,8 @@
     "Sırayla teklif verirsin. Hiç teklif vermeden \"Katılmıyorum\"a basarsan o turdan çıkarsın, oyuncu almazsın, paran gitmez.",
     "Oyuncuyu sadece teklif veren alır: en yüksek teklif iyi oyuncuyu, ikinci en yüksek teklif diğer oyuncuyu alır. Herkes kendi son teklifini öder.",
     "Teklifi kazanan oyuncuyu almak zorundadır, iade yoktur. Sadece o mevkideki hangi oyuncunun yerine gireceğini seçersin.",
-    "Her menajer en fazla 1 transfer yapar."];
+    "Transferlerden önce herkes çarkını çevirir: 🔴 x1 gelen 1, 🔵 x2 gelen 2 transfer yapabilir (farklı turlarda). İhtimal %50 – %50, sonucu oyun belirler.",
+    "Herkes en fazla 1 oyuncu satabilir."];
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function twRulesHTML(a) {
     return '<div class="card"><h3 style="margin-bottom:6px">Devre arası transfer penceresi</h3><ul class="au-rules">' + TW_RULES.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" +
@@ -226,7 +227,7 @@
   function actionHTML(a) {
     var r = a.round, you = me(), bud = a.budget[you], key = a.rIdx + ":" + r.type + ":" + r.turn + ":" + r.high;
     if (a.tw && r.order.indexOf(you) < 0) {
-      return '<div class="card au-act"><b>Bu turda yoksun.</b> <span class="mut">' + (a.swap && !a.swap.kept ? "Transferini yaptın." : "Bütçen kalmadığı için transfer yapamıyorsun.") + " Diğerleri bekleniyor…</span></div>";
+      return '<div class="card au-act"><b>Bu turda yoksun.</b> <span class="mut">' + (a.swap && !a.swap.kept ? "Transfer hakkını doldurdun." : "Bütçen kalmadığı için transfer yapamıyorsun.") + " Diğerleri bekleniyor…</span></div>";
     }
     if (r.type === "sealed") {
       var sent = (r.mine !== null && r.mine !== undefined) || (opt && opt.k === a.rIdx);
@@ -283,6 +284,34 @@
     return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> " + (a.rIdx + 1 < a.order.length ? '<span class="mut">Sonraki tur </span><b id="rcd">' + secs(a.phaseEnds - App.now()) + '</b><span class="mut"> sn</span>' : '<span class="mut">' + (a.tw ? "Transfer penceresi bitti, ikinci yarı başlıyor…" : "Kadrolar tamam, lig başlıyor…") + "</span>") + "</div>";
   }
 
+  /* ---------- devre arası çarkı: kırmızı x1, mavi x2 ; sonucu sunucu belirler, çark sadece gösterir ---------- */
+  function hashStr(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  function wheelSVG() {
+    return '<svg viewBox="-100 -100 200 200" class="whsvg">' +
+      '<path d="M-92,0 A92,92 0 0 1 92,0 Z" fill="#e5484d"/><path d="M92,0 A92,92 0 0 1 -92,0 Z" fill="#3b82f6"/>' +
+      '<circle r="92" fill="none" stroke="#fff" stroke-width="4"/><line x1="-92" y1="0" x2="92" y2="0" stroke="#fff" stroke-width="4"/>' +
+      '<text x="0" y="-38" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="40" font-weight="800">x1</text>' +
+      '<text x="0" y="44" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="40" font-weight="800">x2</text>' +
+      '<circle r="12" fill="#fff"/></svg>';
+  }
+  function wheelHTML(a) {
+    var sp = a.spin || {}, m = sp.mine, id = String(App.st.code) + ":" + me();
+    var head = '<div class="card" style="text-align:center"><div class="mut">Devre arası çarkı</div><div class="roll" style="font-size:26px">ÇARKINI ÇEVİR</div>' +
+      '<p class="mut" style="margin:4px 0 10px">🔴 <b>x1</b>: 1 transfer · 🔵 <b>x2</b>: 2 transfer (farklı turlarda). İhtimal %50 – %50.</p>';
+    if (!m) return head + '<div class="wheel"><div class="wptr"></div>' + wheelSVG() + '</div>' +
+      (a.phase === "spin" ? '<button class="wide" id="spinb" style="margin-top:12px">🎡 Çevir</button><div class="mut spcd" style="margin-top:6px"></div>' : "") + "</div>";
+    var off = (hashStr(id) % 100) - 50, rot = 360 * 6 + (m === 2 ? 180 : 0) + off, kf = "ws" + hashStr(id);
+    return head + "<style>@keyframes " + kf + "{from{transform:rotate(0deg)}to{transform:rotate(" + rot + "deg)}}</style>" +
+      '<div class="wheel"><div class="wptr"></div><div class="whr" style="animation:' + kf + ' 3.6s cubic-bezier(.15,.7,.2,1) forwards">' + wheelSVG() + "</div></div>" +
+      '<div class="wres">' + (m === 2 ? '🔵 <b>x2</b> geldi! Bu devre arasında <b>2 transfer</b> yapabilirsin.' : '🔴 <b>x1</b> geldi. Bu devre arasında <b>1 transfer</b> yapabilirsin.') + "</div></div>";
+  }
+  function spinListHTML(a) {
+    var sp = a.spin || { list: [] };
+    return '<div class="card"><h3 style="margin:0 0 8px">Çark sonuçları</h3><ul class="plist">' + sp.list.map(function (x) {
+      var t = x[1] === 2 ? '<b style="color:#3b82f6">🔵 x2</b>' : x[1] === 1 ? '<b style="color:#e5484d">🔴 x1</b>' : '<span class="mut">çeviriyor…</span>';
+      return '<li><span class="sp">' + esc(pname(x[0])) + (x[0] === me() ? " (sen)" : "") + "</span>" + t + "</li>";
+    }).join("") + "</ul></div>";
+  }
   function sellHTML(a) {
     var sl = a.sell || {}, cd = '<span class="mut slcd" style="float:right">' + secs(a.phaseEnds - App.now()) + " sn</span>";
     if (sl.sold) {
@@ -333,6 +362,8 @@
     var parts = [["h", headHTML(a)]];
     if (a.tw && a.phase === "draw") {
       parts.push(["d", '<div class="card" style="text-align:center"><div class="mut">İlk yarı bitti</div><div class="roll">DEVRE ARASI</div><div class="mut">Transfer penceresi açılıyor…</div></div>' + twRulesHTML(a)]);
+    } else if (a.tw && (a.phase === "spin" || a.phase === "spinres")) {
+      parts.push(["k", wheelHTML(a)], ["l", spinListHTML(a)]);
     } else if (a.tw && a.phase === "sell") {
       parts.push(["s", sellHTML(a)]);
     } else if (a.tw && a.phase === "swap") {
@@ -373,6 +404,8 @@
     var r = a.round;
     var sll = document.querySelector(".au-act.on");
     if (sll && a.phase === "sell") sll.onclick = function (e) { var b = e.target.closest("button[data-sl]"); if (b) { b.disabled = true; act({ type: "sell", slot: Number(b.dataset.sl) }); } };
+    var spb = $("#spinb");
+    if (spb && a.phase === "spin") spb.onclick = function () { spb.disabled = true; spb.textContent = "Dönüyor…"; act({ type: "spin" }); };
     var swl = document.querySelector(".swl");
     if (swl) swl.onclick = function (e) { var b = e.target.closest("button[data-sw]"); if (b) { act({ type: "swap", slot: Number(b.dataset.sw) }); swl.innerHTML = '<p class="mut">Seçildi…</p>'; } };
     if (a.phase !== "bid" || !r) return;
@@ -420,6 +453,8 @@
         else { roll.textContent = a.formation; roll.classList.add("fin"); }
       }
       if (cd) cd.textContent = secs(left) + " saniye içinde başlıyor";
+    } else if (a.phase === "spin") {
+      var spc = document.querySelector(".spcd"); if (spc) spc.textContent = secs(a.phaseEnds - now) + " saniye içinde çevirmezsen otomatik çevrilir";
     } else if (a.phase === "sell") {
       var sc2 = document.querySelector(".slcd"); if (sc2) sc2.textContent = secs(a.phaseEnds - now) + " sn";
     } else if (a.phase === "intro") {
