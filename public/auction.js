@@ -94,7 +94,7 @@
     "Dizilişteki her mevki için birer standart artırma turu yapılır. Her turda 2 oyuncu çıkar.",
     "Sırayla teklif verirsin. Hiç teklif vermeden \"Katılmıyorum\"a basarsan o turdan çıkarsın, oyuncu almazsın, paran gitmez.",
     "Oyuncuyu sadece teklif veren alır: en yüksek teklif iyi oyuncuyu, ikinci en yüksek teklif diğer oyuncuyu alır. Herkes kendi son teklifini öder.",
-    "Kazanınca o mevkideki hangi oyuncunu çıkaracağını seçersin. Elindeki daha iyiyse \"Elimdekini tutuyorum\" de, paran iade edilir ve sonraki turlara katılabilirsin.",
+    "Teklifi kazanan oyuncuyu almak zorundadır, iade yoktur. Sadece o mevkideki hangi oyuncunun yerine gireceğini seçersin.",
     "Her menajer en fazla 1 transfer yapar."];
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function twRulesHTML(a) {
@@ -302,10 +302,10 @@
     if (!sw || sw.applied) return '<div class="card au-act"><b>Transfer yapanlar çıkaracağı oyuncuyu seçiyor</b> <span class="mut">(' + a.swapWait + " kişi)</span></div>";
     var meP = pl(me()), F = D.FORMATIONS[a.formation], np = D.PLAYERS[sw.id];
     return '<div class="card au-act on"><b class="turnt">' + esc(np.name) + " (" + np.ovr + ') senin! Kimi çıkarıyorsun?</b>' +
-      '<p class="mut" style="margin:6px 0 8px">Seçmezsen: daha iyiyse en zayıf oyuncunun yerine girer, değilse elindeki kalır ve paran iade edilir.</p><div class="swl">' + sw.slots.map(function (i) {
+      '<p class="mut" style="margin:6px 0 8px">Seçmezsen yeni oyuncu o mevkideki en zayıf oyuncunun yerine girer. İade yoktur.</p><div class="swl">' + sw.slots.map(function (i) {
         var op = D.PLAYERS[meP.squad.slots[i]];
         return '<button class="sec wide" data-sw="' + i + '" style="margin-top:6px">' + esc(F.slots[i].lab) + " · " + (op ? esc(op.name) + " (" + op.ovr + ")" : "boş") + " çıksın</button>";
-      }).join("") + '<button class="wide" data-sw="-1" style="margin-top:10px">Elimdekini tutuyorum (' + (sw.paid || 0) + C + " iade)</button></div></div>";
+      }).join("") + "</div></div>";
   }
   function introHTML(a) {
     var rd = a.order[a.rIdx], t = rd.type;

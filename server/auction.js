@@ -128,7 +128,7 @@ const FAVOR = { "Alex de Souza": 3 };
    Ligin ilk yarısı bitince açık artırma odasında transfer penceresi açılır: KL, STP, DOS, MO, OOS, SF için birer
    standart (açık) artırma turu, her turda 1 oyuncu. Parası kalan herkes katılabilir; "Katılmıyorum" diyen o turdan
    çıkar, para ödemez. Sadece teklif veren oyuncu alabilir. Her menajer en fazla 1 transfer yapar; kazanan kimi
-   çıkaracağını seçer ya da vazgeçip parasını geri alır (sonraki turlara yine katılabilir). */
+   çıkaracağını seçer. İade yok: en yüksek ve ikinci en yüksek teklifi veren oyuncuyu almak zorundadır. */
 const TW_ROLES = ["GK", "CB", "LB", "RB", "LWB", "RWB", "DM", "CM", "AM", "LW", "RW", "ST"];   // dizilişteki her mevkiden 1 tur
 function startTransfer(room, rand, now) {
   const old = room.auction, F = D.FORMATIONS[old.formation];
@@ -203,13 +203,13 @@ function twGain(room, pid, role, ovr) {   // yeni oyuncu o mevkideki en zayıf o
   const p = room.players.find(x => x.id === pid), w = twWeakest(room, pid, twSlots(room, pid, role)), cur = p && D.PLAYERS[p.squad.slots[w]];
   return cur ? ovr - cur.ovr : 99;
 }
-function twKeep(room, pid) {   // vazgeçti: kendi oyuncusu kalır, parası iade, sonraki turlara katılabilir
+function twKeep(room, pid) {   // (kullanılmıyor: transfer iadesi kaldırıldı) vazgeçti: kendi oyuncusu kalır, parası iade
   const a = room.auction, sw = a.swaps[pid];
   a.budget[pid] += sw.paid || 0; sw.kept = true; sw.applied = true; a.done.delete(pid);
 }
-function twDefault(room, pid) {   // seçim yapılmadıysa: daha iyiyse en zayıfın yerine girer, değilse vazgeçilir
-  const a = room.auction, sw = a.swaps[pid], rd = a.order[sw.rIdx];
-  if (twGain(room, pid, rd.role, D.PLAYERS[sw.id].ovr) > 0) twApply(room, pid, twWeakest(room, pid, sw.slots)); else twKeep(room, pid);
+function twDefault(room, pid) {   // seçim yapılmadıysa: yeni oyuncu o mevkideki en zayıf oyuncunun yerine girer (iade yok)
+  const sw = room.auction.swaps[pid];
+  twApply(room, pid, twWeakest(room, pid, sw.slots));
 }
 function twPick(room, now, id) {   // en iyi oyuncu en yüksek teklifin, kalan ikinci en yüksek teklif verenin
   const a = room.auction, r = a.round, w = r.win, ru = r.ru;
@@ -230,9 +230,10 @@ function swapCmd(room, pid, slot) {
   const sw = a.swaps[pid];
   if (!sw || sw.applied) return "Seçecek oyuncun yok";
   slot = Number(slot);
-  if (slot === -1) twKeep(room, pid);
-  else if (!sw.slots.includes(slot)) return "Bu oyuncu çıkarılamaz";
-  else twApply(room, pid, slot);
+  // iade yok (kullanıcı kararı): teklifi kazanan oyuncuyu almak zorunda, sadece kimin yerine gireceğini seçer
+  if (slot === -1) return "Vazgeçilemez, çıkaracağın oyuncuyu seç";
+  if (!sw.slots.includes(slot)) return "Bu oyuncu çıkarılamaz";
+  twApply(room, pid, slot);
   if (!Object.values(a.swaps).some(x => !x.applied)) a.phaseEnds = Date.now();
   return null;
 }
