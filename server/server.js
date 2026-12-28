@@ -28,8 +28,8 @@ const CHAMP_MS = 10000;
 const MAX_PLAYERS = 10;
 const MAX_AUCTION = 12;   // açık artırma odalarında 12 kişi
 const capOf = room => room.mode === "auction" ? MAX_AUCTION : MAX_PLAYERS;
-// açık artırma: Şampiyonlar Ligi'nin güç tablosu ve kırmızı kart kuralı
-const simOpt = (room, o) => Object.assign(room.mode === "auction" ? { fair: "pl" } : {}, o || {});
+// açık artırma: kendi güç dengesi (yeni tablo, kırmızı kart, ev sahibi, patlamalar, efsane bonusu)
+const simOpt = (room, o) => Object.assign(room.mode === "auction" ? { fair: "auc" } : {}, o || {});   // açık artırma: güç dengesi 2.0 (sim.js)
 const BOT_NAMES = ["Kaan", "Mert", "Ece", "Selin", "Baran", "Deniz", "Ozan", "Zeynep", "Can", "Burak", "Aylin", "Emre"];
 
 const rooms = new Map();

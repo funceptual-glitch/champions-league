@@ -18,7 +18,7 @@ const BUDGET_BIG = 140;   // 8 ve üzeri kişilik odalarda
 // başlangıç bütçesi kişi sayısına göre: 6 ve altı 100, 7 kişi 120, 8 ve üzeri 140
 const budgetFor = n => n >= 8 ? BUDGET_BIG : n === 7 ? 120 : BUDGET;
 const TW_OFFER = 2;   // transferde her turda çıkan oyuncu sayısı
-const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 20000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000, sell: FAST ? 500 : 20000, spin: FAST ? 1500 : 20000, spinRes: FAST ? 300 : 5000 };
+const T = { turn: FAST ? 1500 : 20000, draw: FAST ? 300 : 6000, intro: FAST ? 200 : 5000, sealed: FAST ? 1500 : 20000, result: FAST ? 300 : 5000, swap: FAST ? 600 : 15000, sell: FAST ? 500 : 20000, spin: FAST ? 1500 : 20000, spinRes: FAST ? 300 : 5000, reveal: FAST ? 200 : 3900 };
 const GROUP = { GK: 0, CB: 1, LB: 1, RB: 1, LWB: 1, RWB: 1, DM: 2, CM: 2, AM: 2, LW: 3, RW: 3, ST: 4 };
 
 function coachOvr(c) { return Math.round((c.atk + c.def + c.mid + c.pres + c.tact + c.mot + c.disc) / 7); }
@@ -164,12 +164,32 @@ function spinOne(room, pid, rand) {
   a.spin[pid] = { m, at: Date.now() }; a.quota[pid] = m;
   return true;
 }
+function spinShown(a, pid) { const s = a.spin[pid]; return !!(s && Date.now() >= s.at + T.reveal); }
+// açıklanma anı gelen sonuç varsa yayın gerekir
+function spinReveal(a) {
+  a.revealed = a.revealed || new Set();
+  let ch = false;
+  Object.keys(a.spin).forEach(pid => { if (!a.revealed.has(pid) && spinShown(a, pid)) { a.revealed.add(pid); ch = true; } });
+  return ch;
+}
 function spinCmd(room, pid, rand) {
   const a = room.auction;
   if (!a || !a.tw || a.phase !== "spin") return "Çark zamanı değil";
   if (a.spin[pid]) return "Çarkını zaten çevirdin";
   spinOne(room, pid, rand);
   return null;
+}
+// devre arası 2. oyuncu: 1.'den 5-8 puan düşük (yoksa 5+ düşüklerin en iyisi, o da yoksa en yakın düşük)
+function twSecond(a, rd, top, rand) {
+  if (!top) return null;
+  let pool = D.PLAYERS.filter(p => !p.noAuc && !a.used.has(p.id) && p.id !== top.id && B.strictOk(rd.role, p) && p.ovr < top.ovr);
+  if (!pool.length) pool = D.PLAYERS.filter(p => !p.noAuc && !a.used.has(p.id) && p.id !== top.id && D.eligible(rd.role, p) && p.ovr < top.ovr);
+  if (!pool.length) return null;
+  const seg = pool.filter(p => p.ovr <= top.ovr - 5 && p.ovr >= top.ovr - 8);
+  if (seg.length) return seg[Math.floor(rand() * seg.length)];
+  const below = pool.filter(p => p.ovr <= top.ovr - 5).sort((x, y) => y.ovr - x.ovr);
+  if (below.length) return below[0];
+  return pool.sort((x, y) => x.ovr - y.ovr)[0];   // 5 puan aşağısında kimse yoksa: kalanların en zayıfı
 }
 function twParticipants(room) {
   const a = room.auction;
@@ -272,7 +292,10 @@ function startRound(room, now, rand) {
     return;
   }
   let offered = pickOffer(a, rd, a.tw ? Math.max(4, n) : n, rand).map(o => ({ id: o.id, ovr: o.ovr, by: null, paid: 0 }));
-  if (a.tw) offered = offered.slice(-TW_OFFER);   // transfer: her turda 2 oyuncu; kazanan seçer, kalanı ikinci en yüksek teklif alır
+  if (a.tw) {   // transfer: her turda 2 oyuncu; en iyisi + bir segment aşağısı (5-8 puan düşük). Kazanan seçer, kalanı ikinci en yüksek teklif alır
+    const top = offered[offered.length - 1], sec = twSecond(a, rd, top, rand);
+    offered = sec ? [{ id: sec.id, ovr: sec.ovr, by: null, paid: 0 }, top] : offered.slice(-TW_OFFER);
+  }
   const bids = {}; ids.forEach(id => { bids[id] = rd.type === "single" ? null : 0; });
   const order = shuffle(ids, rand);   // bu turun teklif sırası (ekranda soldan sağa)
   a.round = { type: rd.type, offered, order, active: order.slice(), bids, high: 0, highBy: null, turn: null, turnEnds: 0, botAt: 0, botMax: {},
@@ -476,10 +499,14 @@ function tick(room, now, rand, onDone) {
     let ch = false;
     room.players.forEach(p => { if (p.bot && !a.spin[p.id] && now >= (a.spinBotAt[p.id] || 0)) { spinOne(room, p.id, rand); ch = true; } });
     if (now >= a.phaseEnds) { room.players.forEach(p => spinOne(room, p.id, rand)); ch = true; }   // çevirmeyenin yerine sunucu çevirir
+    if (spinReveal(a)) ch = true;
     if (room.players.every(p => a.spin[p.id])) { a.phase = "spinres"; a.phaseEnds = now + T.spinRes; return true; }
     return ch;
   }
-  if (a.phase === "spinres" && now >= a.phaseEnds) { a.phase = "sell"; a.phaseEnds = now + T.sell; return true; }
+  if (a.phase === "spinres") {
+    if (now >= a.phaseEnds) { a.phase = "sell"; a.phaseEnds = now + T.sell; return true; }
+    return spinReveal(a);
+  }
   if (a.phase === "sell" && now >= a.phaseEnds) { startRound(room, now, rand); return true; }
   if (a.phase === "intro" && now >= a.phaseEnds) { beginBid(room, now, rand); return true; }
   if (a.phase === "bid") {
@@ -547,7 +574,8 @@ function view(room, meId) {
     tw: !!a.tw, inTw: a.tw ? !a.done.has(meId) && a.budget[meId] >= 1 : false,
     sell: a.tw ? { offers: a.phase === "sell" ? (a.offers[meId] || []) : [], sold: a.sold[meId] || null, done: a.sellDone.has(meId), wait: room.players.filter(p => !p.bot && !a.sellDone.has(p.id)).length } : null,
     swap: a.tw && a.swaps[meId] ? { id: a.swaps[meId].id, slots: a.swaps[meId].slots, applied: a.swaps[meId].applied, out: a.swaps[meId].out, kept: !!a.swaps[meId].kept, paid: a.swaps[meId].paid } : null,
-    spin: a.tw ? { mine: a.spin[meId] ? a.spin[meId].m : 0, list: room.players.map(p => [p.id, a.spin[p.id] ? a.spin[p.id].m : 0]), quota: a.quota[meId] || 1, bought: a.bought[meId] || 0 } : null,
+    // çark sonucu, o kişinin çarkı durana kadar kimseye gösterilmez (listede "çeviriyor"); kendi çarkı için "mine" hemen gelir
+    spin: a.tw ? { mine: a.spin[meId] ? a.spin[meId].m : 0, list: room.players.map(p => [p.id, spinShown(a, p.id) ? a.spin[p.id].m : 0]), quota: a.quota[meId] || 1, bought: a.bought[meId] || 0 } : null,
     swapWait: a.tw ? Object.keys(a.swaps).filter(k => !a.swaps[k].applied).length : 0,
     // ihale türü yalnızca sırası gelen turda (giriş ekranıyla birlikte) açıklanır
     order: a.order.map((o, i) => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: i <= a.rIdx ? o.type : null })),

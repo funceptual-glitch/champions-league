@@ -99,6 +99,8 @@ function simulate(sqA, sqB, seed, opt) {
   const sc = [0, 0], reds = [0, 0];
   // Şampiyonlar Ligi: kırmızı kart yarı oranda çıkar ama cezası atılan oyuncunun gücüne göre ve daha ağırdır
   const PLM = opt.fair === "pl", rmul = [1, 1];
+  // açık artırma: kırmızı kartlar maçtan önce belirlenir (kim, kaçıncı dakika), maç bunlarla oynanır; kendiliğinden kırmızı çıkmaz
+  const FR = Array.isArray(opt.reds) ? opt.reds : null;
   const blocks = [];
   let bPoss = 0, bPass = [0, 0], bMin = 0;
 
@@ -108,7 +110,7 @@ function simulate(sqA, sqB, seed, opt) {
   // ligde atılan oyuncunun gücü takımdan düşer: takımın ortalamasından ne kadar iyiyse ceza o kadar büyük
   // (diğer modlarda her kırmızı %35; ligde %28-%55 arası, ortalama oyuncu için %40)
   function sentOff(fi, fp) {
-    if (!PLM) return;
+    if (!PLM && !FR) return;
     const avg = T[fi].lu.reduce((s, x) => s + x.p.ovr, 0) / T[fi].lu.length;
     rmul[fi] *= Math.max(.45, Math.min(.72, .60 - .02 * (fp.p.ovr - avg)));
   }
@@ -182,7 +184,7 @@ function simulate(sqA, sqB, seed, opt) {
       const diff = sc[i] - sc[1 - i];
       if (m >= 75 && diff > 0) { a *= .95; d *= 1.04; }
       const fat = 1 - .1 * Math.max(0, 1.15 - t.avgPhy / 100) * Math.min(1.6, Math.max(0, (m - 55) / 35));
-      const rr = PLM ? rmul[i] : Math.pow(.65, reds[i]);   // kırmızı kart: eksik kalan takım belirgin şekilde zayıflar
+      const rr = PLM || FR ? rmul[i] : Math.pow(.65, reds[i]);   // kırmızı kart: eksik kalan takım belirgin şekilde zayıflar
       return { a: a * fat * rr, d: d * fat * rr, m: mm * fat * rr };
     });
     const mm0 = Math.pow(T[0].nM * mult[0].m, 2.2), mm1 = Math.pow(T[1].nM * mult[1].m, 2.2);
@@ -191,6 +193,15 @@ function simulate(sqA, sqB, seed, opt) {
     bPass[0] += Math.round(pA * 15 * (.8 + r() * .4));
     bPass[1] += Math.round((1 - pA) * 15 * (.8 + r() * .4));
 
+    if (FR) FR.forEach(x => {   // önceden belirlenen kırmızı kart bu dakikada
+      if (x.m !== m) return;
+      const fp = T[x.side].lu[x.idx];
+      if (!fp || !fp.alive) return;
+      const tf = m - 1 + .5;
+      add(tf, "F", x.side, fp.i, -1, -1);
+      if (x.y2) add(tf + .02, "Y", x.side, fp.i, -1, -1);
+      fp.alive = false; reds[x.side]++; sentOff(x.side, fp); add(tf + .03, "R", x.side, fp.i, -1, -1);
+    });
     // faul
     if (r() < .24) {
       const fi = pickW([0, 1], i => (1 - (i === 0 ? pA : 1 - pA)) * 1 + .1, r);
@@ -198,7 +209,8 @@ function simulate(sqA, sqB, seed, opt) {
       const tf = m - 1 + r();
       add(tf, "F", fi, fp.i, -1, -1);
       const yc = .17 * T[fi].discF;
-      if (r() < (PLM ? .001 : .002)) { fp.alive = false; reds[fi]++; sentOff(fi, fp); add(tf + .02, "R", fi, fp.i, -1, -1); }
+      if (!FR && r() < (PLM ? .001 : .002)) { fp.alive = false; reds[fi]++; sentOff(fi, fp); add(tf + .02, "R", fi, fp.i, -1, -1); }
+      else if (FR && fp.yc >= 1) { /* açık artırma: ikinci sarı çıkmaz (kırmızılar önceden belirlendi) */ }
       else if (r() < yc * (PLM && fp.yc >= 1 ? .5 : 1)) {   // ligde sarı görmüş oyuncu daha dikkatli: ikinci sarı yarı oranda
         fp.yc++;
         if (fp.yc >= 2) { fp.alive = false; reds[fi]++; sentOff(fi, fp); add(tf + .02, "Y", fi, fp.i, -1, -1); add(tf + .03, "R", fi, fp.i, -1, -1); }
@@ -286,7 +298,91 @@ function burstChance(att, oppDef) {
   if (att < 86) return 0;
   return Math.min(.16, (att - 85) * .022) * Math.max(.4, Math.min(1.3, .7 + (att - oppDef) / 15));
 }
+/* ---------- açık artırma güç dengesi (opt.fair === "auc") ----------
+   Etkin güç = 11'in ortalaması + efsane bonusu (ilk 11'deki her 95+ oyuncu +0,3, en fazla 3) ; ev sahibine +0,5.
+   Kırmızı kart maçtan önce belirlenir: atılan oyuncu o dakikadan sonra takımdan çıkar ve takım 10 kişiyle 11'e bölünür
+   (yıldız atılırsa daha çok düşer); etkin güç dakikalara göre ağırlıklı ortalamadır (erken kırmızı daha etkili).
+   Sonuç oranları güç farkına göre yumuşak eğri (aralık ortalamaları: 0,5-1 %55, 1-2 %65, 2-3 %75, 3-4 %85, 4-6 %93, 6+ %100).
+   Fark büyüdükçe farklı galibiyet ve 3+ gol ihtimali artar; hücum hattı patlaması ve efsane hücumcu ekstra şansı üstüne eklenir. */
+const AUC_PTS = [   // [fark, galibiyet, beraberlik] (güçlü takım için) ; ara değerler doğrusal
+  [0, .375, .25], [.75, .55, .25], [1.5, .65, .23], [2.5, .75, .18], [3.5, .85, .12], [5, .93, .06], [6, 1, 0]
+];
+const AUC_HOME = .5, AUC_LEG = .3, AUC_LEG_MAX = 3, AUC_RED = .055, AUC_LEG_BURST = .03;
+function aucRow(g) {
+  if (g >= 6) return [1, 0];
+  for (let k = 1; k < AUC_PTS.length; k++) {
+    const a = AUC_PTS[k - 1], b = AUC_PTS[k];
+    if (g <= b[0]) { const t = (g - a[0]) / (b[0] - a[0]); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  }
+  return [1, 0];
+}
+function legCount(sq) { return Math.min(AUC_LEG_MAX, sq.slots.filter(id => id != null && D.PLAYERS[id] && D.PLAYERS[id].ovr >= 95).length); }
+function aucReds(sqs, r) {   // her takım için ~%5,5 ihtimalle bir kırmızı: kim (savunmacılar daha sık) ve kaçıncı dakika
+  const out = [];
+  [0, 1].forEach(side => {
+    if (r() >= AUC_RED) return;
+    const F = D.FORMATIONS[sqs[side].formation];
+    const c = F.slots.map((s, i) => i).filter(i => F.slots[i].role !== "GK" && sqs[side].slots[i] != null);
+    const w = c.map(i => FOUL_W[F.slots[i].role]), tot = w.reduce((a, b) => a + b, 0);
+    let x = r() * tot, idx = c[0];
+    for (let k = 0; k < c.length; k++) { x -= w[k]; if (x <= 0) { idx = c[k]; break; } }
+    out.push({ side, idx, m: 5 + Math.floor(r() * 85), y2: r() < .4 });
+  });
+  return out;
+}
+function aucPower(sq, home, red) {   // dakikalara göre ağırlıklı etkin güç
+  const ids = sq.slots.filter(id => id != null), n = ids.length || 1;
+  const sum = ids.reduce((a, id) => a + D.PLAYERS[id].ovr, 0), legs = legCount(sq);
+  const before = sum / n + legs * AUC_LEG + (home ? AUC_HOME : 0);
+  if (!red) return before;
+  const out = D.PLAYERS[sq.slots[red.idx]];
+  const afterLegs = Math.min(AUC_LEG_MAX, sq.slots.filter((id, i) => i !== red.idx && id != null && D.PLAYERS[id].ovr >= 95).length);
+  const after = (sum - out.ovr) / n + afterLegs * AUC_LEG + (home ? AUC_HOME : 0);   // 10 kişi, 11'e bölünür
+  const f = (red.m - 1) / 90;
+  return before * f + after * (1 - f);
+}
+function playAuc(sqA, sqB, seed, opt) {
+  const sqs = [sqA, sqB], r0 = rng((seed ^ 0x2c1b3c6d) >>> 0);
+  const reds = aucReds(sqs, r0);
+  const pw = [0, 1].map(i => aucPower(sqs[i], i === 0, reds.find(x => x.side === i)));
+  const gap = pw[0] - pw[1], g = Math.abs(gap), strong = gap >= 0 ? 0 : 1, weak = 1 - strong;
+  const [pW, pD] = aucRow(g);
+  const u = r0();
+  const want = u < pW ? 1 : u < pW + pD ? 0 : -1;
+  // güç farkı patlaması: güçlü kazanırken farkın 2+ olma ve 3+ gol atma ihtimali farkla artar (yoksa 1 fark / en fazla 2 gol)
+  const pBig = Math.min(.72, .33 + g * .055), p3 = Math.min(.45, .1 + g * .05);
+  const big = want === 1 && r0() < pBig, gap3 = want === 1 && r0() < p3;
+  // hücum hattı patlaması (+ hücumdaki her efsane +%3): iki takım için de, güç farkından bağımsız
+  const attBoom = [0, 1].map(i => {
+    const F = D.FORMATIONS[sqs[i].formation];
+    const legAtt = sqs[i].slots.filter((id, k) => id != null && ATT_R.includes(F.slots[k].role) && D.PLAYERS[id].ovr >= 95).length;
+    return r0() < Math.min(.4, burstChance(linePower(sqs[i], ATT_R), linePower(sqs[1 - i], DEF_R)) + legAtt * AUC_LEG_BURST);
+  });
+  const min3 = [0, 1].map(i => attBoom[i] || (i === strong && gap3));
+  const maxD = g < 10 ? 5 : g < 14 ? 6 : 7, maxT = g < 10 ? 8 : g < 14 ? 9 : 10;
+  const o2 = Object.assign({}, opt, { reds });
+  // puan: istenen sonuç şart; sonra fark (2+ / 1), 3+ gol istekleri ve patlama yoksa en fazla 2 gol
+  const fit = res => {
+    const d = res.score[strong] - res.score[weak], o = d > 0 ? 1 : d < 0 ? -1 : 0;
+    if (o !== want || Math.abs(d) > maxD || res.score[0] + res.score[1] > maxT + (min3[0] || min3[1] ? 1 : 0)) return -1;
+    let v = 0;
+    if (want === 1) v += big ? (d >= 2 ? 1 : 0) : (d === 1 ? 1 : 0);
+    else v += 1;
+    [0, 1].forEach(i => { v += min3[i] ? (res.score[i] >= 3 ? 1 : 0) : (res.score[i] <= 2 ? 1 : 0); });
+    return v;
+  };
+  let best = null, bestV = -1;
+  for (let k = 0; k < 700; k++) {
+    const res = simulate(sqA, sqB, (seed + k * 7919) >>> 0, o2);
+    const v = fit(res);
+    if (v === 3) return res;
+    if (v > bestV) { best = res; bestV = v; }
+    if (best && bestV >= 0 && k >= (bestV === 2 ? 220 : 450)) return best;   // istekler gevşer: maçı bekletmez
+  }
+  return best && bestV >= 0 ? best : simulate(sqA, sqB, seed, o2);
+}
 function play(sqA, sqB, seed, opt) {
+  if (opt && opt.fair === "auc") return playAuc(sqA, sqB, seed, opt);
   const gap = teamPower(sqA) - teamPower(sqB), g = Math.abs(gap), strong = gap >= 0 ? 0 : 1;
   const row = (opt && opt.fair === "pl" ? FAIR_PL : FAIR).find(x => g >= x[0]);
   const r0 = rng((seed ^ 0x2c1b3c6d) >>> 0), sqs = [sqA, sqB];
@@ -315,4 +411,4 @@ function play(sqA, sqB, seed, opt) {
   return win || simulate(sqA, sqB, seed, opt);   // istenen sonuç bulunamazsa (çok nadir) güçlünün kazandığı maç
 }
 
-module.exports = { simulate, play, teamPower, linePower, prepTeam, rng };
+module.exports = { simulate, play, teamPower, linePower, prepTeam, rng, aucPower, aucRow, legCount };
