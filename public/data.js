@@ -390,7 +390,18 @@
   // st: hız, şut, pas, dripling, savunma, fizik
   [["Arjen Robben", { tags: "SGK" }], ["Vinícius Júnior", { tags: "SLK" }], ["Zico", { tags: "OOS" }], ["Neymar", { tags: "SLK,OOS" }],
    ["Süleyman Seba", { ovr: 86, st: [80, 87, 72, 81, 36, 76] }], ["Fatih Tekke", { ovr: 83, st: [77, 85, 70, 77, 34, 80] }],
-   ["Sergio Agüero", { ovr: 90, st: [90, 92, 78, 89, 33, 74] }]].forEach(function (m) {
+   ["Sergio Agüero", { ovr: 90, st: [90, 92, 78, 89, 33, 74] }],
+   // Mevki efsaneleri (yalnızca açık artırma). Her mevkiden bir efsane; bir oyunda en fazla 1 efsane aynı mevkiden, toplam 6'ya kadar (server/auction.js).
+   ["Paolo Maldini", { tags: "STP", ovr: 96, st: [82, 51, 82, 72, 97, 88] }],
+   ["Franz Beckenbauer", { tags: "STP", ovr: 96, st: [75, 69, 91, 84, 93, 84] }],
+   ["Cafu", { ovr: 95, st: [88, 72, 82, 84, 90, 92] }],
+   ["Roberto Carlos", { ovr: 95, st: [92, 88, 82, 88, 84, 85] }],
+   ["Andrea Pirlo", { ovr: 95, st: [66, 80, 96, 88, 78, 76] }],
+   ["Andrés Iniesta", { ovr: 95, st: [82, 82, 96, 96, 72, 72] }],
+   ["Ronaldinho", { tags: "SLK", ovr: 99, st: [92, 94, 96, 98, 48, 80] }],
+   ["Xavi", { ovr: 95, st: [80, 84, 98, 94, 72, 70] }],
+   ["George Best", { tags: "SLK", ovr: 99, st: [97, 92, 90, 99, 44, 70] }],
+   ["Gerd Müller", { ovr: 97, st: [84, 98, 72, 88, 32, 88] }]].forEach(function (m) {
     var oi = -1;
     list.forEach(function (x, k) { if (x.name === m[0] && !x.auc) oi = k; });
     if (oi < 0) return;

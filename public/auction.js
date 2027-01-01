@@ -95,7 +95,7 @@
     "Sırayla teklif verirsin. Hiç teklif vermeden \"Katılmıyorum\"a basarsan o turdan çıkarsın, oyuncu almazsın, paran gitmez.",
     "Oyuncuyu sadece teklif veren alır: en yüksek teklif iyi oyuncuyu, ikinci en yüksek teklif diğer oyuncuyu alır. Herkes kendi son teklifini öder.",
     "Teklifi kazanan oyuncuyu almak zorundadır, iade yoktur. Sadece o mevkideki hangi oyuncunun yerine gireceğini seçersin.",
-    "Transferlerden önce herkes çarkını çevirir: 🔴 x1 gelen 1, 🔵 x2 gelen 2 transfer yapabilir (farklı turlarda). İhtimal %50 – %50, sonucu oyun belirler.",
+    "Transferlerden önce herkes çarkını çevirir: 🔴 x1 (%40) 1, 🔵 x2 (%40) 2, 🟡 x3 (%10) 3 transfer yapabilir (farklı turlarda). ⚪ Pas (%10) gelen hiç teklif veremez. Sonucu oyun belirler.",
     "Herkes en fazla 1 oyuncu satabilir."];
   function rulesList(t) { return '<ul class="au-rules">' + RULES[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   function twRulesHTML(a) {
@@ -284,31 +284,44 @@
     return '<div class="card au-act"><b>' + (a.rIdx + 1) + ". tur tamamlandı</b> " + (a.rIdx + 1 < a.order.length ? '<span class="mut">Sonraki tur </span><b id="rcd">' + secs(a.phaseEnds - App.now()) + '</b><span class="mut"> sn</span>' : '<span class="mut">' + (a.tw ? "Transfer penceresi bitti, ikinci yarı başlıyor…" : "Kadrolar tamam, lig başlıyor…") + "</span>") + "</div>";
   }
 
-  /* ---------- devre arası çarkı: kırmızı x1, mavi x2 ; sonucu sunucu belirler, çark sadece gösterir ---------- */
+  /* ---------- devre arası çarkı: 🔴 x1 %40 · 🔵 x2 %40 · 🟡 x3 %10 · ⚪ Pas %10 ; sonucu sunucu belirler, çark sadece gösterir ---------- */
   function hashStr(s) { var h = 7; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  // dilimler saat yönünde, 12'den başlayarak: [m, renk, yüzde, yazı]
+  var SPIN_SEG = [[1, "#e5484d", 40, "x1"], [2, "#3b82f6", 40, "x2"], [3, "#eab308", 10, "x3"], [0, "#6b7280", 10, "Pas"]];
+  function polar(a, r) { var t = a * Math.PI / 180; return [r * Math.sin(t), -r * Math.cos(t)]; }
   function wheelSVG() {
-    return '<svg viewBox="-100 -100 200 200" class="whsvg">' +
-      '<path d="M-92,0 A92,92 0 0 1 92,0 Z" fill="#e5484d"/><path d="M92,0 A92,92 0 0 1 -92,0 Z" fill="#3b82f6"/>' +
-      '<circle r="92" fill="none" stroke="#fff" stroke-width="4"/><line x1="-92" y1="0" x2="92" y2="0" stroke="#fff" stroke-width="4"/>' +
-      '<text x="0" y="-38" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="40" font-weight="800">x1</text>' +
-      '<text x="0" y="44" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="40" font-weight="800">x2</text>' +
+    var a0 = 0, out = "";
+    SPIN_SEG.forEach(function (s) {
+      var a1 = a0 + s[2] * 3.6, p0 = polar(a0, 92), p1 = polar(a1, 92), mid = (a0 + a1) / 2, tp = polar(mid, 56), small = s[2] < 20;
+      out += '<path d="M0,0 L' + p0[0].toFixed(2) + "," + p0[1].toFixed(2) + " A92,92 0 " + (a1 - a0 > 180 ? 1 : 0) + " 1 " + p1[0].toFixed(2) + "," + p1[1].toFixed(2) + ' Z" fill="' + s[1] + '"/>' +
+        '<text x="' + tp[0].toFixed(2) + '" y="' + tp[1].toFixed(2) + '" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="' + (small ? 15 : 30) + '" font-weight="800">' + s[3] + "</text>";
+      a0 = a1;
+    });
+    return '<svg viewBox="-100 -100 200 200" class="whsvg">' + out +
+      '<circle r="92" fill="none" stroke="#fff" stroke-width="4"/>' +
       '<circle r="12" fill="#fff"/></svg>';
   }
   function wheelHTML(a) {
     var sp = a.spin || {}, m = sp.mine, id = String(App.st.code) + ":" + me();
     var head = '<div class="card" style="text-align:center"><div class="mut">Devre arası çarkı</div><div class="roll" style="font-size:26px">ÇARKINI ÇEVİR</div>' +
-      '<p class="mut" style="margin:4px 0 10px">🔴 <b>x1</b>: 1 transfer · 🔵 <b>x2</b>: 2 transfer (farklı turlarda). İhtimal %50 – %50.</p>';
-    if (!m) return head + '<div class="wheel"><div class="wptr"></div>' + wheelSVG() + '</div>' +
+      '<p class="mut" style="margin:4px 0 10px">🔴 <b>x1</b> %40: 1 transfer · 🔵 <b>x2</b> %40: 2 transfer · 🟡 <b>x3</b> %10: 3 transfer · ⚪ <b>Pas</b> %10: transfer yok. Farklı turlarda.</p>';
+    if (m == null) return head + '<div class="wheel"><div class="wptr"></div>' + wheelSVG() + '</div>' +
       (a.phase === "spin" ? '<button class="wide" id="spinb" style="margin-top:12px">🎡 Çevir</button><div class="mut spcd" style="margin-top:6px"></div>' : "") + "</div>";
-    var off = (hashStr(id) % 100) - 50, rot = 360 * 6 + (m === 2 ? 180 : 0) + off, kf = "ws" + hashStr(id);
+    // sonucun dilimi üste gelsin: dilimin orta noktası -mid derece döner; dilim içinde küçük rastgele sapma
+    var seg = SPIN_SEG.filter(function (s) { return s[0] === m; })[0], mid = 0, a0 = 0;
+    SPIN_SEG.forEach(function (s) { if (s === seg) mid = a0 + s[2] * 1.8; a0 += s[2] * 3.6; });
+    var width = seg[2] * 3.6, off = ((hashStr(id) % 1000) / 1000 - .5) * (width - 8), rot = 360 * 6 + ((360 - mid) % 360) + off, kf = "ws" + hashStr(id);
+    var msg = { 1: '🔴 <b>x1</b> geldi. Bu devre arasında <b>1 transfer</b> yapabilirsin.', 2: '🔵 <b>x2</b> geldi! Bu devre arasında <b>2 transfer</b> yapabilirsin.',
+      3: '🟡 <b>x3</b> geldi! Bu devre arasında <b>3 transfer</b> yapabilirsin.', 0: '⚪ <b>Pas</b> geldi. Bu devre arasında hiç teklif veremezsin.' }[m];
     return head + "<style>@keyframes " + kf + "{from{transform:rotate(0deg)}to{transform:rotate(" + rot + "deg)}}</style>" +
       '<div class="wheel"><div class="wptr"></div><div class="whr" style="animation:' + kf + ' 3.6s cubic-bezier(.15,.7,.2,1) forwards">' + wheelSVG() + "</div></div>" +
-      '<div class="wres">' + (m === 2 ? '🔵 <b>x2</b> geldi! Bu devre arasında <b>2 transfer</b> yapabilirsin.' : '🔴 <b>x1</b> geldi. Bu devre arasında <b>1 transfer</b> yapabilirsin.') + "</div></div>";
+      '<div class="wres">' + msg + "</div></div>";
   }
   function spinListHTML(a) {
     var sp = a.spin || { list: [] };
+    var tag = { 1: '<b style="color:#e5484d">🔴 x1</b>', 2: '<b style="color:#3b82f6">🔵 x2</b>', 3: '<b style="color:#eab308">🟡 x3</b>', 0: '<b style="color:#6b7280">⚪ Pas</b>' };
     return '<div class="card"><h3 style="margin:0 0 8px">Çark sonuçları</h3><ul class="plist">' + sp.list.map(function (x) {
-      var t = x[1] === 2 ? '<b style="color:#3b82f6">🔵 x2</b>' : x[1] === 1 ? '<b style="color:#e5484d">🔴 x1</b>' : '<span class="mut">çeviriyor…</span>';
+      var t = x[1] == null ? '<span class="mut">çeviriyor…</span>' : tag[x[1]];
       return '<li><span class="sp">' + esc(pname(x[0])) + (x[0] === me() ? " (sen)" : "") + "</span>" + t + "</li>";
     }).join("") + "</ul></div>";
   }

@@ -56,7 +56,8 @@ function start(room, rand, now) {
   });
   room.auction = {
     formation, order: buildOrder(F, rand, room.bidMode), rIdx: -1, phase: "draw", phaseEnds: now + T.draw,
-    budget, bstart, pers, used: new Set(), usedC: new Set(), round: null, last: null
+    budget, bstart, pers, used: new Set(), usedC: new Set(), round: null, last: null,
+    legGrp: new Set(), legN: 0   // bu oyunda çıkan efsaneler (sınır ve mevki kontrolü)
   };
   room.phase = "auction";
 }
@@ -75,6 +76,7 @@ function pickOffer(a, rd, n, rand) {
       const same = rest.filter(p => p.pos.some(x => GROUP[x] === grp));
       list = list.concat(shuffle(same, rand).concat(shuffle(rest.filter(p => !same.includes(p)), rand)).slice(0, n - list.length));
     }
+    if (!a.tw) list = capLegs(a, list, rand);   // devre arası transferi bu sınırın dışında
     pool = list.map(p => ({ id: p.id, ovr: p.ovr }));
   }
   pool.sort((x, y) => x.ovr - y.ovr || x.id - y.id);
@@ -124,6 +126,33 @@ function pickOffer(a, rd, n, rand) {
 // Açık artırmada daha sık gelmesi istenen oyuncular (ağırlık: 1 normal, 3 = üç kat)
 const FAVOR = { "Alex de Souza": 3 };
 
+/* Efsane sınırı (95+): bir açık artırma oyununda (devre arası hariç) çekilen efsaneler güç dengesini bozmasın diye
+   en fazla LEG_CAP tane çıkar ve aynı mevkiden (LEG_GRP) en fazla 1 efsane çıkar. */
+const LEG_CAP = 6;
+const LEG_GRP = {
+  "Lev Yashin": "GK", "Gianluigi Buffon": "GK", "Manuel Neuer": "GK",
+  "Paolo Maldini": "CB", "Franz Beckenbauer": "CB",
+  "Cafu": "RB", "Roberto Carlos": "LB", "Andrea Pirlo": "DM", "Andrés Iniesta": "CM",
+  "Zinedine Zidane": "AM", "Gheorghe Hagi": "AM", "Alex de Souza": "AM", "Diego Maradona": "AM",
+  "Lionel Messi": "RW", "Ricardo Quaresma": "RW",
+  "Ronaldinho": "LW", "George Best": "LW", "Xavi": "CM",
+  "Cristiano Ronaldo": "ST", "Ronaldo Nazário": "ST", "Gerd Müller": "ST", "Ibrahim Yattara": "ST", "Pelé": "ST"
+};
+const legGrp = p => LEG_GRP[p.name] || p.pos[0];
+// havuzdaki efsaneleri süz: bu oyunda aynı mevkiden zaten çıkmış olanlar ve sınır dolduysa elenir
+function capLegs(a, list, rand) {
+  const taken = new Set(a.legGrp || []);
+  let n = a.legN || 0;
+  const keep = [];
+  for (const p of shuffle(list.filter(p => p.ovr >= 95), rand)) {
+    if (n + keep.length >= LEG_CAP) break;
+    const g = legGrp(p);
+    if (taken.has(g)) continue;
+    taken.add(g); keep.push(p);
+  }
+  return list.filter(p => p.ovr < 95).concat(keep);
+}
+
 /* ---------- devre arası transfer penceresi ----------
    Ligin ilk yarısı bitince açık artırma odasında transfer penceresi açılır: KL, STP, DOS, MO, OOS, SF için birer
    standart (açık) artırma turu, her turda 1 oyuncu. Parası kalan herkes katılabilir; "Katılmıyorum" diyen o turdan
@@ -152,16 +181,24 @@ function startTransfer(room, rand, now) {
     tw: true, formation: old.formation, order, rIdx: -1, phase: "draw", phaseEnds: now + T.intro,
     budget: old.budget, bstart: old.bstart, pers: old.pers, used, usedC: new Set(), round: null, last: null,
     done: new Set(), swaps: {}, offers, sold: {}, sellDone: new Set(),
-    // çark: herkes x1 (1 transfer) ya da x2 (2 transfer, farklı turlarda) çeker; %50-%50, sonucu sunucu belirler
+    // çark: x1 %40 (1 transfer), x2 %40 (2 transfer, farklı turlarda), x3 %10 (3 transfer), Pas %10 (hiç teklif veremez); sonucu sunucu belirler
     spin: {}, spinBotAt: {}, quota: {}, bought: {}
   };
   room.phase = "auction";
 }
+// çark dilimleri: transfer hakkı (0 = pas, hiç transfer yok)
+const SPIN = [[1, .4], [2, .4], [3, .1], [0, .1]];
+function spinRoll(rand) {
+  let r = rand();
+  for (const [m, p] of SPIN) { r -= p; if (r < 0) return m; }
+  return 0;
+}
 function spinOne(room, pid, rand) {
   const a = room.auction;
   if (a.spin[pid]) return false;
-  const m = rand() < 0.5 ? 1 : 2;
+  const m = spinRoll(rand);
   a.spin[pid] = { m, at: Date.now() }; a.quota[pid] = m;
+  if (m === 0) a.done.add(pid);   // pas: bu devre arasında kimseye teklif veremez
   return true;
 }
 function spinShown(a, pid) { const s = a.spin[pid]; return !!(s && Date.now() >= s.at + T.reveal); }
@@ -292,6 +329,10 @@ function startRound(room, now, rand) {
     return;
   }
   let offered = pickOffer(a, rd, a.tw ? Math.max(4, n) : n, rand).map(o => ({ id: o.id, ovr: o.ovr, by: null, paid: 0 }));
+  if (!a.tw && rd.kind !== "coach") offered.forEach(o => {   // bu turda çıkan efsaneleri say (sınır ve mevki için)
+    const p = D.PLAYERS[o.id];
+    if (p && p.ovr >= 95) { a.legGrp = a.legGrp || new Set(); a.legGrp.add(legGrp(p)); a.legN = (a.legN || 0) + 1; }
+  });
   if (a.tw) {   // transfer: her turda 2 oyuncu; en iyisi + bir segment aşağısı (5-8 puan düşük). Kazanan seçer, kalanı ikinci en yüksek teklif alır
     const top = offered[offered.length - 1], sec = twSecond(a, rd, top, rand);
     offered = sec ? [{ id: sec.id, ovr: sec.ovr, by: null, paid: 0 }, top] : offered.slice(-TW_OFFER);
@@ -324,7 +365,7 @@ function assign(room, pid, id) {
   const a = room.auction, rd = a.order[a.rIdx], p = room.players.find(x => x.id === pid);
   if (a.tw) {   // transfer: kazanan çıkaracağı oyuncuyu seçer (tek seçenek varsa hemen değişir)
     a.bought[pid] = (a.bought[pid] || 0) + 1;
-    if (a.bought[pid] >= (a.quota[pid] || 1)) a.done.add(pid);   // çarktan gelen hak doldu (x1: 1, x2: 2 transfer)
+    if (a.bought[pid] >= (a.quota[pid] || 1)) a.done.add(pid);   // çarktan gelen hak doldu (x1: 1, x2: 2, x3: 3 transfer)
     const o = a.round.offered.find(x => x.id === id);
     a.swaps[pid] = { id, slots: twSlots(room, pid, rd.role), rIdx: a.rIdx, paid: o ? o.paid : 0, applied: false };
     const pp = room.players.find(x => x.id === pid), empty = pp && a.swaps[pid].slots.find(i => pp.squad.slots[i] == null);
@@ -575,7 +616,7 @@ function view(room, meId) {
     sell: a.tw ? { offers: a.phase === "sell" ? (a.offers[meId] || []) : [], sold: a.sold[meId] || null, done: a.sellDone.has(meId), wait: room.players.filter(p => !p.bot && !a.sellDone.has(p.id)).length } : null,
     swap: a.tw && a.swaps[meId] ? { id: a.swaps[meId].id, slots: a.swaps[meId].slots, applied: a.swaps[meId].applied, out: a.swaps[meId].out, kept: !!a.swaps[meId].kept, paid: a.swaps[meId].paid } : null,
     // çark sonucu, o kişinin çarkı durana kadar kimseye gösterilmez (listede "çeviriyor"); kendi çarkı için "mine" hemen gelir
-    spin: a.tw ? { mine: a.spin[meId] ? a.spin[meId].m : 0, list: room.players.map(p => [p.id, spinShown(a, p.id) ? a.spin[p.id].m : 0]), quota: a.quota[meId] || 1, bought: a.bought[meId] || 0 } : null,
+    spin: a.tw ? { mine: a.spin[meId] ? a.spin[meId].m : null, list: room.players.map(p => [p.id, spinShown(a, p.id) ? a.spin[p.id].m : null]), quota: a.quota[meId] || 0, bought: a.bought[meId] || 0 } : null,
     swapWait: a.tw ? Object.keys(a.swaps).filter(k => !a.swaps[k].applied).length : 0,
     // ihale türü yalnızca sırası gelen turda (giriş ekranıyla birlikte) açıklanır
     order: a.order.map((o, i) => ({ kind: o.kind, role: o.role, lab: o.lab, idx: o.idx, type: i <= a.rIdx ? o.type : null })),
@@ -584,4 +625,4 @@ function view(room, meId) {
   };
 }
 
-module.exports = { spinCmd, _pickOffer: (a, rd, n, r) => pickOffer(a, rd, n, r), BUDGET, start, tick, bid, passCmd, view, startTransfer, swapCmd, sellCmd, twFill };
+module.exports = { spinCmd, _pickOffer: (a, rd, n, r) => pickOffer(a, rd, n, r), _legGrp: legGrp, BUDGET, start, tick, bid, passCmd, view, startTransfer, swapCmd, sellCmd, twFill };
