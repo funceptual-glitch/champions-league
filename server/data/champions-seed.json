@@ -1,1 +1,20 @@
-[]
+[
+  {
+    "id": "manual:2027-01-02-4kisi",
+    "name": "Dursuncan🔥",
+    "at": 1798854600000,
+    "unbeaten": true,
+    "pts": 0,
+    "players": 4,
+    "mode": "auction"
+  },
+  {
+    "id": "manual:2027-01-02-5kisi",
+    "name": "Dursuncan🔥",
+    "at": 1798857000000,
+    "unbeaten": true,
+    "pts": 0,
+    "players": 5,
+    "mode": "auction"
+  }
+]
