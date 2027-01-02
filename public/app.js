@@ -421,7 +421,7 @@
     ["🧩 Kadro türleri", "<b>Kendi kadronu kur:</b> dizilişini ve 11'ini kendin seçersin.<br><b>Rastgele kadro:</b> kadro ve diziliş kurayla gelir.<br><b>Açık artırma:</b> herkes aynı bütçeyle oyuncular için yarışır."],
     ["💰 Açık artırma", "Kaleciden forvete her mevki için bir tur yapılır. <b>Standart turda</b> sırayla teklif verirsin; pas geçersen kalan en düşük oyuncuyu alır, teklifinin yarısını geri alırsın. <b>Kapalı teklifte</b> herkes gizli teklif verir. <b>Tek teklifte</b> herkes bir kez açık teklif verir."],
     ["🔁 Devre arası transferi", "Açık artırma modunda ligin ilk yarısı bitince transfer penceresi açılır. Oyun oyuncularına fiyat teklif eder, istersen birini satarsın. Sonra her mevki için turlar yapılır; parası olan 1 oyuncu alıp kimi çıkaracağını seçer. İstemeyen \"Katılmıyorum\" der."],
-    ["🏆 Lig ve şampiyonluk", "Herkes herkesle iç ve dış sahada oynar. Galibiyet 3, beraberlik 1 puan. 1. ve 2. eşit puanla biterse final oynanır; final berabere biterse 2x15 uzatma, yine eşitse penaltılar. Şampiyonluklar ana ekrandaki 🏆 Şampiyonlar listesine kalıcı olarak yazılır (en az 4 kişiyle oynanan oyunlarda; botlar sayılmaz)."]
+    ["🏆 Lig ve şampiyonluk", "Herkes herkesle iç ve dış sahada oynar. Galibiyet 3, beraberlik 1 puan. 1. ve 2. eşit puanla biterse final oynanır; final berabere biterse 2x15 uzatma, yine eşitse penaltılar. Şampiyonluklar ana ekrandaki 🏆 Şampiyonlar listesine kalıcı olarak yazılır (en az 4 takımlı oyunlarda; botlar da sayılır, şampiyon gerçek oyuncu olmalı)."]
   ];
   function showTutorial(i) {
     var old = document.querySelector(".mdl.tut"); if (old) old.remove();

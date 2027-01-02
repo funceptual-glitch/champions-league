@@ -16,5 +16,23 @@
     "pts": 0,
     "players": 5,
     "mode": "auction"
+  },
+  {
+    "id": "manual:2027-01-02-ek1",
+    "name": "Dursuncan🔥",
+    "at": 1798863000000,
+    "unbeaten": true,
+    "pts": 0,
+    "players": 4,
+    "mode": "auction"
+  },
+  {
+    "id": "manual:2027-01-02-ek2",
+    "name": "Dursuncan🔥",
+    "at": 1798864200000,
+    "unbeaten": false,
+    "pts": 0,
+    "players": 4,
+    "mode": "auction"
   }
 ]

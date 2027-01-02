@@ -88,7 +88,7 @@ function view(room, me) {
     })
   };
   if (room.league) o.league = leagueView(room.league, o.now);
-  if (room.phase === "done" && room.champRec) o.champRec = room.champRec;   // telefonlar yedek olarak saklar
+  if (room.champRec) o.champRec = room.champRec;   // telefonlar yedek olarak saklar
   if (room.pl) { o.pl = PL.viewExtra(me); o.budget = o.pl.budget; }
   if (me.spec) o.spec = true;
   else if (room.auction && room.phase === "auction") o.auction = A.view(room, me.id);
@@ -266,8 +266,7 @@ function recordChamp(room) {
   try {
     const c = room.champ, p = c && room.players[c.i];
     if (!p || (p.bot && !p.left)) return;
-    const humans = room.players.filter(x => !x.bot || x.left).length;
-    if (humans < 4) return;   // şampiyonluk listesine sadece 4 ve üzeri kişiyle oynanan oyunlar yazılır (botlar sayılmaz)
+    if (room.players.length < 4) return;   // listeye 4 ve üzeri takımlı oyunlar yazılır (botlar da sayılır; şampiyon gerçek oyuncu olmalı)
     room.champRec = { id: room.code + ":" + room.created, name: p.name, at: Date.now(), unbeaten: !!c.unbeaten, pts: c.pts, players: room.players.length, mode: room.mode };
     R.addChamp(room.champRec);
   } catch (e) { console.log("şampiyon kaydı:", e.message); }
@@ -645,7 +644,10 @@ setInterval(() => {
     }
     if (room.phase === "auction") { if (A.tick(room, now, rand, () => (room.tw && room.tw.started && !room.tw.done ? resumeLeague(room) : startLeague(room)))) broadcast(room); }
     else if (room.phase === "draft" && now >= room.draftEndsAt) startLeague(room);
-    else if (room.phase === "league" && now >= room.doneAt) { room.phase = "done"; recordChamp(room); broadcast(room); }
+    else if (room.phase === "league" && room.champ && !room.champSaved && now >= room.league.endAt) {
+      room.champSaved = true; recordChamp(room); broadcast(room);   // son maç biter bitmez yazılır (kutlama beklenmez)
+    }
+    else if (room.phase === "league" && now >= room.doneAt) { room.phase = "done"; broadcast(room); }
     else if (room.phase === "league" && room.tw && !room.tw.started && now >= room.tw.at) {
       room.tw.started = true;
       A.startTransfer(room, rand, now);
